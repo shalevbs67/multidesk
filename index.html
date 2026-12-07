@@ -24,13 +24,13 @@ body{background:var(--bg-dark);color:var(--text-main);display:flex;min-height:10
 .mini-btn:hover,.mini-btn.on{border-color:var(--accent);color:var(--accent)}
 .main{flex:1;padding:18px;overflow-y:auto;min-width:0}
 .ticker{height:78px;margin:-6px -6px 6px;overflow:hidden}
-.topbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.chip{background:var(--bg-card);border:1px solid var(--border);border-radius:999px;padding:6px 13px;font-size:.8rem;font-weight:700}
+.topbar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.chip{background:var(--bg-card);border:1px solid var(--border);border-radius:999px;padding:3px 9px;font-size:.7rem;font-weight:700;white-space:nowrap}.asset-sel{background:var(--accent);color:#111;border:0;border-radius:10px;padding:6px 10px;font-size:.85rem;font-weight:800;max-width:100%;flex:1 1 100%}
 .chip.ok{color:var(--green);border-color:var(--green)}.chip.stop{color:var(--red);border-color:var(--red)}
 .asset-bar{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--border)}
 .asset-pill{padding:9px 15px;border-radius:999px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-weight:700;font-size:.88rem;cursor:pointer;white-space:nowrap}
 .asset-pill.active{background:var(--accent);color:#000;border-color:var(--accent)}
-.dna-card{background:linear-gradient(135deg,#131b2e,#0d1526);border:1px solid var(--border);border-right:4px solid var(--accent);border-radius:14px;padding:15px 18px;margin-bottom:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.dna-card{background:linear-gradient(135deg,#131b2e,#0d1526);border:1px solid var(--border);border-right:3px solid var(--accent);border-radius:10px;padding:7px 11px;margin-bottom:10px;font-size:.8rem}.dna-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.dna-more{background:none;border:0;color:var(--accent);font-weight:700;font-size:.75rem;cursor:pointer;margin-inline-start:auto}.dna-det{display:none;margin-top:7px;padding-top:7px;border-top:1px solid var(--border);gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.dna-det.open{display:grid}
 .dna-item span{display:block;font-size:.76rem;color:var(--text-muted);margin-bottom:4px}.dna-item strong{font-size:.9rem;line-height:1.5}
 .sector{display:none}.sector.active{display:block;animation:fi .2s ease}
 @keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -115,17 +115,11 @@ details summary{cursor:pointer;color:var(--accent);font-weight:700;padding:6px 0
    <button class="nav-btn" onclick="switchSector('protect',this)">🛡️ הגנה על ההון</button>
   </div>
  </div>
- <div class="sidebar-footer">
-  <button class="action-btn btn-accent" onclick="openAiModal()">🤖 סנכרון עדכון AI</button>
-  <button class="action-btn btn-blue" onclick="makeViewLink()">🔗 שתף ניתוחים</button>
-  <button class="action-btn" onclick="exportToCSV()">📥 ייצוא איתותים לאקסל</button>
- </div>
 </div>
 
 <div class="main">
  <div class="ticker" id="tickerTape"></div>
- <div class="topbar"><div class="chip" id="clockChip"></div><div class="chip" id="protChip"></div><div class="chip" id="saveChip"></div><div class="chip" id="netChip">🌐 בודק חיבור…</div></div>
- <div class="asset-bar" id="assetBar"></div>
+ <div class="topbar"><select id="assetSel" class="asset-sel" onchange="selectAsset(this.value)"></select><div class="chip" id="clockChip"></div><div class="chip" id="protChip"></div><div class="chip" id="saveChip"></div><div class="chip" id="netChip">🌐 בודק חיבור…</div></div>
  <div class="dna-card" id="assetDnaCard"></div>
 
  <div id="sector-news" class="sector active">
@@ -598,9 +592,11 @@ function setNet(ok){const c=$('netChip');if(!c)return;c.className='chip '+(ok===
 let currentAsset='BTCUSD',currentTimeframe='15',currentSector='news',pubTab='live',newsAsset=null,calLoaded=false,perfWL=false;
 const SIG={},AN={},FEEDC={};let FNG=null,SF={tf:'ALL',side:0,min:50,cat:'all',q:'',stf:'H1'},CL={};
 function buildStatic(){const opts=Object.keys(ASSET_PROFILES).map(k=>`<option value="${k}">${ASSET_PROFILES[k].name}</option>`).join('');$('pubAsset').innerHTML=opts;
- $('assetBar').innerHTML=Object.keys(ASSET_PROFILES).map(k=>`<button class="asset-pill ${k===currentAsset?'active':''}" onclick="selectAsset('${k}',this)">${ASSET_PROFILES[k].emoji} ${ASSET_PROFILES[k].name}</button>`).join('');}
+
+ const cats={};Object.keys(ASSET_PROFILES).forEach(k=>{(cats[ASSET_PROFILES[k].catName]=cats[ASSET_PROFILES[k].catName]||[]).push(k)});
+ $('assetSel').innerHTML=Object.keys(cats).map(c=>`<optgroup label="${c}">`+cats[c].map(k=>`<option value="${k}"${k===currentAsset?' selected':''}>${ASSET_PROFILES[k].emoji} ${ASSET_PROFILES[k].name}</option>`).join('')+'</optgroup>').join('');}
 function tvWidget(boxId,script,cfg,h){const c=$(boxId);if(!c)return;c.innerHTML='';const w=document.createElement('div');w.className='tradingview-widget-container';w.style.height=h+'px';const i=document.createElement('div');i.className='tradingview-widget-container__widget';i.style.height='100%';w.appendChild(i);const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-'+script+'.js';s.async=true;s.text=JSON.stringify(Object.assign({width:'100%',height:h,colorTheme:'dark',isTransparent:true,locale:'he_IL'},cfg));w.appendChild(s);c.appendChild(w);}
-function selectAsset(k,btn){currentAsset=k;document.querySelectorAll('.asset-pill').forEach(p=>p.classList.remove('active'));if(btn)btn.classList.add('active');$('pubAsset').value=k;renderDnaStatic();renderAll();onShow(currentSector);refreshAsset(false);}
+function selectAsset(k){currentAsset=k;if($('assetSel'))$('assetSel').value=k;$('pubAsset').value=k;renderDnaStatic();renderAll();onShow(currentSector);refreshAsset(false);}
 function switchSector(id,btn){document.querySelectorAll('.sector').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(e=>e.classList.remove('active'));$('sector-'+id).classList.add('active');if(btn)btn.classList.add('active');if(currentSector==='analysis'&&id!=='analysis')mapStop();currentSector=id;onShow(id);}
 function onShow(id){
  if(id==='news'){loadNewsWidgets();renderSessBoard();}
@@ -624,13 +620,14 @@ function loadTradingViewChart(){const c=$('tradingview_widget');if(!c||typeof Tr
 function changeTimeframe(tf,btn){currentTimeframe=tf;document.querySelectorAll('#chartTf .tf-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');loadTradingViewChart();}
 
 /* ===== DNA וסשנים ===== */
-function renderDnaStatic(){const p=ASSET_PROFILES[currentAsset];$('assetDnaCard').innerHTML=`<div class="dna-item"><span>נכס פעיל וסוג שוק</span><strong>${p.name} — ${p.catName}</strong></div><div class="dna-item"><span>אופי תנועה אופייני</span><strong>${p.behavior}</strong></div><div class="dna-item"><span>סשן נוכחי · פתיחה וסגירה (שעון ישראל)</span><div id="dnaLive"></div></div><div class="dna-item"><span>כלל ניהול סיכונים</span><strong class="ac">${p.risk}</strong></div>`;renderDnaLive();}
+let dnaOpen=false;function toggleDna(){dnaOpen=!dnaOpen;const d=$('dnaDet');if(d)d.classList.toggle('open',dnaOpen);const b=$('dnaBtn');if(b)b.textContent=dnaOpen?'פחות ▴':'פרטים ▾';}
+function renderDnaStatic(){const p=ASSET_PROFILES[currentAsset];$('assetDnaCard').innerHTML=`<div class="dna-row"><strong>${p.emoji} ${p.name}</strong><span class="muted">${p.catName}</span><span id="dnaLive" class="g" style="font-weight:700"></span><button class="dna-more" id="dnaBtn" onclick="toggleDna()">${dnaOpen?'פחות ▴':'פרטים ▾'}</button></div><div class="dna-det${dnaOpen?' open':''}" id="dnaDet"><div class="dna-item"><span>אופי תנועה</span><strong>${p.behavior}</strong></div><div class="dna-item"><span>שעות סשנים (שעון ישראל)</span><div id="dnaTimes" class="muted small" style="line-height:1.6"></div></div><div class="dna-item"><span>כלל ניהול סיכונים</span><strong class="ac">${p.risk}</strong></div></div>`;renderDnaLive();}
 function renderDnaLive(){const el=$('dnaLive');if(!el)return;const p=ASSET_PROFILES[currentAsset],now=Date.now(),rel=p.sessions.map(k=>({s:SESS[k],st:sessionState(SESS[k],now)})),open=rel.filter(x=>x.st.open);let main;
  if(p.cat==='crypto')main='🟢 שוק פתוח 24/7'+(open.length?' · פעיל כעת: '+open.map(x=>x.s.emoji+' '+x.s.short).join(' + '):' · שעות שקטות יחסית');
  else if(open.length)main=open.map(x=>`🟢 ${x.s.emoji} ${x.s.name} פתוח · נסגר ב-${ilTime(x.st.cur.c)} (בעוד ${dur(x.st.cur.c-now)})`).join('<br>');
  else{const nx=rel.filter(x=>x.st.next).sort((a,b)=>a.st.next.o-b.st.next.o)[0];main='⚪ אין סשן מרכזי פתוח'+(nx?` · הבא: ${nx.s.emoji} ${nx.s.short} ב-${ilTime(nx.st.next.o)} (בעוד ${dur(nx.st.next.o-now)})`:'');}
  const times=rel.map(x=>{const w=x.st.cur||x.st.next;return w?`${x.s.emoji} ${x.s.short}: ${ilTime(w.o)} ← ${ilTime(w.c)}`:'';}).join('<br>');
- el.innerHTML=`<div class="g" style="font-weight:700;line-height:1.5">${main}</div><div class="muted small" style="margin-top:6px;line-height:1.6">${times}</div>`;}
+ el.innerHTML=main.replace(/<br>/g,' · ');const tm=$('dnaTimes');if(tm)tm.innerHTML=times;}
 function renderSessBoard(){const now=Date.now();$('sessBoard').innerHTML=Object.values(SESS).map(s=>{const st=sessionState(s,now),w=st.cur||st.next;if(!w)return '';const pct=st.open?Math.round((now-w.o)/(w.c-w.o)*100):0;
  return `<div class="sess-card ${st.open?'open':''}"><b>${s.emoji} ${s.name}</b><div class="bar"><i style="width:${pct}%"></i></div><div class="${st.open?'g':'muted'}" style="font-weight:700">${st.open?'🟢 פתוח · נסגר בעוד '+dur(w.c-now):'⚪ סגור · נפתח בעוד '+dur(w.o-now)}</div><div class="muted small" style="margin-top:4px">${ilTime(w.o)} ← ${ilTime(w.c)}</div></div>`;}).join('');}
 
