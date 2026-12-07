@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MultiDesk Pro v5.0 | טרמינל מסחר, איתותים וזירת מסחר</title>
-<style>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#090d16"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MultiDesk"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>MultiDesk Pro v5.0 | טרמינל מסחר, איתותים וזירת מסחר</title>
+<style>.install-bar{background:var(--accent-soft);border:1px solid var(--accent);border-radius:10px;padding:7px 11px;margin-bottom:8px;font-size:.78rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 :root{--bg-dark:#090d16;--bg-card:#131b2e;--bg-input:#0b1120;--accent:#f59e0b;--accent-light:#fcd34d;--accent-soft:rgba(245,158,11,.15);--text-main:#f8fafc;--text-muted:#94a3b8;--green:#10b981;--red:#ef4444;--blue:#3b82f6;--purple:#8b5cf6;--border:#26334d}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg-dark);color:var(--text-main);display:flex;min-height:100vh}
@@ -103,6 +103,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:700;padding:6px 0
    <button class="nav-btn active" onclick="switchSector('news',this)">📰 חדשות וסשנים</button>
    <button class="nav-btn" onclick="switchSector('analysis',this)">📊 גרף חי ומפות</button>
    <button class="nav-btn" onclick="switchSector('signals',this)">🎯 איתותים</button>
+   <button class="nav-btn" onclick="switchSector('lab',this)">🧪 מעבדת למידה</button>
    <div class="cat-label">🧰 סביבת עבודה</div>
    <button class="nav-btn" onclick="switchSector('routine',this)">📋 יומן עבודה ומדריך</button>
    <button class="nav-btn" onclick="switchSector('performance',this)">📈 ביצועים וסטטיסטיקה</button>
@@ -119,7 +120,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:700;padding:6px 0
 
 <div class="main">
  <div class="ticker" id="tickerTape"></div>
- <div class="topbar"><select id="assetSel" class="asset-sel" onchange="selectAsset(this.value)"></select><div class="chip" id="clockChip"></div><div class="chip" id="protChip"></div><div class="chip" id="saveChip"></div><div class="chip" id="netChip">🌐 בודק חיבור…</div></div>
+ <div class="topbar"><select id="assetSel" class="asset-sel" onchange="selectAsset(this.value)"></select><button class="chip" style="cursor:pointer;color:var(--accent);border-color:var(--accent)" onclick="openQuick()">⚡ מבט מהיר</button><div class="chip" id="clockChip"></div><div class="chip" id="protChip"></div><div class="chip" id="saveChip"></div><div class="chip" id="netChip">🌐 בודק חיבור…</div></div>
  <div class="dna-card" id="assetDnaCard"></div>
 
  <div id="sector-news" class="sector active">
@@ -146,6 +147,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:700;padding:6px 0
   </div>
   <div class="card"><h3 style="margin-bottom:10px">🧭 מד טכני חי (TradingView)</h3><div id="tvTA"></div></div>
   <div class="card" id="mapCard"></div>
+  <div class="card" id="zonesCard"></div>
   <div class="card">
    <details><summary>➕ הוספת רמות ידנית</summary>
     <div class="form-grid" style="margin-top:10px"><select id="srTfInput"><option>M15</option><option>H1</option><option selected>H4</option><option>Daily</option></select><input type="text" id="srResistance" placeholder="התנגדות / היצע"><input type="text" id="srSupport" placeholder="תמיכה / ביקוש"><input type="text" id="srFib" placeholder="פיבונאצ׳י / נזילות"></div>
@@ -198,6 +200,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:700;padding:6px 0
  <div id="sector-achieve" class="sector"><div id="achieveBox"></div></div>
  <div id="sector-academy" class="sector"><div id="academyBox"></div></div>
 
+ <div id="sector-lab" class="sector"><div id="labRoot"></div></div>
  <div id="sector-protect" class="sector">
   <div id="rkBanner"></div><div class="stats-grid" id="rkStats"></div>
   <div class="card"><h3>⚙️ כללי הסיכון שלי (חשבון דמו)</h3>
@@ -211,6 +214,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:700;padding:6px 0
 <div id="aiModal" class="modal"><div class="modal-content"><h3 class="ac" style="margin-bottom:10px">🤖 סנכרון עדכון מ-AI</h3><p class="muted small" style="margin-bottom:10px">הדבק בלוק JSON מהצ׳אט (ניתוחים, רמות, פרסומים):</p><textarea id="aiJsonInput" rows="7"></textarea><div style="display:flex;gap:10px;margin-top:12px;justify-content:flex-end"><button class="action-btn" onclick="closeAiModal()">ביטול</button><button class="action-btn btn-accent" onclick="processAiSync()">טען</button></div></div></div>
 <div id="reviewModal" class="modal"><div class="modal-content"><h3 style="color:var(--purple);margin-bottom:10px">🧠 בדיקה עם AI</h3><p class="muted small" style="margin-bottom:10px">העתק והדבק בצ׳אט איתי:</p><textarea id="reviewPromptOutput" rows="9" readonly onclick="this.select()"></textarea><div style="display:flex;gap:10px;margin-top:12px;justify-content:flex-end"><button class="action-btn" onclick="$('reviewModal').classList.remove('open')">סגור</button><button class="action-btn btn-accent" onclick="copyReviewText()">העתק</button></div></div></div>
 <div id="shareModal" class="modal"><div class="modal-content"><h3 style="color:var(--blue);margin-bottom:10px">🔗 קישור שיתוף</h3><p class="muted small" style="margin-bottom:10px">העתק ושלח. הנמען יראה את הניתוחים בקריאה בלבד.</p><input type="text" id="shareUrlOutput" readonly onclick="this.select()"><div style="display:flex;gap:10px;margin-top:12px;justify-content:flex-end"><button class="action-btn" onclick="$('shareModal').classList.remove('open')">סגור</button><button class="action-btn btn-accent" onclick="copyShareLink()">העתק קישור</button></div></div></div>
+<div id="quickModal" class="modal" onclick="if(event.target===this)closeQuick()"><div class="modal-content"><div id="quickBody"></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="action-btn" onclick="closeQuick()">סגור</button></div></div></div>
 <div id="sigModal" class="modal" onclick="if(event.target===this)closeSig()"><div class="modal-content wide"><div id="sigBody"></div><div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap" id="sigActs"></div></div></div>
 <script src="https://s3.tradingview.com/tv.js"></script>
 <script>
@@ -600,8 +604,9 @@ function selectAsset(k){currentAsset=k;if($('assetSel'))$('assetSel').value=k;$(
 function switchSector(id,btn){document.querySelectorAll('.sector').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(e=>e.classList.remove('active'));$('sector-'+id).classList.add('active');if(btn)btn.classList.add('active');if(currentSector==='analysis'&&id!=='analysis')mapStop();currentSector=id;onShow(id);}
 function onShow(id){
  if(id==='news'){loadNewsWidgets();renderSessBoard();}
- if(id==='analysis'){setTimeout(loadTradingViewChart,80);tvWidget('tvTA','technical-analysis',{symbol:ASSET_PROFILES[currentAsset].tv,interval:'1h',showIntervalTabs:true},430);renderAnalysis();mapStart();}
+ if(id==='analysis'){setTimeout(loadTradingViewChart,80);tvWidget('tvTA','technical-analysis',{symbol:ASSET_PROFILES[currentAsset].tv,interval:'1h',showIntervalTabs:true},430);renderAnalysis();mapStart();setTimeout(renderZones,350);}
  if(id==='signals'){renderSignalsUI();}
+ if(id==='lab'){renderLab();}
  if(id==='routine'){renderGuideBox();renderSessClock();}
  if(id==='performance'){setTimeout(drawEquityCurve,80);loadPulse();loadDerivs();loadPerfWidgets();renderBrief();}
  if(id==='publish'&&pubTab==='live')loadFeeds(false);
@@ -1059,6 +1064,75 @@ function processAiSync(){try{let t=$('aiJsonInput').value.trim().replace(/^```(j
  if(j.method)appData.method=S(j.method,3000);saveData();closeAiModal();$('aiJsonInput').value='';toast('נטענו '+n+' פריטים');}catch(e){toast('JSON לא תקין. ודא שהדבקת את הבלוק המלא.');}}
 function exportToCSV(){const rows=[['זמן','נכס','TF','כיוון','כניסה','סטופ','TP1','TP2','TP3','ציון','דרגה','סטטוס','R']];appData.signals.slice().sort((a,b)=>b.t-a.t).forEach(s=>rows.push([new Date(s.t).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem'}),s.asset,s.tf,s.d>0?'Long':'Short',s.e,s.sl,...s.tp,s.score,s.grade,s.st,s.R]));
  const csv='﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='signals-'+dayKey()+'.csv';document.body.appendChild(a);a.click();a.remove();}
+/* ===== מעבדה: ביצועי משפחות, מה-אם · אזורי היצע וביקוש · מבט מהיר · התקנה ===== */
+let LAB={days:30,scope:'all'},ZN={tf:'H4'};
+const doneSigs=()=>appData.signals.filter(s=>s.done||(s.st&&s.st!=='open'));
+function stat2(L){const n=L.length,w=L.filter(s=>s.R>0).length,sr=L.reduce((a,s)=>a+s.R,0);let eq=0,pk=0,dd=0;L.slice().sort((a,b)=>a.t-b.t).forEach(s=>{eq+=s.R;pk=Math.max(pk,eq);dd=Math.max(dd,pk-eq);});const gp=L.filter(s=>s.R>0).reduce((a,s)=>a+s.R,0),gl=-L.filter(s=>s.R<0).reduce((a,s)=>a+s.R,0);return{n,w,wr:n?w/n*100:0,sr,avg:n?sr/n:0,dd,pf:gl>0?gp/gl:(gp>0?99:0)};}
+const rc=v=>v>0?'g':v<0?'r':'muted';
+function renderLab(){const root=$('labRoot');if(!root)return;
+ const t0=LAB.days>0?Date.now()-LAB.days*864e5:0;let D=doneSigs().filter(s=>s.t>=t0&&(LAB.scope==='all'||s.asset===LAB.scope));
+ /* א. משפחות אסטרטגיות */
+ const F={};D.forEach(s=>(s.fams||[]).forEach(f=>{const g=F[f[0]]||(F[f[0]]={fam:f[0],cat:f[1],L:[]});g.L.push(s);}));
+ const fr=Object.values(F).map(g=>Object.assign({fam:g.fam,cat:g.cat},stat2(g.L))).sort((a,b)=>b.sr-a.sr);
+ const catN=(typeof CATN!=='undefined'?CATN:{});
+ const famRows=fr.slice(0,25).map(g=>`<tr><td>${esc(g.fam)}</td><td class="muted small">${esc(catN[g.cat]||g.cat||'')}</td><td>${g.n}${g.n<8?' <span class="badge b-md" title="מדגם קטן, אל תסיק ממנו כלום">קטן</span>':''}</td><td>${g.wr.toFixed(0)}%</td><td class="${rc(g.sr)}"><b>${g.sr>0?'+':''}${g.sr.toFixed(1)}R</b></td><td class="${rc(g.avg)}">${g.avg.toFixed(2)}</td></tr>`).join('');
+ /* ב. מה-אם */
+ const hiAlign=s=>{const hb=TFORD.slice(TFORD.indexOf(s.tf)+1).map(k=>s.bias&&s.bias[k]).filter(v=>v!=null);if(!hb.length)return false;const a=hb.reduce((x,y)=>x+y,0)/hb.length;return a*s.d>0.1;};
+ const SC=[['כל האיתותים (בסיס להשוואה)',()=>true],['רק דרגה A',s=>s.grade==='A'],['דרגות A ו-B',s=>s.grade==='A'||s.grade==='B'],['ציון 75 ומעלה',s=>s.score>=75],['רק H1 ומעלה',s=>s.tf!=='M15'],['רק בכיוון הטיית הטיים-פריים הגבוהים',hiAlign],['A או B + בכיוון הטיית הגבוהים',s=>(s.grade==='A'||s.grade==='B')&&hiAlign(s)],['רק לונג',s=>s.d>0],['רק שורט',s=>s.d<0],['רק איתותים שסימנתי כעסקת הדמיה',s=>!!s.taken]];
+ const rows=SC.map(([nm,f])=>[nm,stat2(D.filter(f))]),mx=Math.max(1,...rows.map(r=>Math.abs(r[1].sr)));
+ const whatif=rows.map(([nm,x])=>`<tr><td>${nm}</td><td>${x.n}${x.n&&x.n<8?' <span class="badge b-md">קטן</span>':''}</td><td>${x.wr.toFixed(0)}%</td><td class="${rc(x.sr)}"><b>${x.sr>0?'+':''}${x.sr.toFixed(1)}R</b><div style="height:5px;border-radius:3px;margin-top:3px;width:${Math.round(Math.abs(x.sr)/mx*100)}%;background:var(--${x.sr>=0?'green':'red'})"></div></td><td>${x.avg.toFixed(2)}</td><td>${x.pf>=99?'∞':x.pf.toFixed(2)}</td><td class="r">${x.dd.toFixed(1)}R</td></tr>`).join('');
+ const opts=['all',...Object.keys(ASSET_PROFILES)].map(k=>`<option value="${k}"${LAB.scope===k?' selected':''}>${k==='all'?'כל הנכסים':ASSET_PROFILES[k].name}</option>`).join('');
+ root.innerHTML=`<div class="card"><div class="card-header"><h3>🧪 מעבדת למידה</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><select onchange="LAB.days=+this.value;renderLab()">${[[7,'7 ימים'],[30,'30 ימים'],[90,'90 ימים'],[0,'כל התקופה']].map(x=>`<option value="${x[0]}"${LAB.days===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select><select onchange="LAB.scope=this.value;renderLab()">${opts}</select></div></div>
+ <p class="muted small">המעבדה בוחנת את האיתותים שכבר נסגרו (${D.length} בטווח שבחרת). <b>R</b> = יחידת סיכון: 1R הוא ההפסד אם הסטופ נפגע, ו-2R הוא רווח כפול מהסיכון. ככה אפשר להשוות עסקאות בלי קשר לגודל החשבון.</p></div>
+ <div class="card"><h3 style="margin-bottom:8px">📊 איזה סוג אסטרטגיה עבד בתקופה?</h3><p class="muted small" style="margin-bottom:8px">משפחה = קבוצת אסטרטגיות דומות (למשל ממוצעים נעים). איתות שהופעל על ידי כמה משפחות נספר בכל אחת מהן.</p>${fr.length?`<div class="table-wrapper"><table style="min-width:520px"><thead><tr><th>משפחה</th><th>קטגוריה</th><th>איתותים</th><th>הצלחה</th><th>סה״כ R</th><th>ממוצע</th></tr></thead><tbody>${famRows}</tbody></table></div>`:'<p class="muted">אין עדיין איתותים שנסגרו בטווח הזה. הגדל את הטווח, או חכה שיצטברו.</p>'}</div>
+ <div class="card"><h3 style="margin-bottom:8px">🔮 תרחישי "מה אם"</h3><p class="muted small" style="margin-bottom:8px">מה היה קורה אילו היינו מסננים את האיתותים לפי כלל מסוים. <b>Profit Factor</b> = סך הרווחים חלקי סך ההפסדים (מעל 1 = רווחי). <b>DD</b> (Drawdown) = הירידה הגדולה ביותר מהשיא.</p><div class="table-wrapper"><table style="min-width:560px"><thead><tr><th>כלל סינון</th><th>איתותים</th><th>הצלחה</th><th>סה״כ R</th><th>ממוצע</th><th>PF</th><th>DD</th></tr></thead><tbody>${whatif}</tbody></table></div>
+ <details style="margin-top:10px"><summary>⚠️ איך לקרוא את זה נכון</summary><p class="muted small" style="margin-top:6px;line-height:1.7">סינון בדיעבד תמיד נראה טוב יותר ממה שיקרה בפועל, כי בחרנו את הכלל אחרי שראינו את התוצאות (זה נקרא "הטיית בחינה לאחור"). כלל שנראה טוב על מעט איתותים יכול להיות מזל. סימן אמין: הכלל משתפר גם בתקופות שונות וגם בנכסים שונים. כרגע זה כלי לגילוי השערות, לא הוכחה.</p></details></div>`;}
+/* ===== אזורי היצע וביקוש ===== */
+function findZones(X,tfName){const n=X.n,at=gATR(X),Z=[];const o=X.O,h=X.H,l=X.L,c=X.C;
+ for(let i=4;i<n-1;i++){const a=at[i-1];if(!a||a<=0)continue;const body=Math.abs(c[i]-o[i]);if(body<1.6*a)continue;const up=c[i]>o[i];
+  let bs=i-1,k=0;while(k<3&&bs>=1&&Math.abs(c[bs]-o[bs])<0.6*at[Math.max(0,bs-1)]+1e-12){bs--;k++;}if(k===0)continue;
+  let lo=Infinity,hi=-Infinity;for(let j=bs+1;j<=i-1;j++){lo=Math.min(lo,l[j]);hi=Math.max(hi,h[j]);}
+  if(!(hi>lo)||(hi-lo)>2.2*a)continue;
+  let st='fresh',tests=0;for(let j=i+1;j<n;j++){if(up){if(c[j]<lo){st='broken';break;}if(l[j]<=hi){tests++;st='tested';}}else{if(c[j]>hi){st='broken';break;}if(h[j]>=lo){tests++;st='tested';}}}
+  if(st==='broken')continue;Z.push({type:up?'demand':'supply',lo,hi,st,tests,age:n-1-i,t:X.T?X.T[i]:null});}
+ return Z;}
+function renderZones(){const box=$('zonesCard');if(!box)return;const s=SIG[currentAsset];if(!s||!s.tfs){box.innerHTML='<h3>🧱 אזורי היצע וביקוש</h3><p class="muted small">ממתין לנתונים חיים…</p>';return;}
+ const tfs=TFORD.filter(k=>s.tfs[k]);if(!tfs.includes(ZN.tf))ZN.tf=tfs.includes('H4')?'H4':tfs[0];const o=s.tfs[ZN.tf];if(!o){return;}
+ const X=o.X,price=X.C[X.n-1],Z=findZones(X,ZN.tf),dem=Z.filter(z=>z.type==='demand'&&z.hi<=price).sort((a,b)=>b.hi-a.hi).slice(0,3),sup=Z.filter(z=>z.type==='supply'&&z.lo>=price).sort((a,b)=>a.lo-b.lo).slice(0,3);
+ const row=(z)=>{const d=z.type==='demand'?(price-z.hi)/price*100:(z.lo-price)/price*100;return `<tr><td>${z.type==='demand'?'<span class="g">🟢 ביקוש</span>':'<span class="r">🔴 היצע</span>'}</td><td>${fmtP(z.lo)} – ${fmtP(z.hi)}</td><td>${d.toFixed(2)}%</td><td>${z.st==='fresh'?'טרי (לא נגעו)':'נבדק '+z.tests+' פעמים'}</td><td class="muted">לפני ${z.age} נרות</td></tr>`;};
+ box.innerHTML=`<div class="card-header"><h3>🧱 אזורי היצע וביקוש (${ASSET_PROFILES[currentAsset].name})</h3><div class="tf-bar">${tfs.map(k=>`<button class="tf-btn ${k===ZN.tf?'active':''}" onclick="ZN.tf='${k}';renderZones()">${k}</button>`).join('')}</div></div>
+ <p class="muted small" style="margin-bottom:8px">מחיר נוכחי: <b>${fmtP(price)}</b>. אזור הוא מקום שבו המחיר נח כמה נרות ואז זינק או צנח בכוח. הסיבה: שם נותרו הוראות קנייה או מכירה שלא מומשו, והמחיר נוטה להגיב כשהוא חוזר אליהם. אזור "טרי" לא נבדק מאז, ולכן נחשב חזק יותר.</p>
+ ${(dem.length||sup.length)?`<div class="table-wrapper"><table style="min-width:480px"><thead><tr><th>סוג</th><th>טווח מחירים</th><th>מרחק</th><th>מצב</th><th>גיל</th></tr></thead><tbody>${sup.slice().reverse().map(row).join('')}<tr><td colspan="5" style="text-align:center;background:var(--accent-soft)"><b>▶ מחיר עכשיו ${fmtP(price)}</b></td></tr>${dem.map(row).join('')}</tbody></table></div>`:'<p class="muted">לא נמצאו אזורים שלמים בטיים-פריים הזה.</p>'}
+ <p class="muted small" style="margin-top:6px">אזור שהמחיר סגר מעבר אליו נמחק אוטומטית. זה כלי עזר לסימון רמות, לא איתות כניסה בפני עצמו.</p>`;}
+/* ===== מבט מהיר ===== */
+function openQuick(){const m=$('quickModal');if(!m)return;renderQuick();m.classList.add('open');}
+function renderQuick(){const a=currentAsset,p=ASSET_PROFILES[a],s=SIG[a],b=$('quickBody');if(!b)return;
+ if(!s||!s.tfs){b.innerHTML=`<h3>⚡ ${p.name}</h3><p class="muted">ממתין לנתונים חיים…</p>`;return;}
+ const tfs=TFORD.filter(k=>s.tfs[k]),o0=s.tfs[tfs[0]],price=o0?o0.X.C[o0.X.n-1]:null;
+ const chips=tfs.map(k=>{const v=s.tfs[k].bias,c=v>0.15?'g':v<-0.15?'r':'muted';return `<div class="chip"><span class="muted">${k}</span> <b class="${c}">${v>0.15?'▲ שורי':v<-0.15?'▼ דובי':'● ניטרלי'}</b></div>`;}).join('');
+ let L=[];try{L=liveList(a,60,false);}catch(e){}const t=L[0];
+ const live=$('dnaLive')?$('dnaLive').textContent:'';
+ b.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>⚡ ${p.emoji} ${p.name}</h3><select onchange="selectAsset(this.value);renderQuick()">${Object.keys(ASSET_PROFILES).map(k=>`<option value="${k}"${k===a?' selected':''}>${ASSET_PROFILES[k].name}</option>`).join('')}</select></div>
+ <div style="font-size:2.1rem;font-weight:800;margin:10px 0" class="ac">${fmtP(price)}</div>
+ <div class="muted small" style="margin-bottom:6px">הטיית מגמה לפי טיים-פריים</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${chips}</div>
+ <div class="muted small" style="margin-bottom:4px">האיתות החזק ביותר כרגע</div>
+ ${t?`<div class="card" style="margin:0 0 12px;cursor:pointer" onclick="closeQuick();openSig('${t.key}')"><b class="${t.d>0?'g':'r'}">${t.d>0?'🟢 לונג':'🔴 שורט'} · ${t.tf}</b> · ציון ${t.score} (${t.grade})<div class="small" style="margin-top:6px">כניסה ${fmtP(t.e)} · סטופ ${fmtP(t.sl)} · יעד ראשון ${fmtP(t.tp[0])}</div></div>`:'<div class="muted" style="margin-bottom:12px">אין כרגע איתות פעיל חזק מספיק. זה גם מידע.</div>'}
+ <div class="muted small" style="margin-bottom:4px">מצב השוק</div><div class="g" style="font-weight:700">${esc(live)||'—'}</div>`;}
+function closeQuick(){const m=$('quickModal');if(m)m.classList.remove('open');}
+/* ===== התקנה כאפליקציה (PWA) ===== */
+let deferredInstall=null;
+function initPWA(){try{
+ if(typeof navigator==='undefined'||typeof window==='undefined'||!window.addEventListener)return;
+ if(navigator.serviceWorker&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;showInstallBar();});
+ const standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent||'');
+ if(!standalone&&ios)showInstallBar(true);}catch(e){}}
+function showInstallBar(ios){let dis=false;try{dis=localStorage.getItem('mdInstallDismissed')==='1';}catch(e){}if(dis||$('installBar'))return;
+ const d=document.createElement('div');d.id='installBar';d.className='install-bar';
+ d.innerHTML=(ios?'📲 להתקנה כאפליקציה: לחץ על כפתור השיתוף <b>⬆︎</b> בדפדפן ואז <b>"הוסף למסך הבית"</b>':'📲 אפשר להתקין את המערכת כאפליקציה <button class="mini-btn" onclick="doInstall()">התקן</button>')+' <button class="mini-btn" onclick="try{localStorage.setItem(\'mdInstallDismissed\',\'1\')}catch(e){}this.parentNode.remove()">✕</button>';
+ const mn=document.querySelector('.main');if(mn)mn.insertBefore(d,mn.firstChild);}
+function doInstall(){if(deferredInstall){deferredInstall.prompt();deferredInstall=null;const b=$('installBar');if(b)b.remove();}}
 /* ===== MultiDesk Pro v5 | חלק 8: זירת מסחר, הישגים, אקדמיה, אתחול ===== */
 /* ---------- זירת מסחר ---------- */
 const AR={es:null,ok:false,unread:0,last:0,seen:new Set(),tab:'all',lastSend:0,built:'',ptimer:null};
@@ -1156,7 +1230,7 @@ function renderGloss(){const q=($('glQ')?$('glQ').value:'').trim().toLowerCase()
  $('glList').innerHTML=`<div class="muted small" style="margin-bottom:6px">${L.length} מושגים</div>`+L.map(g=>`<details style="border-bottom:1px solid var(--border)"><summary><b>${esc(g[0])}</b> <span class="badge b-pu">${esc(g[1])}</span></summary><div class="doc"><p><b class="g">🌱 בפשטות:</b> ${esc(g[2])}</p><p><b class="ac">🎯 ברמה מקצועית:</b> ${esc(g[3])}</p></div></details>`).join('');}
 
 /* ---------- רינדור כללי ואתחול ---------- */
-function renderAll(){renderEvents();renderHot();renderAnalyses();renderChecklist();renderPublished();renderProtect();renderTrash();if(currentSector==='performance')renderPerf();if(currentSector==='achieve')renderAchieve();if(currentSector==='signals'&&SIG[currentAsset]&&SIG[currentAsset].tfs&&!SIG._busy&&!document.activeElement.matches('input,textarea'))renderSignalsUI();if(currentSector==='protect'&&!document.activeElement.matches('input'))setRiskInputs();}
+function renderAll(){renderEvents();renderHot();renderAnalyses();renderChecklist();renderPublished();renderProtect();renderTrash();if(currentSector==='performance')renderPerf();if(currentSector==='lab'&&!document.activeElement.matches('select'))renderLab();if(currentSector==='analysis')renderZones();if(currentSector==='achieve')renderAchieve();if(currentSector==='signals'&&SIG[currentAsset]&&SIG[currentAsset].tfs&&!SIG._busy&&!document.activeElement.matches('input,textarea'))renderSignalsUI();if(currentSector==='protect'&&!document.activeElement.matches('input'))setRiskInputs();}
 function tick(){const c=$('clockChip');if(c)c.textContent='🕒 '+new Date().toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem'})+' · ישראל';}
 (async function init(){
  const par=new URLSearchParams(location.search);
@@ -1171,6 +1245,7 @@ function tick(){const c=$('clockChip');if(c)c.textContent='🕒 '+new Date().toL
  setInterval(()=>{if(!document.hidden)refreshAsset(false);},90000);setInterval(()=>{if(!document.hidden)loadPulse();},300000);
  window.addEventListener('beforeunload',()=>{try{localStorage.setItem(MD_KEY,JSON.stringify(appData));}catch(e){}});
  window.addEventListener('resize',()=>{if(currentSector==='performance')drawEquityCurve();});
+ initPWA();
  if(par.get('view'))showView(par.get('view'));
  if(par.get('room')&&!appData.arena.room){const b=document.querySelector('button[onclick*="\'arena\'"]');switchSector('arena',b);}
 })();
