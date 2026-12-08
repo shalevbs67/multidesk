@@ -171,6 +171,28 @@ table tr:hover td{background:rgba(107,140,255,.05)}
 .plgrid{display:flex;flex-wrap:wrap;gap:7px}.pl-item{display:flex;align-items:center;gap:7px;background:#0b1017;border:1px solid #182130;color:var(--text-main);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:.82rem;font-weight:600}.pl-item:hover{border-color:var(--accent)}.pl-item.sel{background:rgba(107,140,255,.16);border-color:var(--accent)}
 .pl-dot{width:8px;height:8px;border-radius:50%;background:#8794a8}.pl-dot.bull{background:#3ecf8e}.pl-dot.bear{background:#f0616d}
 @media(max-width:700px){.main{padding:12px}.card{padding:14px}}
+
+/* ===== מרכז שליטה ===== */
+body.sec-home #assetDnaCard{display:none}
+.nav-btn{display:flex;align-items:center;gap:10px}.nav-btn svg{opacity:.75;flex-shrink:0}.nav-btn.active svg{opacity:1;color:var(--accent-light)}
+.nb{display:none;margin-inline-start:auto;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#fff;font-size:.68rem;font-style:normal;font-weight:700;align-items:center;justify-content:center;padding:0 5px}
+.eyebrow{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-light);font-weight:700;display:flex;align-items:center;gap:8px}
+.sec-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:2px 2px 14px;padding-bottom:12px;border-bottom:1px solid var(--border)}.sec-sub{font-size:1.25rem;font-weight:700;margin-top:3px}.sec-chip{font-size:.78rem;color:var(--text-muted);background:#0c1118;border:1px solid var(--border);padding:5px 11px;border-radius:20px}.sec-chip:empty{display:none}
+.hero{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:30px 32px;border-radius:18px;border:1px solid #25304a;background:linear-gradient(135deg,#101830,#0c1220 55%,#0e1428);margin-bottom:18px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(500px 260px at 15% 0%,rgba(107,140,255,.28),transparent 70%),radial-gradient(420px 240px at 95% 100%,rgba(139,107,255,.22),transparent 70%);pointer-events:none}
+.hero-l,.hero-r{position:relative}.hero h1{font-size:clamp(1.5rem,3.2vw,2.3rem);font-weight:800;line-height:1.2;margin:10px 0 8px;letter-spacing:-.01em;background:linear-gradient(90deg,#fff,#b9c7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:#aab6cc;font-size:.98rem}.hero-cta{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.hero-r{text-align:center;min-width:150px}.gauge{width:170px}.gl2{font-weight:700;margin-top:-4px}.gl2 span{display:block;font-size:.7rem;color:var(--text-muted);font-weight:500;letter-spacing:.06em}
+.sec-title{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 10px}.sec-title h3{font-size:1.02rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:linear-gradient(180deg,#10161f,#0c1118);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;transition:.2s}.tile:hover{transform:translateY(-3px);border-color:rgba(107,140,255,.55);box-shadow:0 14px 30px rgba(0,0,0,.45)}.tile.off{opacity:.55}
+.tile-h{display:flex;align-items:center;gap:9px}.tile-h b{display:block;font-size:.9rem}.tile-h span{font-size:.68rem;color:var(--text-muted)}.tile-ch{margin-inline-start:auto;font-weight:800;font-size:.8rem;padding:3px 8px;border-radius:7px}.tile-ch.up{background:rgba(62,207,142,.14);color:#3ecf8e}.tile-ch.dn{background:rgba(240,97,109,.14);color:#f0616d}
+.tile-p{font-size:1.45rem;font-weight:800;margin:10px 0 6px;letter-spacing:-.01em}.spk{width:100%;height:34px;display:block}.tile-f{font-size:.68rem;color:var(--text-muted);margin-top:6px}
+.srow{display:flex;align-items:center;gap:8px;padding:10px 6px;border-bottom:1px solid #141b26;cursor:pointer}.srow:hover{background:rgba(107,140,255,.07)}
+.cmd{display:none;position:fixed;inset:0;background:rgba(3,5,9,.7);backdrop-filter:blur(6px);z-index:300;align-items:flex-start;justify-content:center;padding-top:12vh}.cmd.open{display:flex}
+.cmd-box{width:min(620px,92vw);background:#0e131b;border:1px solid #25304a;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.7);overflow:hidden}.cmd-box input{width:100%;border:none;border-bottom:1px solid var(--border);border-radius:0;background:transparent;padding:16px 18px;font-size:1rem;color:var(--text-main)}
+#cmdL{max-height:50vh;overflow-y:auto}.cmd-r{display:flex;justify-content:space-between;padding:11px 18px;cursor:pointer}.cmd-r span{color:var(--text-muted);font-size:.75rem}.cmd-r.sel,.cmd-r:hover{background:rgba(107,140,255,.14)}
+@media(max-width:700px){.hero{flex-direction:column;align-items:flex-start;padding:20px}.hero-r{align-self:center}}
 </style>
 </head>
 <body>
@@ -202,7 +224,8 @@ table tr:hover td{background:rgba(107,140,255,.05)}
  <div class="topbar"><select id="assetSel" style="display:none"></select><div class="ap" id="assetPick"></div><button class="chip" style="cursor:pointer;color:var(--accent);border-color:var(--accent)" onclick="openQuick()">⚡ מבט מהיר</button><div class="chip" id="clockChip"></div><div class="chip" id="protChip"></div><div class="chip" id="saveChip"></div><div class="chip" id="netChip">🌐 בודק חיבור…</div></div>
  <div class="dna-card" id="assetDnaCard"></div>
 
- <div id="sector-news" class="sector active">
+ <div id="sector-home" class="sector active"><div id="homeRoot"></div></div>
+ <div id="sector-news" class="sector">
   <div class="card"><div class="card-header"><h3>המלצות חמות עכשיו</h3><span class="muted small" id="hotMeta"></span></div><div class="grid-auto" id="hotGrid"></div>
    <p class="muted small" style="margin-top:8px">נוצר אוטומטית מאירועים קרובים, סשנים וניתוח טכני חי. כלי לימוד והדמיה.</p></div>
   <div class="card"><div class="card-header"><h3>לוח סשנים חי (שעון ישראל)</h3></div><div class="grid-auto" id="sessBoard"></div></div>
@@ -676,7 +699,7 @@ function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)
 function setNet(ok){const c=$('netChip');if(!c)return;c.className='chip '+(ok===true?'ok':ok===false?'stop':'');c.textContent=ok===true?'🌐 נתונים חיים · '+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):ok===false?'🌐 אין נתונים חיים (חסימת רשת?)':'🌐 טוען…';}
 
 /* ===== מצב כללי ===== */
-let currentAsset='BTCUSD',currentTimeframe='15',currentSector='news',pubTab='live',newsAsset=null,calLoaded=false,perfWL=false;
+let currentAsset='BTCUSD',currentTimeframe='15',currentSector='home',pubTab='live',newsAsset=null,calLoaded=false,perfWL=false;
 const SIG={},AN={},FEEDC={};let FNG=null,SF={tf:'ALL',side:0,min:50,cat:'all',q:'',stf:'H1'},CL={};
 function buildStatic(){const opts=Object.keys(ASSET_PROFILES).map(k=>`<option value="${k}">${ASSET_PROFILES[k].name}</option>`).join('');$('pubAsset').innerHTML=opts;
 
@@ -684,8 +707,9 @@ function buildStatic(){const opts=Object.keys(ASSET_PROFILES).map(k=>`<option va
  $('assetSel').innerHTML=Object.keys(cats).map(c=>`<optgroup label="${c}">`+cats[c].map(k=>`<option value="${k}"${k===currentAsset?' selected':''}>${ASSET_PROFILES[k].emoji} ${ASSET_PROFILES[k].name}</option>`).join('')+'</optgroup>').join('');try{renderAssetPick('');}catch(e){}}
 function tvWidget(boxId,script,cfg,h){const c=$(boxId);if(!c)return;c.innerHTML='';const w=document.createElement('div');w.className='tradingview-widget-container';w.style.height=h+'px';const i=document.createElement('div');i.className='tradingview-widget-container__widget';i.style.height='100%';w.appendChild(i);const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-'+script+'.js';s.async=true;s.text=JSON.stringify(Object.assign({width:'100%',height:h,colorTheme:'dark',isTransparent:true,locale:'he_IL'},cfg));w.appendChild(s);c.appendChild(w);}
 function selectAsset(k){currentAsset=k;if($('assetSel'))$('assetSel').value=k;try{renderAssetPick('');}catch(e){}$('pubAsset').value=k;renderDnaStatic();renderAll();onShow(currentSector);refreshAsset(false);}
-function switchSector(id,btn){document.querySelectorAll('.sector').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(e=>e.classList.remove('active'));$('sector-'+id).classList.add('active');if(btn)btn.classList.add('active');if(currentSector==='analysis'&&id!=='analysis')mapStop();currentSector=id;onShow(id);}
+function switchSector(id,btn){document.querySelectorAll('.sector').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(e=>e.classList.remove('active'));$('sector-'+id).classList.add('active');if(btn)btn.classList.add('active');if(currentSector==='analysis'&&id!=='analysis')mapStop();currentSector=id;document.body.classList.toggle('sec-home',id==='home');onShow(id);try{secChips();}catch(e){}}
 function onShow(id){
+ if(id==='home')renderHome();
  if(id==='news'){loadNewsWidgets();renderSessBoard();}
  if(id==='analysis'){setTimeout(loadTradingViewChart,80);tvWidget('tvTA','technical-analysis',{symbol:ASSET_PROFILES[currentAsset].tv,interval:'1h',showIntervalTabs:true},430);renderAnalysis();mapStart();setTimeout(()=>{renderZones();renderWhy();renderScen();},350);}
  if(id==='signals'){renderSignalsUI();}
@@ -1788,6 +1812,73 @@ function acGuide(){const dr=guideDraft(),n=GCHK.filter((x,i)=>GST.c[i]).length;
  <div class="card"><h3>בדיקת איכות לניתוח שלך</h3><div style="margin:8px 0">${GCHK.map((t,i)=>`<label style="display:flex;gap:8px;padding:5px 0;cursor:pointer"><input type="checkbox" ${GST.c[i]?'checked':''} onchange="GST.c[${i}]=this.checked;acGuide()"> ${t}</label>`).join('')}</div><div class="${n>=7?'g':n>=5?'':'r'}" style="font-weight:700">${n} מתוך ${GCHK.length} ${n>=7?'· ניתוח מוכן לפעולה':n>=5?'· חסרים רכיבים':'· עדיין לא ניתוח'}</div></div>
  <div class="card"><h3>הטעויות הנפוצות</h3><ul class="doc" style="padding-right:22px">${GMIST.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;}
 ACT.splice(5,0,['plib','ספריית תבניות'],['guide','ניתוח נכון']);
+/* ===== MultiDesk Pro | מסך ראשי חי, כותרות סקטורים, פלטת פקודות ===== */
+const IC={home:'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',signals:'M13 2L3 14h8l-1 8 10-12h-8z',analysis:'M3 3v18h18M7 15l4-5 3 3 5-7',news:'M4 5h13v14H5a1 1 0 0 1-1-1zM17 8h3v10a1 1 0 0 1-1 1M7 9h7M7 13h7',lab:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3',academy:'M2 9l10-5 10 5-10 5zM6 11v5c0 1 3 3 6 3s6-2 6-3v-5',routine:'M5 4h14v16H5zM9 9h6M9 13h6',performance:'M4 20V10M10 20V4M16 20v-8M22 20H2',arena:'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z',publish:'M4 4h16v12H8l-4 4z',achieve:'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14L7 22l5-3 5 3-1.5-8',protect:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'};
+const NAVM=[['שוק חי',[['home','מרכז'],['signals','איתותים'],['analysis','גרף חי ומפות'],['news','חדשות וסשנים']]],['למידה',[['academy','אקדמיה'],['lab','מעבדת למידה']]],['עבודה',[['routine','יומן עבודה'],['performance','ביצועים'],['publish','פרסום ניתוחים']]],['קהילה',[['arena','זירת מסחר'],['achieve','הישגים ודירוג']]],['הגנה',[['protect','הגנה על ההון']]]];
+const SECH={home:['מרכז השליטה','כל מה שחשוב עכשיו, במסך אחד'],news:['חדשות וסשנים','מה קורה בשוק ומתי הוא נוטה לזוז'],analysis:['גרף חי ומפות','גרף, ספר פקודות, פרופיל נפח ונזילות'],signals:['איתותים','CEO ומנוע האסטרטגיות. איכות לפני כמות'],lab:['מעבדת למידה','בדיקת רעיונות על נרות אמיתיים'],routine:['יומן עבודה','תכנון יום המסחר ותיעוד'],performance:['ביצועים','הנתונים שלך, בלי קישוטים'],arena:['זירת מסחר','תחרות וחברים'],publish:['פרסום ניתוחים','תיעוד הניתוחים שלך ובדיקתם מול השוק'],achieve:['הישגים ודירוג','התקדמות לאורך זמן'],academy:['אקדמיה','תבניות, נרות, אינדיקטורים ושיעורים'],protect:['הגנה על ההון','כללי סיכון לפני כל עסקה']};
+function buildNav(){const nav=document.querySelector('.nav-group');if(!nav)return;
+ nav.innerHTML=NAVM.map(([c,items])=>`<div class="cat-label">${c}</div>`+items.map(([id,l])=>`<button class="nav-btn ${id===currentSector?'active':''}" data-sec="${id}" onclick="switchSector('${id}',this)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[id]}"/></svg><span>${l}</span><i class="nb" id="nb-${id}"></i></button>`).join('')).join('');}
+function decorateSectors(){document.querySelectorAll('.sector').forEach(e=>{const id=e.id.replace('sector-','');if(id==='home'||!SECH[id]||e.querySelector('.sec-hero'))return;const d=document.createElement('div');d.className='sec-hero';d.innerHTML=`<div><div class="eyebrow">${SECH[id][0]}</div><div class="sec-sub">${SECH[id][1]}</div></div><div class="sec-chip" id="sch-${id}"></div>`;e.insertBefore(d,e.firstChild);});}
+function secChips(){const L=appData.signals,open=L.filter(s=>!s.done&&s.st==='open'),cl=L.filter(s=>s.src!=='backfill'&&(s.done||s.st!=='open')),st=sigStats(cl);
+ const set=(id,t)=>{const e=$('sch-'+id);if(e)e.textContent=t;};
+ set('signals',open.length+' פתוחים · '+st.n+' נסגרו חי'+(st.n?' · '+(st.sr>=0?'+':'')+st.sr.toFixed(1)+'R':''));
+ set('performance',st.n?`הצלחה ${st.wr.toFixed(0)}% · PF ${st.pf.toFixed(2)}`:'אין עדיין עסקאות סגורות');
+ set('academy',LESSONS.length+' שיעורים · '+PL.length+' תבניות נרות · '+GLOSS.length+' מונחים');
+ set('analysis',ASSET_PROFILES[currentAsset].name);set('news',ASSET_PROFILES[currentAsset].name);set('lab',ASSET_PROFILES[currentAsset].name);
+ const nb=$('nb-signals');if(nb){nb.textContent=open.length||'';nb.style.display=open.length?'inline-flex':'none';}}
+
+/* ===== נתונים חיים לבית ===== */
+const HM={q:{},sp:{},t:0,fg:null,busy:false};
+const HF='https://fapi.binance.com/fapi/v1/',HS='https://data-api.binance.vision/api/v3/';
+async function hj(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json();}finally{clearTimeout(t);}}
+/* מקור לתצוגת הבית בלבד (לא נכנס למנוע האיתותים): קרן ETF כקירוב למדד, מסומן בטייל */
+const HOMEX={US500:[{api:'fut',sym:'SPYUSDT',label:'SPY ETF – קירוב'}],NAS100:[{api:'fut',sym:'QQQUSDT',label:'QQQ ETF – קירוב'}]};
+async function homeLoad(){if(HM.busy)return;HM.busy=true;
+ await Promise.all(Object.keys(ASSET_PROFILES).map(async k=>{const srcs=(ASSET_PROFILES[k].src||[]).length?ASSET_PROFILES[k].src:(HOMEX[k]||[]);for(const s of srcs){try{const base=s.api==='fut'?HF:HS,t=await hj(base+(s.api==='fut'?'ticker/24hr':'ticker/24hr')+'?symbol='+s.sym);if(t&&t.lastPrice){HM.q[k]={p:+t.lastPrice,ch:+t.priceChangePercent,hi:+t.highPrice,lo:+t.lowPrice,v:+t.quoteVolume,t:Date.now(),lab:s.label||''};
+   if(!HM.sp[k]||Date.now()-HM.sp[k].t>3e5){try{const kl=await hj(base+'klines?symbol='+s.sym+'&interval=1h&limit=48');HM.sp[k]={t:Date.now(),c:kl.map(x=>+x[4])};}catch(e){}}break;}}catch(e){}}}));
+ if(!HM.fg||Date.now()-HM.fg.t>6e5){try{const f=await hj('https://api.alternative.me/fng/?limit=1');HM.fg={v:+f.data[0].value,l:f.data[0].value_classification,t:Date.now()};}catch(e){}}
+ HM.t=Date.now();HM.busy=false;if(currentSector==='home')homePaint();}
+function spark(a,up){if(!a||a.length<3)return '';const mn=Math.min(...a),mx=Math.max(...a),r=(mx-mn)||1,pts=a.map((v,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(26-(v-mn)/r*24).toFixed(1)}`).join(' ');return `<svg viewBox="0 0 100 28" preserveAspectRatio="none" class="spk"><polyline points="${pts}" fill="none" stroke="${up?'#3ecf8e':'#f0616d'}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;}
+function gauge(v){const a=Math.PI*(1-v/100),x=60+48*Math.cos(a),y=62-48*Math.sin(a),col=v<25?'#f0616d':v<45?'#e0a05a':v<56?'#8c98a9':v<75?'#7cc68f':'#3ecf8e';
+ return `<svg viewBox="0 0 120 74" class="gauge"><path d="M12 62A48 48 0 0 1 108 62" fill="none" stroke="#1f2937" stroke-width="9" stroke-linecap="round"/><path d="M12 62A48 48 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round"/><text x="60" y="58" text-anchor="middle" fill="#eaeef5" font-size="22" font-weight="800">${v}</text></svg>`;}
+function greet(){const h=+new Date().toLocaleString('en-GB',{hour:'2-digit',hour12:false,timeZone:'Asia/Jerusalem'});return h<5?'לילה טוב':h<12?'בוקר טוב':h<17?'צהריים טובים':h<21?'ערב טוב':'לילה טוב';}
+function homePaint(){const box=$('homeRoot');if(!box)return;const keys=Object.keys(ASSET_PROFILES),have=keys.filter(k=>HM.q[k]);
+ const lead=['BTCUSD','XAUUSD'].filter(k=>HM.q[k]).map(k=>`${ASSET_PROFILES[k].short} ${HM.q[k].ch>=0?'+':''}${HM.q[k].ch.toFixed(1)}%`).join(' · ');
+ const fg=HM.fg?`פחד וחמדנות ${HM.fg.v}`:'';const adv=have.filter(k=>HM.q[k].ch>0).length;
+ const mood=!have.length?'מתחבר לשוק…':adv>=have.length*0.7?'השוק חיובי בכל החזיתות':adv<=have.length*0.3?'לחץ מכירות רחב':'שוק מעורב, בררנות';
+ const tiles=keys.map(k=>{const q=HM.q[k],p=ASSET_PROFILES[k],s=HM.sp[k];const up=q?q.ch>=0:true;return `<div class="tile ${q?'':'off'}" onclick="selectAsset('${k}');switchSector('analysis',document.querySelector('[data-sec=analysis]'))"><div class="tile-h"><div class="ap-mono">${esc(apMono(k))}</div><div><b>${esc(p.short)}</b><span>${k}</span></div><div class="tile-ch ${up?'up':'dn'}">${q?(q.ch>=0?'+':'')+q.ch.toFixed(2)+'%':'—'}</div></div><div class="tile-p">${q?fmtP(q.p):'אין חיבור'}</div>${s?spark(s.c,up):'<div style="height:28px"></div>'}<div class="tile-f">${q&&q.lab?`<span class="badge b-lo" title="לא מחיר המדד עצמו">${esc(q.lab)}</span> `:''}${q?`גבוה ${fmtP(q.hi)} · נמוך ${fmtP(q.lo)}`:''}</div></div>`;}).join('');
+ const open=appData.signals.filter(s=>!s.done&&s.st==='open').sort((a,b)=>b.score-a.score).slice(0,5);
+ const sg=open.length?open.map(s=>`<div class="srow" onclick="openSig('${s.key}')"><span class="badge ${s.d>0?'b-w':'b-hi'}">${s.d>0?'לונג':'שורט'}</span><b>${esc((ASSET_PROFILES[s.asset]||{short:s.asset}).short)}</b><span class="badge b-pu">${s.tf}</span>${s.eng==='CEO'?'<span class="badge b-lo">CEO</span>':''}<span class="muted small" style="margin-inline-start:auto">כניסה ${fmtP(s.e)} · ציון ${s.score}</span></div>`).join(''):'<div class="muted small" style="padding:6px 0">אין כרגע איתותים פתוחים. המערכת סורקת את הנכס הנבחר בסקטור האיתותים.</div>';
+ const mine=appData.signals.filter(s=>s.src!=='backfill'&&(s.done||s.st!=='open')),st=sigStats(mine);
+ const day=Math.floor(Date.now()/864e5),pl=PL[day%PL.length],ls=LESSONS[day%LESSONS.length];
+ box.innerHTML=`<div class="hero"><div class="hero-bg"></div><div class="hero-l"><div class="eyebrow"><span class="live-dot"></span> MULTIDESK PRO · שוק חי</div><h1>${greet()}. ${mood}</h1><p>${[lead,fg].filter(Boolean).join(' · ')||'הנתונים נטענים מ-Binance בזמן אמת'}</p><div class="hero-cta"><button class="action-btn btn-accent" onclick="switchSector('signals',document.querySelector('[data-sec=signals]'))">פתח איתותים</button><button class="action-btn" onclick="switchSector('analysis',document.querySelector('[data-sec=analysis]'))">גרף חי</button><button class="action-btn" onclick="cmdOpen()">חיפוש מהיר · Ctrl K</button></div></div>
+ <div class="hero-r">${HM.fg?gauge(HM.fg.v)+`<div class="gl2">${esc(HM.fg.l)}<span>מדד פחד וחמדנות</span></div>`:'<div class="muted small">אין מדד</div>'}</div></div>
+ <div class="sec-title"><h3>שוק עכשיו</h3><span class="muted small">${HM.t?'עודכן '+new Date(HM.t).toLocaleTimeString('he-IL'):''} · רענון כל 20 שניות</span></div><div class="tiles">${tiles}</div>
+ <div class="two-col"><div class="card"><div class="card-header"><h3>איתותים פתוחים לפי ציון</h3><button class="mini-btn" onclick="switchSector('signals',document.querySelector('[data-sec=signals]'))">לכל האיתותים</button></div>${sg}</div>
+ <div class="card"><div class="card-header"><h3>הביצועים החיים שלך</h3></div><div class="kv"><div><span>נסגרו</span>${st.n}</div><div><span>הצלחה</span>${st.n?st.wr.toFixed(0)+'%':'-'}</div><div><span>נטו</span><b class="${st.sr>=0?'g':'r'}">${st.n?(st.sr>=0?'+':'')+st.sr.toFixed(1)+'R':'-'}</b></div><div><span>PF</span>${st.n?st.pf.toFixed(2):'-'}</div></div><p class="muted small" style="margin-top:8px">נספרות רק עסקאות שנרשמו בזמן אמת, בלי backfill.</p></div></div>
+ <div class="two-col"><div class="card"><div class="card-header"><h3>תבנית היום: ${esc(pl.n)}</h3><button class="mini-btn" onclick="PLS.f='all';PLS.g=0;PLS.i=PL.indexOf(PL[${day%PL.length}]);switchSector('academy',document.querySelector('[data-sec=academy]'));acGo('plib')">פתח בספרייה</button></div><canvas id="homeCv" style="width:100%;border-radius:10px;border:1px solid var(--border)"></canvas><p class="muted small" style="margin-top:8px">${esc(pl.say)}</p></div>
+ <div class="card"><div class="card-header"><h3>שיעור היום: ${esc(ls.t)}</h3><button class="mini-btn" onclick="switchSector('academy',document.querySelector('[data-sec=academy]'));acGo('lessons')">לכל השיעורים</button></div><p class="muted small">${ls.lv} · ${ls.min} דקות</p><div class="doc" style="margin-top:6px"><p><b class="ac">${esc(ls.b[0][0])}:</b> ${esc(ls.b[0][1])}</p><p><b class="ac">${esc(ls.b[1][0])}:</b> ${esc(ls.b[1][1])}</p></div><div class="hero-cta" style="margin-top:8px"><button class="action-btn" onclick="switchSector('academy',document.querySelector('[data-sec=academy]'));acGo('guide')">איך עושים ניתוח נכון</button></div></div></div>`;
+ requestAnimationFrame(()=>{if($('homeCv'))plDraw($('homeCv'),pl);});}
+function renderHome(){homePaint();homeLoad();}
+setInterval(()=>{if(currentSector==='home'&&!document.hidden)homeLoad();},20000);
+
+/* ===== פלטת פקודות ===== */
+function cmdItems(){const o=[];NAVM.forEach(([c,it])=>it.forEach(([id,l])=>o.push({t:l,s:'סקטור',f:()=>switchSector(id,document.querySelector('[data-sec='+id+']'))})));
+ Object.keys(ASSET_PROFILES).forEach(k=>o.push({t:ASSET_PROFILES[k].name,s:'נכס · '+k,f:()=>selectAsset(k)}));
+ PL.forEach((p,i)=>o.push({t:p.n,s:'תבנית נרות',f:()=>{PLS.f='all';PLS.g=0;PLS.i=i;switchSector('academy',document.querySelector('[data-sec=academy]'));acGo('plib');}}));
+ LESSONS.forEach(l=>o.push({t:l.t,s:'שיעור',f:()=>{switchSector('academy',document.querySelector('[data-sec=academy]'));acGo('lessons');}}));
+ GLOSS.forEach(g=>o.push({t:g[0],s:'מילון · '+g[1],f:()=>{switchSector('academy',document.querySelector('[data-sec=academy]'));acGo('gloss');}}));return o;}
+let CMD={i:0,l:[]};
+function cmdOpen(){let e=$('cmdK');if(!e){e=document.createElement('div');e.id='cmdK';e.className='cmd';e.innerHTML='<div class="cmd-box"><input id="cmdQ" placeholder="חפש סקטור, נכס, תבנית, שיעור או מונח…" oninput="cmdRender()" onkeydown="cmdKey(event)"><div id="cmdL"></div></div>';e.onclick=ev=>{if(ev.target===e)cmdClose();};document.body.appendChild(e);}
+ e.classList.add('open');$('cmdQ').value='';CMD.i=0;cmdRender();setTimeout(()=>$('cmdQ').focus(),30);}
+function cmdClose(){const e=$('cmdK');if(e)e.classList.remove('open');}
+function cmdRender(){const q=($('cmdQ').value||'').trim().toLowerCase(),all=cmdItems();CMD.l=(q?all.filter(x=>(x.t+' '+x.s).toLowerCase().includes(q)):all.slice(0,14)).slice(0,14);if(CMD.i>=CMD.l.length)CMD.i=0;
+ $('cmdL').innerHTML=CMD.l.map((x,i)=>`<div class="cmd-r ${i===CMD.i?'sel':''}" onclick="CMD.i=${i};cmdGo()"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></div>`).join('')||'<div class="muted small" style="padding:12px">לא נמצא.</div>';}
+function cmdGo(){const x=CMD.l[CMD.i];cmdClose();if(x)x.f();}
+function cmdKey(e){if(e.key==='ArrowDown'){CMD.i=Math.min(CMD.l.length-1,CMD.i+1);cmdRender();e.preventDefault();}else if(e.key==='ArrowUp'){CMD.i=Math.max(0,CMD.i-1);cmdRender();e.preventDefault();}else if(e.key==='Enter')cmdGo();else if(e.key==='Escape')cmdClose();}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();cmdOpen();}else if(e.key==='Escape')cmdClose();});
+buildNav();decorateSectors();
+setTimeout(()=>{if(currentSector==='home')renderHome();},1200);
 /* ===== MultiDesk Pro v5 | חלק 8: זירת מסחר, הישגים, אקדמיה, אתחול ===== */
 /* ---------- זירת מסחר ---------- */
 const AR={es:null,ok:false,unread:0,last:0,seen:new Set(),tab:'all',lastSend:0,built:'',ptimer:null};
@@ -1885,7 +1976,7 @@ function renderGloss(){const q=($('glQ')?$('glQ').value:'').trim().toLowerCase()
  $('glList').innerHTML=`<div class="muted small" style="margin-bottom:6px">${L.length} מושגים</div>`+L.map(g=>`<details style="border-bottom:1px solid var(--border)"><summary><b>${esc(g[0])}</b> <span class="badge b-pu">${esc(g[1])}</span></summary>${glossHTML(g)}</details>`).join('');}
 
 /* ---------- רינדור כללי ואתחול ---------- */
-function renderAll(){try{renderAssetPick('');}catch(e){}renderEvents();renderHot();renderAnalyses();renderChecklist();renderPublished();renderProtect();renderTrash();if(currentSector==='performance')renderPerf();if(currentSector==='lab'&&!document.activeElement.matches('select'))renderLab();if(currentSector==='analysis'){renderZones();renderWhy();renderScen();}if(currentSector==='achieve')renderAchieve();if(currentSector==='signals'&&SIG[currentAsset]&&SIG[currentAsset].tfs&&!SIG._busy&&!document.activeElement.matches('input,textarea'))renderSignalsUI();if(currentSector==='protect'&&!document.activeElement.matches('input'))setRiskInputs();}
+function renderAll(){try{renderAssetPick('');}catch(e){}try{if(currentSector==='home')homePaint();secChips();}catch(e){}renderEvents();renderHot();renderAnalyses();renderChecklist();renderPublished();renderProtect();renderTrash();if(currentSector==='performance')renderPerf();if(currentSector==='lab'&&!document.activeElement.matches('select'))renderLab();if(currentSector==='analysis'){renderZones();renderWhy();renderScen();}if(currentSector==='achieve')renderAchieve();if(currentSector==='signals'&&SIG[currentAsset]&&SIG[currentAsset].tfs&&!SIG._busy&&!document.activeElement.matches('input,textarea'))renderSignalsUI();if(currentSector==='protect'&&!document.activeElement.matches('input'))setRiskInputs();}
 function tick(){const c=$('clockChip');if(c)c.textContent='🕒 '+new Date().toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem'})+' · ישראל';}
 (async function init(){
  const par=new URLSearchParams(location.search);
