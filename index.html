@@ -2331,7 +2331,7 @@ function tick(){const c=$('clockChip');if(c)c.textContent='🕒 '+new Date().toL
 })();
 
 // ===== חדר ניתוחים AI (סקילים: טכני, מאקרו, תרחישים, סיכון ושור מול דוב) =====
-const AG={d:null,a:'XAUUSD',tab:'sum',err:'',t:0,view:'pos'};
+const AG={d:null,a:'XAUUSD',tab:'sum',err:'',t:0,view:'live'};
 async function agLoad(force){if(!force&&AG.d&&Date.now()-AG.t<3e5){agRender();return;}
  const r=$('agRoot');if(r&&!AG.d)r.innerHTML='<div class="card muted">טוען ניתוחים…</div>';
  try{AG.d=await hj('analyses.json?t='+Date.now());AG.t=Date.now();AG.err='';}catch(e){AG.err='לא הצלחתי לטעון את קובץ הניתוחים';}
@@ -2378,7 +2378,7 @@ function agMkt(){const D=AG.d;
 // ===== בדיקת פוזיציה: הסוכנים מתווכחים, מנהל הסיכונים מכריע =====
 const PV={dir:'long',busy:false,cur:null};
 function agRender(){const r=$('agRoot');if(!r)return;
- r.innerHTML=`<div class="lx-switch"><button class="${AG.view==='pos'?'on':''}" onclick="AG.view='pos';agRender()">⚖️ בדיקת פוזיציה</button><button class="${AG.view==='rev'?'on':''}" onclick="AG.view='rev';agRender()">🔎 ביקורת איתותים</button><button class="${AG.view==='mkt'?'on':''}" onclick="AG.view='mkt';agRender()">📜 ניתוח השוק</button></div>`+(AG.view==='pos'?pvHtml():AG.view==='rev'?revHtml():agMkt());}
+ r.innerHTML=agTabs()+agBody();}
 function pvNum(id){const v=parseFloat(String(($(id)||{}).value||'').replace(/,/g,''));return isFinite(v)?v:NaN;}
 function pvHtml(){const keys=Object.keys(ASSET_PROFILES),P=PV.cur,rk=appData.risk||{};const hist=(appData.posReviews||[]).slice(0,12);
  const f=PV.form||{a:currentAsset in ASSET_PROFILES?currentAsset:'XAUUSD'};
@@ -2423,6 +2423,8 @@ function cmtCore(inp,ctx,opt){opt=opt||{};const W=CMT.W,a=inp.a,L=inp.dir==='lon
  const add=(rd,side,w,txt)=>{R.push({rd,side,w:Math.round(w),txt});sc+=w;};
  const atr=h1.atr,atr4=h4.atr,risk=Math.abs(e-s),rew=Math.abs(t-e),rr=risk?rew/risk:0,aR=opt.atrRef||atr,aLab=opt.atrLab||'שעתי',dA=risk/aR;
  const tw=v=>L>0?v==='עולה':v==='יורד',ta=v=>L>0?v==='יורד':v==='עולה';
+ if(ctx.ma){const k=maStackScore(ctx.ma.h1,L),k4=maStackScore(ctx.ma.h4,L),pt=(k.pts*.4+k4.pts*.6);if(pt>=.4)add(1,'pro',8,`ממוצעים 7/13/50/200/400/800: המחיר ובסדר הממוצעים בכיוון העסקה (ציון ${pt.toFixed(2)}).`);else if(pt<=-.4)add(1,'con',-8,`ממוצעים 7/13/50/200/400/800: המחיר ובסדר הממוצעים נגד העסקה (ציון ${pt.toFixed(2)}).`);
+  const e50=ctx.ma.h1.rows[2];if(e50&&e50.ok&&Math.abs(h1.price-e50.v)>3*atr&&L*(h1.price-e50.v)>0)add(1,'con',-4,`המחיר מתוח ${(Math.abs(h1.price-e50.v)/atr).toFixed(1)} ATR מעל EMA50 השעתי. כניסה כאן רודפת אחרי המהלך.`);}
  // סבב 1 · טכני
  if(tw(h4.trend))add(1,'pro',W.trend4,`המגמה ב-4 שעות ${h4.trend}, בכיוון העסקה. אתה שוחה עם הזרם.`);else if(ta(h4.trend))add(1,'con',-W.trend4,`המגמה ב-4 שעות ${h4.trend}, נגד העסקה. זה מסחר נגד הזרם.`);else add(1,'neu',0,'ב-4 שעות המחיר מדשדש, בלי מגמה ברורה.');
  if(tw(h1.trend))add(1,'pro',W.trend1,`גם בשעתי המגמה ${h1.trend}.`);else if(ta(h1.trend))add(1,'con',-W.trend1,`בשעתי המגמה ${h1.trend}, כלומר הטיימינג עוד לא שם.`);
@@ -2599,9 +2601,9 @@ setInterval(()=>{if(document.hidden)return;if($('lsCard')||$('lsSig')){try{rende
 /* ===== ייצוא היסטוריה לשליחה ===== */
 function exportReportData(){
   const S=(appData.signals||[]).filter(s=>s.src!=='backfill'&&(s.done||s.st!=='open')&&isFinite(s.R));
-  const rows=S.map(s=>[s.asset,s.tf,s.d>0?'L':'S',s.score,s.grade,s.eng==='CEO'?'CEO':'C',s.st,+(+s.R).toFixed(2),(s.fams||[]).slice(0,4).map(f=>f[0]).join('+'),new Date(s.t).toISOString().slice(0,16)]);
+  const rows=S.map(s=>[s.asset,s.tf,s.d>0?'L':'S',s.score,s.grade,s.eng==='CEO'?'CEO':'C',s.st,+(+s.R).toFixed(2),(s.fams||[]).slice(0,4).map(f=>f[0]).join('+'),new Date(s.t).toISOString().slice(0,16),s.cm?s.cm.v:'',s.cm?s.cm.sc:null]);
   const tot=S.reduce((a,s)=>(a.R+=s.R,a.w+=s.R>0?1:0,a),{R:0,w:0});
-  return {app:'MultiDeskPro',at:new Date().toISOString(),costModel:COSTP,closedLive:S.length,wins:tot.w,netR:+tot.R.toFixed(2),cols:['asset','tf','dir','score','grade','eng','status','R','families','time'],rows,
+  return {app:'MultiDeskPro',at:new Date().toISOString(),costModel:COSTP,closedLive:S.length,wins:tot.w,netR:+tot.R.toFixed(2),cols:['asset','tf','dir','score','grade','eng','status','R','families','time','committee','cmScore'],rows,
     scenLog:(appData.scenLog||[]).slice(0,80).map(l=>[l.a,l.id,l.r,new Date(l.t).toISOString().slice(0,16)]),realFam:realFam()};
 }
 function exportReportCopy(){const t=JSON.stringify(exportReportData());if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('הועתק. הדבק את זה בצ׳אט איתי.'),()=>toast('לא הצלחתי להעתיק. השתמש בהורדה.'));}else toast('הדפדפן לא מאפשר העתקה. השתמש בהורדה.');}
@@ -2885,4 +2887,165 @@ function revHtml(){const S=(appData.signals||[]).filter(s=>s.src==='live'&&s.cm)
  const rec=(appData.signals||[]).filter(s=>s.src==='live'&&s.cm).slice(0,15);
  h+=`<div class="card"><h3 style="margin-bottom:6px">איתותים אחרונים שעברו בוועדה</h3>${rec.length?rec.map(s=>`<div class="lx-row" onclick="cmtOpen('${s.key}')"><span>${esc(ASSET_PROFILES[s.asset]?ASSET_PROFILES[s.asset].short:s.asset)} ${s.d>0?'▲':'▼'} ${s.tf} · ${fmtT(s.t)}</span><span class="small"><span class="badge ${cmtVb(s.cm.v)}">${esc(s.cm.v)} ${s.cm.sc}</span> ${s.done||s.st!=='open'?`<b class="${s.R>0?'g':'r'}" dir="ltr">${s.R>=0?'+':''}${s.R}R</b>`:'<span class="muted">פתוח</span>'}</span></div>`).join(''):'<p class="muted small">עוד אין. איתותים חדשים יקבלו חותמת מרגע זה.</p>'}</div>`;
  return h;}
+/* ===== MultiDesk Pro | ממוצעים 7/13/50/200/400/800, תרחישים חיים מהוועדה, ניהול פוזיציה, המלצות ===== */
+const MAP=[7,13,50,200,400,800],MAC={7:'#4cc9f0',13:'#2ec4b6',50:'#f4a261',200:'#e76f8b',400:'#9b8cff',800:'#e9e4d6'};
+function emaA(C,p){const n=C.length,o=new Array(n).fill(null);if(n<p)return o;let s=0;for(let i=0;i<p;i++)s+=C[i];let e=s/p;o[p-1]=e;const k=2/(p+1);for(let i=p;i<n;i++){e=C[i]*k+e*(1-k);o[i]=e;}return o;}
+function maCalc(C){const n=C.length-1,px=C[n],rows=MAP.map(p=>{const a=emaA(C,p),v=a[n];return {p,a,v,ok:v!=null,d:v!=null?(px/v-1)*100:null,sl:v!=null&&a[n-5]!=null?(v/a[n-5]-1)*100:null};});return {px,rows,n:C.length};}
+/* ציון יישור: ‎+1 כל הממוצעים מתחת למחיר ובסדר עולה, ‎-1 ההפך. d=1 לבדיקת לונג */
+function maStackScore(M,d){const R=M.rows.filter(r=>r.ok);if(R.length<3)return {n:R.length,pts:0};const ab=R.filter(r=>d*(M.px-r.v)>0).length;let o=0;for(let i=0;i<R.length-1;i++)if(d*(R[i].v-R[i+1].v)>0)o++;return {n:R.length,ab,o,tot:R.length-1,pts:((ab/R.length-.5)*2+(o/(R.length-1)-.5)*2)/2};}
+function maCtxRaw(r1,r4){try{return {h1:maCalc(r1.map(x=>x.c)),h4:maCalc(r4.map(x=>x.c))};}catch(e){return null;}}
+function maVoteSig(s){try{const X=SIG[s.asset].tfs[s.tf].X,M=maCalc(X.C),k=maStackScore(M,s.d);return {v:k.pts>=.4?1:k.pts<=-.4?-1:0,t:'יישור ממוצעים '+(k.pts>=0?'+':'')+k.pts.toFixed(2)+' ('+k.n+' ממוצעים זמינים)'};}catch(e){return null;}}
+
+/* ----- נתוני נרות עמוקים (1000) לפי דרישה, עם מטמון ----- */
+const LV={cache:{},res:{},sel:{},busy:false,a:null,err:''};
+async function lvFetch(a){const c=LV.cache[a];if(c&&Date.now()-c.t<3e5)return c;
+ const [k1,k4,kd]=await Promise.all([getKlines(a,'1h',1000),getKlines(a,'4h',1000),getKlines(a,'1d',1000)]);if(!k1||!k4)return null;const o={t:Date.now(),k1,k4,kd};LV.cache[a]=o;return o;}
+const lvTv=v=>v==='עולה'?1:v==='יורד'?-1:0;
+function lvBuild(a,D){
+ const r1=D.k1.data,r4=D.k4.data,rd=D.kd?D.kd.data:null,h1=analyze(r1),h4=analyze(r4),X4=mkX(r4,240),X1=mkX(r1,60);
+ const ctx={h1,h4,e200:gEMA(X4,200)[X4.n-1],live:h1.price,ma:maCtxRaw(r1,r4)},M1=maCalc(r1.map(x=>x.c)),M4=maCalc(r4.map(x=>x.c)),Md=rd?maCalc(rd.map(x=>x.c)):null;
+ const px=h1.price,atr=h1.atr,cost=((typeof COSTP!=='undefined'&&COSTP[ASSET_PROFILES[a].cat])||.001);
+ const s1=maStackScore(M1,1).pts,s4=maStackScore(M4,1).pts,sd=Md?maStackScore(Md,1).pts:0;
+ const T=Math.max(-1,Math.min(1,lvTv(h4.trend)*.35+lvTv(h1.trend)*.15+s4*.2+s1*.1+sd*.2)),dir=T>=0?1:-1,str=Math.abs(T);
+ const ups=[...h1.res,...h4.res].map(x=>x.p).filter(v=>v>px).sort((x,y)=>x-y).filter((v,i,A)=>!i||v-A[i-1]>.3*atr),dns=[...h1.sup,...h4.sup].map(x=>x.p).filter(v=>v<px).sort((x,y)=>y-x).filter((v,i,A)=>!i||A[i-1]-v>.3*atr);
+ const R1=ups[0]||px+2*atr,R2=ups[1]||R1+1.5*atr,S1=dns[0]||px-2*atr,S2=dns[1]||S1-1.5*atr;
+ const e13=M1.rows[1].v,e50=M1.rows[2].v,hi12=Math.max(...r1.slice(-12).map(x=>x.h)),lo12=Math.min(...r1.slice(-12).map(x=>x.l));
+ const rg=(Math.max(...r1.slice(-24).map(x=>x.h))-Math.min(...r1.slice(-24).map(x=>x.l)))/atr,rsi=h1.rsi;
+ const vr=(()=>{const v=r1.map(x=>x.v),a6=v.slice(-6).reduce((p,q)=>p+q,0)/6,a48=v.slice(-48).reduce((p,q)=>p+q,0)/48;return a48?a6/a48:1;})();
+ const mk=(id,name,d,en,st,trig,inval,why)=>{let risk=Math.abs(en-st);const mn=Math.max(.8*atr,8*cost*en);if(risk<mn)risk=mn;st=en-d*risk;const tp=[1.5,2.5,4].map(m=>en+d*m*risk);
+  return {id,name,d,e:en,s:st,tp,risk,atrR:risk/atr,cr:cost*en/risk,trig,inval,why};};
+ const SC=[];
+ {const cands=[e13,e50].filter(v=>v!=null&&(dir>0?v<px:v>px)&&Math.abs(px-v)<=2.5*atr).sort((x,y)=>Math.abs(px-x)-Math.abs(px-y)),pb=cands[0]||px;
+  SC.push(mk(1,'המשך מגמה',dir,pb,pb-dir*1.2*atr,pb===px?'כניסה במחיר הנוכחי, בכיוון המגמה הגבוהה':(dir>0?'נסיגה ל-':'עלייה ל-')+fmtP(pb)+' (EMA שעתי) וסגירת נר שמחזיקה',dir>0?'סגירה מתחת לסטופ או שבירת EMA50 שעתי':'סגירה מעל לסטופ או שבירת EMA50 שעתי','המגמה הגבוהה '+(dir>0?'עולה':'יורדת')+' (ציון '+(T>=0?'+':'')+T.toFixed(2)+'). נכנסים בנסיגה ולא רודפים.'));}
+ {const lv=dir>0?R1:S1;SC.push(mk(2,'פריצת רמה',dir,lv+dir*.15*atr,lv-dir*.9*atr,'סגירת נר H1 '+(dir>0?'מעל ':'מתחת ל-')+fmtP(lv)+' עם נפח',dir>0?'חזרה מתחת לרמה':'חזרה מעל הרמה','הרמה הקרובה בכיוון המגמה. פריצה אמיתית דורשת נפח וסגירה, לא רק פתיל.'));}
+ {const up=(R1-px)<(px-S1),lv=up?R1:S1,fd=up?-1:1;SC.push(mk(3,'דחייה מרמה (חזרה לטווח)',fd,lv-fd*.2*atr,lv+fd*.8*atr,'נר דחייה ב-'+fmtP(lv)+' (פתיל ארוך וסגירה חזרה לתוך הטווח)','סגירה '+(up?'מעל ':'מתחת ל-')+fmtP(lv+fd*-.8*atr*-1),'המחיר קרוב יותר ל'+(up?'התנגדות':'תמיכה')+'. אם הרמה מחזיקה, חוזרים לכיוון הנגדי.'));}
+ {const fd=-dir,en=fd<0?(e50!=null?e50-.1*atr:px):(e50!=null?e50+.1*atr:px),st=fd<0?hi12+.2*atr:lo12-.2*atr;SC.push(mk(4,'היפוך מגמה',fd,en,st,'סגירת H1 '+(fd<0?'מתחת':'מעל')+' EMA50 שעתי ('+fmtP(e50)+') נגד המגמה הגבוהה','חזרה '+(fd<0?'מעל':'מתחת')+' לקצה האחרון ('+fmtP(fd<0?hi12:lo12)+')','תרחיש נגד המגמה הגבוהה. הסבירות נמוכה יותר, והסיכון גבוה יותר.'));}
+ /* הסתברות יחסית (היוריסטיקה): כל גורם והנקודות שלו מוצגים */
+ const nearL=(dist)=>Math.max(0,1-dist/(2*atr)),B=[[],[],[],[]],W=[0,0,0,0];
+ const put=(i,l,v)=>{B[i].push([l,+v.toFixed(1)]);W[i]+=v;};
+ put(0,'בסיס',28);put(0,'עוצמת המגמה הגבוהה',30*str);
+ put(1,'בסיס',18);put(1,'קרבה לרמה',14*nearL(Math.abs((dir>0?R1:S1)-px)));put(1,'נפח עולה (פי '+vr.toFixed(1)+')',10*Math.max(0,Math.min(1,vr-1)));put(1,'עוצמת המגמה',8*str);
+ const rx=(rsi>68&&SC[2].d<0)||(rsi<32&&SC[2].d>0);put(2,'בסיס',14);put(2,'שוק ללא מגמה חזקה',22*(1-str));put(2,rx?'RSI קיצוני לכיוון הדחייה':'RSI לא קיצוני',rx?8:0);put(2,rg<5?'טווח צר ב-24 שעות':'טווח רחב',rg<5?6:0);
+ const cr=(dir>0&&h1.trend==='יורד')||(dir<0&&h1.trend==='עולה');put(3,'בסיס',8);put(3,cr?'השעתי כבר נגד המגמה הגבוהה':'השעתי עם המגמה הגבוהה',cr?18:0);put(3,'RSI קיצוני',(rsi>70||rsi<30)?10:0);put(3,'מגמה חלשה',10*(1-str));
+ const tot=W.reduce((p,q)=>p+q,0);SC.forEach((s,i)=>{s.p=Math.round(W[i]/tot*100);s.B=B[i];});
+ const dp=100-SC.reduce((p,s)=>p+s.p,0);SC[0].p+=dp;
+ const ev=(typeof cmtEvents==='function'?cmtEvents(a):[]).find(e=>e.ts>Date.now()-36e5&&e.ts<Date.now()+8*36e5)||null,anaOk=typeof cmtAnaOk==='function'&&cmtAnaOk(Date.now());
+ SC.forEach(s=>{try{s.P=cmtCore({a,dir:s.d>0?'long':'short',e:s.e,s:s.s,t:s.tp[1]},ctx,{noRiskState:true,noAna:!anaOk,evH:8});s.P.src='live';s.P.name=s.name;}catch(e){s.P=null;}});
+ return {t:Date.now(),a,px,atr,T,dir,str,SC,lv:{R1,R2,S1,S2},M:{h1:M1,h4:M4,d:Md},r1,ev,src:D.k1.src.label||'Binance',nb:{h1:r1.length,h4:r4.length,d:rd?rd.length:0}};}
+async function lvRun(){const a=LV.a||currentAsset;if(LV.busy)return;LV.busy=true;LV.err='';agRender();
+ try{const D=await lvFetch(a);if(!D)throw 'לא הצלחתי למשוך נרות לנכס הזה. נסה שוב בעוד רגע.';const R=lvBuild(a,D);LV.res[a]=R;LV.sel[a]=0;
+  appData.lvLog=appData.lvLog||[];appData.lvLog.unshift({t:R.t,a,px:R.px,p:R.SC.map(s=>s.p),d:R.SC.map(s=>s.d),v:R.SC.map(s=>s.P?s.P.v:null)});if(appData.lvLog.length>40)appData.lvLog.length=40;saveData();}
+ catch(e){LV.err=typeof e==='string'?e:'שגיאה בהרצה: '+(e&&e.message||e);}
+ LV.busy=false;agRender();}
+function lvPick(i){const a=LV.a||currentAsset;LV.sel[a]=i;agRender();}
+function lvOpen(i){const R=LV.res[LV.a||currentAsset];if(!R||!R.SC[i].P)return;PV.cur=R.SC[i].P;PV.err='';AG.view='pos';agRender();setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60);}
+
+/* ----- גרף SVG: נרות, ממוצעים, רמות, מסלולי התרחיש ----- */
+function lvChart(R,si){const N=90,r=R.r1.slice(-N),W=880,H=400,pad=14,x1=W-175,cw=(x1-8)/r.length,s=R.SC[si];
+ let hi=Math.max(...r.map(x=>x.h)),lo=Math.min(...r.map(x=>x.l));[s.e,s.s,s.tp[1]].forEach(v=>{if(v>hi)hi=v;if(v<lo)lo=v;});const sp=(hi-lo)||1;hi+=sp*.04;lo-=sp*.04;
+ const y=v=>pad+(hi-v)/(hi-lo)*(H-2*pad),xi=i=>8+i*cw+cw/2;let g='';
+ [R.lv.R1,R.lv.R2,R.lv.S1,R.lv.S2].forEach((v,i)=>{if(v>lo&&v<hi)g+=`<line x1="8" x2="${x1}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${i<2?'#f0616d':'#3ecf8e'}" stroke-opacity=".45" stroke-dasharray="4 4"/><text x="${x1+4}" y="${(y(v)+3).toFixed(1)}" fill="${i<2?'#f0616d':'#3ecf8e'}" font-size="10">${i<2?'R':'S'}${i%2+1} ${fmtP(v)}</text>`;});
+ r.forEach((c,i)=>{const up=c.c>=c.o,col=up?'#3ecf8e':'#f0616d',x=xi(i);g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(c.h).toFixed(1)}" y2="${y(c.l).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(x-cw*.35).toFixed(1)}" y="${Math.min(y(c.o),y(c.c)).toFixed(1)}" width="${(cw*.7).toFixed(1)}" height="${Math.max(1,Math.abs(y(c.o)-y(c.c))).toFixed(1)}" fill="${col}"/>`;});
+ const off=R.M.h1.n-r.length;let leg='';R.M.h1.rows.forEach(m=>{let d='',pen=false;if(m.ok){for(let i=0;i<r.length;i++){const v=m.a[off+i];if(v==null||v<lo||v>hi){pen=false;continue;}d+=(pen?'L':'M')+xi(i).toFixed(1)+' '+y(v).toFixed(1)+' ';pen=true;}}
+  if(d)g+=`<path d="${d}" fill="none" stroke="${MAC[m.p]}" stroke-width="1.3" opacity=".9"/>`;leg+=`<span style="color:${MAC[m.p]};margin-inline-end:10px">● EMA${m.p}${!m.ok?' (אין מספיק נרות)':!d?' (מחוץ לטווח הגרף)':''}</span>`;});
+ const lx=xi(r.length-1),py=y(R.px),ex=x1+28,col=s.d>0?'#3ecf8e':'#f0616d';
+ g+=`<line x1="${x1}" x2="${W-6}" y1="${y(s.e).toFixed(1)}" y2="${y(s.e).toFixed(1)}" stroke="#6ea8fe" stroke-width="1.4"/><text x="${W-8}" y="${(y(s.e)-3).toFixed(1)}" fill="#6ea8fe" font-size="10" text-anchor="end">E ${fmtP(s.e)}</text>`;
+ g+=`<line x1="${x1}" x2="${W-6}" y1="${y(s.s).toFixed(1)}" y2="${y(s.s).toFixed(1)}" stroke="#f0616d" stroke-width="1.4"/><text x="${W-8}" y="${(y(s.s)+11).toFixed(1)}" fill="#f0616d" font-size="10" text-anchor="end">SL ${fmtP(s.s)}</text>`;
+ s.tp.forEach((v,i)=>{g+=`<line x1="${x1}" x2="${W-6}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#3ecf8e" stroke-opacity="${1-i*.2}" stroke-dasharray="3 3"/><text x="${W-8}" y="${(y(v)-3).toFixed(1)}" fill="#3ecf8e" font-size="10" text-anchor="end">T${i+1} ${fmtP(v)}</text>`;});
+ g+=`<polyline points="${lx.toFixed(1)},${py.toFixed(1)} ${ex},${y(s.e).toFixed(1)} ${x1+85},${y(s.tp[0]).toFixed(1)} ${W-70},${y(s.tp[1]).toFixed(1)}" fill="none" stroke="#3ecf8e" stroke-width="2" stroke-dasharray="6 4"/>`;
+ g+=`<polyline points="${ex},${y(s.e).toFixed(1)} ${x1+70},${y(s.s).toFixed(1)}" fill="none" stroke="#f0616d" stroke-width="2" stroke-dasharray="6 4"/><circle cx="${lx.toFixed(1)}" cy="${py.toFixed(1)}" r="3.5" fill="#fff"/><text x="${(lx-6).toFixed(1)}" y="${(py-8).toFixed(1)}" fill="#fff" font-size="10" text-anchor="end">${fmtP(R.px)}</text>`;
+ return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:640px;height:auto;direction:ltr;background:rgba(0,0,0,.18);border-radius:10px">${g}</svg></div><div class="small" style="margin-top:6px">${leg}</div><div class="muted small">ירוק מקווקו: מסלול ההצלחה (עד T2). אדום מקווקו: מסלול הכישלון (סטופ). הקווים הם מסלולי תכנון ולא תחזית מחיר.</div>`;}
+
+/* ----- מטריצת ממוצעים ----- */
+function maTable(R){const rows=[['H1',R.M.h1],['H4',R.M.h4],['Daily',R.M.d]].filter(x=>x[1]);
+ return `<div class="table-wrapper"><table style="min-width:0"><thead><tr><th>טיים-פריים</th>${MAP.map(p=>`<th style="color:${MAC[p]}">EMA${p}</th>`).join('')}</tr></thead><tbody>${rows.map(([n,M])=>`<tr><td><b>${n}</b></td>${M.rows.map(m=>m.ok?`<td dir="ltr" class="${m.d>=0?'g':'r'}">${fmtP(m.v)}<div class="small">${m.d>=0?'+':''}${m.d.toFixed(2)}%</div></td>`:'<td class="muted">אין נרות</td>').join('')}</tr>`).join('')}</tbody></table></div><div class="muted small">אחוז = מרחק המחיר מהממוצע (ירוק: המחיר מעליו). EMA = ממוצע נע אקספוננציאלי, נותן משקל גדול יותר לנרות האחרונים. ממוצע 400 ו-800 דורש מאות נרות, ולכן בטיים-פריים גבוה לא תמיד יש מספיק נתונים.</div>`;}
+
+/* ----- תצוגת התרחישים החיים ----- */
+function liveHtml(){const keys=Object.keys(ASSET_PROFILES).filter(k=>(ASSET_PROFILES[k].src||[]).length),a=LV.a&&keys.includes(LV.a)?LV.a:(keys.includes(currentAsset)?currentAsset:keys[0]);LV.a=a;const R=LV.res[a],si=LV.sel[a]||0;
+ let h=`<div class="lx-hero"><div class="lx-orn">◆ ◆ ◆</div><div class="lx-title">תרחישים חיים מהוועדה</div><p>בחר נכס ולחץ הרץ. הוועדה מושכת נרות חיים, מחשבת ממוצעים ורמות, ומציגה 4 תרחישים על הגרף עם החישוב המלא ופרוטוקול ועדה לכל אחד.</p></div>
+ <div class="card"><div class="lx-form"><label>נכס<select onchange="LV.a=this.value;agRender()">${keys.map(k=>`<option value="${k}" ${k===a?'selected':''}>${esc(ASSET_PROFILES[k].short||k)} · ${k}</option>`).join('')}</select></label></div>
+ <button class="lx-go" ${LV.busy?'disabled':''} onclick="lvRun()">${LV.busy?'הוועדה מנתחת…':'🎬 הרץ תרחישים חיים'}</button>${LV.err?`<p class="r small" style="margin-top:8px">${esc(LV.err)}</p>`:''}
+ <p class="muted small" style="margin-top:8px">הרצה ידנית בלבד, בכל לחיצה נמשכים נרות חדשים (עד 1000 לכל טיים-פריים). ההסתברויות הן הערכה יחסית של מנוע חוקים בין 4 התרחישים, לא סיכוי סטטיסטי מוכח.</p></div>`;
+ if(!R)return h+'<div class="card"><p class="muted">עדיין לא הורצה ניתוח לנכס הזה.</p></div>';
+ const s=R.SC[si],age=Math.round((Date.now()-R.t)/6e4);
+ h+=`<div class="card"><div class="card-header"><h3>${esc(ASSET_PROFILES[a].short)} · מחיר ${fmtP(R.px)}</h3><span class="muted small">הורץ לפני ${age} דק׳ · מקור: ${esc(R.src)} · ATR שעתי ${fmtP(R.atr)}</span></div>
+ ${R.ev?`<div class="banner warn">אירוע בעל השפעה גבוהה: <b>${esc(R.ev.e)}</b> ${R.ev.ts>Date.now()?'בעוד '+dur(R.ev.ts-Date.now()):'לפני '+dur(Date.now()-R.ev.ts)}. תרחישים קרובים לאירוע פחות אמינים.</div>`:''}
+ <div class="small" style="margin-bottom:8px">מגמה גבוהה משוקללת: <b class="${R.T>=0?'g':'r'}" dir="ltr">${R.T>=0?'+':''}${R.T.toFixed(2)}</b> (${R.dir>0?'עולה':'יורדת'}, עוצמה ${Math.round(R.str*100)}%) · רמות: <span dir="ltr">S ${fmtP(R.lv.S1)} / R ${fmtP(R.lv.R1)}</span></div>
+ <div style="display:grid;gap:6px;margin-bottom:10px">${R.SC.map((x,i)=>`<div onclick="lvPick(${i})" style="cursor:pointer;border:1px solid ${i===si?'#c9a45c':'rgba(201,164,92,.2)'};border-radius:10px;padding:8px 10px;background:${i===si?'rgba(201,164,92,.1)':'transparent'}"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>${i+1}. ${x.name}</b> <span class="badge ${x.d>0?'b-w':'b-hi'}">${x.d>0?'לונג':'שורט'}</span></span><span><b>${x.p}%</b> ${x.P?`<span class="badge ${cmtVb(x.P.v)}">${esc(x.P.v)} ${x.P.score}</span>`:''}</span></div><div style="height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:6px"><div style="height:5px;border-radius:3px;width:${x.p}%;background:${x.d>0?'#3ecf8e':'#f0616d'}"></div></div></div>`).join('')}</div>
+ ${lvChart(R,si)}</div>`;
+ const cr=s.cr,r2=2.5-cr;
+ h+=`<div class="card"><div class="card-header"><h3>החישוב: ${s.name}</h3><button class="mini-btn" onclick="lvOpen(${si})">פרוטוקול מלא של הוועדה</button></div>
+ <p class="doc"><b>למה:</b> ${esc(s.why)}</p><p class="doc"><b class="ac">טריגר:</b> ${esc(s.trig)}<br><b class="r">ביטול:</b> ${esc(s.inval)}</p>
+ <div class="table-wrapper"><table style="min-width:0"><tbody>
+ <tr><td>כניסה</td><td dir="ltr">${fmtP(s.e)}</td><td class="muted small">${s.e===R.px?'מחיר שוק':Math.abs(s.e-R.px)>=0?'מרחק מהמחיר '+(Math.abs(s.e-R.px)/R.atr).toFixed(1)+' ATR':''}</td></tr>
+ <tr><td>סטופ</td><td dir="ltr" class="r">${fmtP(s.s)}</td><td class="muted small">סיכון ${s.atrR.toFixed(2)} ATR (${(s.risk/s.e*100).toFixed(2)}%)</td></tr>
+ ${s.tp.map((v,i)=>`<tr><td>יעד ${i+1}</td><td dir="ltr" class="g">${fmtP(v)}</td><td class="muted small">${[1.5,2.5,4][i]}R · ${((Math.abs(v-s.e))/s.e*100).toFixed(2)}%</td></tr>`).join('')}
+ <tr><td>עלות מסחר</td><td dir="ltr">${cr.toFixed(2)}R</td><td class="muted small">מנוכה מכל רווח (${(((typeof COSTP!=='undefined'&&COSTP[ASSET_PROFILES[a].cat])||.001)*100).toFixed(2)}% מהמחיר)</td></tr>
+ <tr><td>יעד 2 נטו</td><td dir="ltr" class="g">+${r2.toFixed(2)}R</td><td class="muted small">הפסד בסטופ נטו: <span dir="ltr">-${(1+cr).toFixed(2)}R</span></td></tr></tbody></table></div>
+ <h4 style="margin:10px 0 4px">איך חושבה ההסתברות (${s.p}%)</h4><div class="small">${s.B.filter(b=>b[1]!==0).map(b=>`<div style="display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.06);padding:3px 0"><span>${esc(b[0])}</span><span dir="ltr">+${b[1]}</span></div>`).join('')}<div class="muted" style="margin-top:4px">הנקודות של כל תרחיש מנורמלות כך שסכום ארבעת התרחישים הוא 100%.</div></div>
+ ${s.P?`<h4 style="margin:10px 0 4px">דעת הוועדה: ${esc(s.P.v)} (${s.P.score}/100)</h4><div class="small">${s.P.R.filter(x=>x.w!==0).sort((x,y)=>Math.abs(y.w)-Math.abs(x.w)).slice(0,5).map(x=>`<div class="${x.w>0?'g':'r'}">${x.w>0?'▲':'▼'} ${esc(x.txt)}</div>`).join('')}</div>`:''}</div>
+ <div class="card"><div class="card-header"><h3>ממוצעים נעים (EMA 7, 13, 50, 200, 400, 800)</h3></div>${maTable(R)}</div>`;
+ const lg=(appData.lvLog||[]).filter(x=>x.a===a).slice(0,5);if(lg.length)h+=`<div class="card"><h4 style="margin-bottom:6px">הרצות אחרונות</h4>${lg.map(x=>`<div class="small muted">${fmtT(x.t)} · מחיר ${fmtP(x.px)} · הסתברויות ${x.p.join('% / ')}%</div>`).join('')}</div>`;
+ return h;}
+
+/* ----- ניהול פוזיציה ----- */
+const MG={f:{},busy:false,res:null,err:''};
+function mgKeep(){MG.f={a:($('mgA')||{}).value,e:($('mgE')||{}).value,s:($('mgS')||{}).value,t:($('mgT')||{}).value,d:MG.f.d||'long'};}
+function mgFromSig(k){const s=(appData.signals||[]).find(z=>z.key===k);if(!s)return;MG.f={a:s.asset,d:s.d>0?'long':'short',e:String(s.e),s:String(s.sl),t:String(s.tp&&s.tp[1]||'')};MG.res=null;agRender();}
+function mgHtml(){const keys=Object.keys(ASSET_PROFILES).filter(k=>(ASSET_PROFILES[k].src||[]).length),f=MG.f,a=f.a&&keys.includes(f.a)?f.a:(keys.includes(currentAsset)?currentAsset:keys[0]),open=(appData.signals||[]).filter(s=>!s.done&&s.st==='open'&&s.src!=='backfill').slice(0,6);
+ let h=`<div class="lx-hero"><div class="lx-orn">◆ ◆ ◆</div><div class="lx-title">ניהול פוזיציה</div><p>יש לך עסקה פתוחה? הוועדה בודקת איפה המחיר עכשיו ביחס לסטופ, ליעדים ולממוצעים, ומציעה מה לעשות עם הסטופ והיעד.</p></div>
+ ${open.length?`<div class="card"><h4 style="margin-bottom:6px">איתותים פתוחים שלך (לחץ לטעינה)</h4>${open.map(s=>`<div class="lx-row" onclick="mgFromSig('${s.key}')"><span>${esc(ASSET_PROFILES[s.asset]?ASSET_PROFILES[s.asset].short:s.asset)} ${s.d>0?'▲ לונג':'▼ שורט'} ${s.tf} @ ${fmtP(s.e)}</span><span class="small muted">${fmtT(s.t)}</span></div>`).join('')}</div>`:''}
+ <div class="card"><div class="lx-form"><label>נכס<select id="mgA">${keys.map(k=>`<option value="${k}" ${k===a?'selected':''}>${esc(ASSET_PROFILES[k].short||k)} · ${k}</option>`).join('')}</select></label>
+ <label>כיוון<div class="lx-dir"><button type="button" class="L ${f.d!=='short'?'on':''}" onclick="mgKeep();MG.f.d='long';agRender()">▲ קנייה</button><button type="button" class="S ${f.d==='short'?'on':''}" onclick="mgKeep();MG.f.d='short';agRender()">▼ מכירה</button></div></label>
+ <label>כניסה<input id="mgE" inputmode="decimal" value="${esc(f.e||'')}"></label><label>סטופ נוכחי<input id="mgS" inputmode="decimal" value="${esc(f.s||'')}"></label><label>יעד<input id="mgT" inputmode="decimal" value="${esc(f.t||'')}"></label></div>
+ <button class="lx-go" ${MG.busy?'disabled':''} onclick="mgRun()">${MG.busy?'הוועדה בודקת…':'🧭 בדוק את הפוזיציה'}</button>${MG.err?`<p class="r small" style="margin-top:8px">${esc(MG.err)}</p>`:''}</div>`;
+ const R=MG.res;if(R)h+=`<div class="card"><div class="card-header"><h3>${esc(ASSET_PROFILES[R.a].short)} ${R.d>0?'לונג':'שורט'} · מחיר עכשיו ${fmtP(R.px)}</h3><span class="muted small">${fmtT(R.t)}</span></div>
+ <div class="stats-grid"><div class="stat-card"><span>רווח/הפסד נוכחי</span><h2 class="${R.rn>=0?'g':'r'}" dir="ltr">${R.rn>=0?'+':''}${R.rn.toFixed(2)}R</h2></div><div class="stat-card"><span>מרחק מהסטופ</span><h2>${R.ds.toFixed(1)} ATR</h2></div><div class="stat-card"><span>סטופ נגרר מוצע (EMA13)</span><h2 dir="ltr">${R.trail?fmtP(R.trail):'-'}</h2></div></div>
+ <h4 style="margin:10px 0 6px">המלצות הוועדה</h4>${R.recs.map(x=>`<div class="g-box" style="margin-bottom:6px"><span class="${x[0]==='g'?'g':x[0]==='r'?'r':'ac'}">${x[0]==='g'?'▲':x[0]==='r'?'▼':'●'}</span> ${esc(x[1])}</div>`).join('')}
+ <p class="muted small">חוקי ניהול סטנדרטיים מבוססי R (יחידת סיכון) וממוצעים, לא ייעוץ אישי. אתה מחליט.</p></div>`;
+ return h;}
+async function mgRun(){mgKeep();const f=MG.f,a=f.a,d=f.d==='short'?-1:1,e=parseFloat(String(f.e).replace(/,/g,'')),sl=parseFloat(String(f.s).replace(/,/g,'')),tg=parseFloat(String(f.t).replace(/,/g,''));
+ MG.err='';if(!(e>0)||!(sl>0)){MG.err='צריך להזין כניסה וסטופ.';agRender();return;}if(d>0?!(sl<e):!(sl>e)){MG.err='הסטופ בצד הלא נכון של הכניסה.';agRender();return;}
+ MG.busy=true;agRender();
+ try{const D=await lvFetch(a);if(!D)throw 'לא הצלחתי למשוך נרות לנכס הזה.';const h1=analyze(D.k1.data),h4=analyze(D.k4.data),M1=maCalc(D.k1.data.map(x=>x.c)),px=h1.price,atr=h1.atr,risk=Math.abs(e-sl),rn=d*(px-e)/risk,ds=d*(px-sl)/atr,e13=M1.rows[1].v,e50=M1.rows[2].v,rc=[];
+  const trail=e13!=null?(d>0?e13-.25*atr:e13+.25*atr):null,tgR=tg>0?Math.abs(tg-e)/risk:null;
+  if(d*(px-sl)<=0)rc.push(['r','המחיר כבר מעבר לסטופ. אם הפוזיציה עדיין פתוחה, זה הזמן לסגור אותה ולא להזיז את הסטופ.']);
+  else if(rn<=-.7)rc.push(['r','הפסד של '+rn.toFixed(2)+'R, קרוב לסטופ. אל תרחיק את הסטופ ואל תוסיף לפוזיציה.']);
+  else if(rn<.5)rc.push(['m','עדיין אין רווח משמעותי ('+rn.toFixed(2)+'R). השאר את הסטופ במקומו ובדוק שהמבנה לא נשבר.']);
+  if(rn>=1&&rn<1.5)rc.push(['g','הרווח '+rn.toFixed(2)+'R. אפשר להעביר את הסטופ לכניסה ('+fmtP(e)+') כדי שהעסקה לא תהפוך להפסד.']);
+  if(rn>=1.5&&rn<2.5)rc.push(['g','הרווח '+rn.toFixed(2)+'R, מעל יעד 1. שקול לסגור שליש מהפוזיציה ולהעביר את הסטופ לכניסה.']);
+  if(rn>=2.5&&rn<4)rc.push(['g','הרווח '+rn.toFixed(2)+'R. שקול לסגור שליש נוסף ולהצמיד את הסטופ ל-'+(trail?fmtP(trail):'EMA13 שעתי')+' (EMA13 פחות רבע ATR).']);
+  if(rn>=4)rc.push(['g','הרווח '+rn.toFixed(2)+'R, יעד 3. סגור את רוב הפוזיציה או הדק את הסטופ מאוד.']);
+  if(tgR!=null&&tgR<1)rc.push(['r','היעד שהזנת קרוב מדי: יחס '+tgR.toFixed(2)+'R לעומת הסיכון. עם עלויות זה כמעט לא משתלם.']);
+  const near=(d>0?[...h1.res,...h4.res].map(x=>x.p).filter(v=>v>px):[...h1.sup,...h4.sup].map(x=>x.p).filter(v=>v<px)).sort((x,y)=>d>0?x-y:y-x)[0];
+  if(near&&Math.abs(near-px)<.6*atr&&rn>.3)rc.push(['m','יש רמה קרובה בדרך ב-'+fmtP(near)+' (פחות מ-0.6 ATR). שם המחיר עלול להיעצר, שקול לממש חלק.']);
+  if((d>0&&h4.trend==='יורד')||(d<0&&h4.trend==='עולה'))rc.push(['r','המגמה ב-4 שעות היא '+h4.trend+', נגד הפוזיציה. שקול לצאת או לצמצם.']);
+  if(e50!=null&&d*(px-e50)<0)rc.push(['r','המחיר חצה את EMA50 השעתי ('+fmtP(e50)+') נגד הפוזיציה. זה סימן חולשה במבנה.']);else if(trail&&rn>=.8)rc.push(['m','סטופ נגרר אפשרי: '+fmtP(trail)+' (מתחת ל-EMA13 שעתי). הוא ירוץ עם המחיר בלי להכביד.']);
+  const ev=(cmtEvents(a)||[]).find(x=>x.ts>Date.now()-36e5&&x.ts<Date.now()+2*36e5);if(ev)rc.push(['r','אירוע בעל השפעה גבוהה: '+ev.e+' בעוד '+dur(Math.max(0,ev.ts-Date.now()))+'. שקול להקטין או לסגור לפניו, כי הסטופ עלול לדלג.']);
+  if(!rc.length)rc.push(['m','אין שינוי נדרש כרגע.']);
+  MG.res={a,d,px,t:Date.now(),rn,ds,trail,recs:rc};}
+ catch(x){MG.err=typeof x==='string'?x:'שגיאה: '+(x&&x.message||x);}
+ MG.busy=false;agRender();}
+
+/* ----- המלצות ופספוסים ----- */
+function missedHtml(){const S=(appData.signals||[]).filter(s=>s.src==='live'&&s.cm&&(s.done||s.st!=='open')&&isFinite(s.R));if(!S.length)return '<p class="muted small">עדיין אין איתותים חיים שנסגרו עם פסק דין של הוועדה.</p>';
+ const w=S.filter(s=>s.R>0),l=S.filter(s=>s.R<=0),wv=v=>w.filter(s=>s.cm.v===v).length,lv=v=>l.filter(s=>s.cm.v===v).length,miss=w.filter(s=>s.cm.v!=='לבצע').sort((a,b)=>b.R-a.R);
+ return `<div class="table-wrapper"><table style="min-width:0"><thead><tr><th>פסק דין</th><th>מנצחים</th><th>מפסידים</th></tr></thead><tbody>${['לבצע','לחכות','לוותר'].map(v=>`<tr><td>${v}</td><td class="g">${wv(v)}</td><td class="r">${lv(v)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="small">${miss.length?`<b>${miss.length}</b> מנצחים לא קיבלו "לבצע" (סה״כ <span dir="ltr">+${miss.reduce((a,s)=>a+s.R,0).toFixed(1)}R</span>). הכי גדולים: ${miss.slice(0,3).map(s=>esc(ASSET_PROFILES[s.asset].short)+' '+s.tf+' '+s.R.toFixed(1)+'R ('+s.cm.v+')').join(', ')}.`:'כל המנצחים קיבלו "לבצע".'}</p><p class="muted small">אם יש הרבה מנצחים תחת "לחכות" או "לוותר", הסף של הוועדה (68 ל"לבצע") גבוה מדי. מפסידים תחת "לבצע" אומרים שהמנוע נותן אישור בקלות. מדגם קטן, אל תכוונן לפי כמה עסקאות.</p>`;}
+function recsHtml(){let sc=[];try{sc=homeScen().slice(0,6);}catch(e){}
+ let h=`<div class="lx-hero"><div class="lx-orn">◆ ◆ ◆</div><div class="lx-title">המלצות הוועדה</div><p>מה שווה תשומת לב עכשיו, ומה כדאי לתקן במערכת. ההמלצות נשענות על הנתונים שנטענו ועל התוצאות האמיתיות שלך.</p></div>
+ <div class="card"><div class="card-header"><h3>מה לשקול עכשיו</h3></div>${sc.length?sc.map(({a,x})=>{let r=null;try{const px=SIG[a].tfs.H1.X.C[SIG[a].tfs.H1.X.n-1];r=cmtScen(a,x,px);}catch(e){}return `<div class="srow" onclick="LV.a='${a}';AG.view='live';agRender()"><span class="badge ${x.d>0?'b-w':'b-hi'}">${x.d>0?'לונג':'שורט'}</span><b>${esc(ASSET_PROFILES[a].short)}</b><span class="muted small">${esc(x.name)}</span><span style="margin-inline-start:auto">${r?`<span class="badge ${cmtVb(r.v)}">${esc(r.v)} ${r.score}</span> `:''}<span class="badge ${LSS[x.st][1]}">${LSS[x.st][0]}</span></span></div>`;}).join(''):'<p class="muted small">אין כרגע תרחיש קרוב או פעיל בנכסים שנטענו. אפשר להריץ "תרחישים חיים" לנכס ספציפי.</p>'}
+ <div style="margin-top:8px">${Object.keys(ASSET_PROFILES).filter(k=>(ASSET_PROFILES[k].src||[]).length).map(k=>`<button class="mini-btn" onclick="LV.a='${k}';AG.view='live';agRender();lvRun()">🎬 ${esc(ASSET_PROFILES[k].short)}</button>`).join(' ')}</div></div>`;
+ let rr=[];try{const D=rpData(),t=rpAgg(D.cur);rr=rpRecs(D.cur,t).slice(0,5);}catch(e){}
+ h+=`<div class="card"><div class="card-header"><h3>המלצות למערכת (מהדוח האמיתי)</h3></div>${rr.length?'<ul class="doc" style="padding-right:18px">'+rr.map(r=>`<li class="${r[0]==='g'?'g':r[0]==='r'?'r':'muted'}">${esc(r[1])}</li>`).join('')+'</ul>':'<p class="muted small">אין עדיין מספיק נתונים.</p>'}</div>
+ <div class="card"><div class="card-header"><h3>מנצחים שהוועדה לא אישרה</h3></div>${missedHtml()}</div>`;return h;}
+
+/* ----- מחקר שוק ותרחישים (תצוגות) ----- */
+function researchHtml(){const a=LV.a||currentAsset,R=LV.res[a];
+ return `<div class="card"><div class="card-header"><h3>ממוצעים נעים: ${esc(ASSET_PROFILES[a].short)}</h3><button class="mini-btn" onclick="lvRun()">${LV.busy?'טוען…':'טען נתונים'}</button></div>${R?maTable(R):'<p class="muted small">לחץ "טען נתונים" כדי לחשב EMA 7, 13, 50, 200, 400, 800 על נרות חיים.</p>'}</div>`+agMkt();}
+function scenTabHtml(){return `<div class="lx-hero"><div class="lx-orn">◆ ◆ ◆</div><div class="lx-title">תרחישי לייב: מה מחכים לראות</div><p>התנאים שממתינים להתממש בגרף (פריצה, שבירה, סוויפ), עם פסק דין הוועדה לכל אחד. לניתוח עומק כל פעם שתרצה, עבור ל"תרחישים חיים".</p></div><div class="card"><div class="card-header"><h3>${esc(ASSET_PROFILES[currentAsset].short)}</h3><button class="mini-btn" onclick="AG.view='live';LV.a=currentAsset;agRender()">🎬 תרחישים חיים</button></div>${lsHTML(currentAsset)}</div>`;}
+
+const AGV=[['live','🎬 תרחישים חיים'],['res','🔬 מחקר שוק'],['pos','⚖️ בדיקת פוזיציה'],['mgr','🧭 ניהול פוזיציה'],['recs','💡 המלצות'],['rev','🔎 ביקורות'],['scn','🗺️ תרחישים']];
+function agTabs(){return `<div class="lx-switch" style="max-width:none;flex-wrap:wrap">${AGV.map(([k,l])=>`<button class="${AG.view===k?'on':''}" onclick="AG.view='${k}';agRender()">${l}</button>`).join('')}</div>`;}
+function agBody(){const v=AG.view;return v==='live'?liveHtml():v==='res'?researchHtml():v==='mgr'?mgHtml():v==='recs'?recsHtml():v==='rev'?revHtml():v==='scn'?scenTabHtml():v==='mkt'?agMkt():pvHtml();}
 </script></body></html>
