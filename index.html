@@ -134,7 +134,7 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
 
 /* ===== עיצוב יוקרתי v3 ===== */
 .logo{font-size:.88rem!important;letter-spacing:.05em!important;white-space:nowrap}.logo small{display:none}
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Heebo:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Heebo:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap');
 :root{--bg-dark:#07090d;--bg-card:#0e131b;--bg-input:#0a0e14;--border:#1b2431;--accent:#6b8cff;--accent-light:#a3b8ff;--text-main:#eaeef5;--text-muted:#8794a8}
 body{font-family:Inter,Heebo,-apple-system,'Segoe UI',Arial,sans-serif;background:radial-gradient(900px 420px at 80% -8%,rgba(107,140,255,.10),transparent 60%),radial-gradient(700px 360px at 0% 100%,rgba(62,207,142,.04),transparent 60%),var(--bg-dark)}
 .main{padding:22px 26px;max-width:1500px}
@@ -193,6 +193,51 @@ body.sec-home #assetDnaCard{display:none}
 .cmd-box{width:min(620px,92vw);background:#0e131b;border:1px solid #25304a;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.7);overflow:hidden}.cmd-box input{width:100%;border:none;border-bottom:1px solid var(--border);border-radius:0;background:transparent;padding:16px 18px;font-size:1rem;color:var(--text-main)}
 #cmdL{max-height:50vh;overflow-y:auto}.cmd-r{display:flex;justify-content:space-between;padding:11px 18px;cursor:pointer}.cmd-r span{color:var(--text-muted);font-size:.75rem}.cmd-r.sel,.cmd-r:hover{background:rgba(107,140,255,.14)}
 @media(max-width:700px){.hero{flex-direction:column;align-items:flex-start;padding:20px}.hero-r{align-self:center}}
+
+/* ===== חדר ניתוחים AI · עיצוב קלאסי יוקרתי ===== */
+#sector-agents{--gold:#c9a45c;--gold2:#e8d3a0;--ink:#0b0d12;--ink2:#12151c;--line:rgba(201,164,92,.28)}
+#sector-agents .sec-hero{border-bottom:1px solid var(--line)}
+#sector-agents .eyebrow{font-family:'Frank Ruhl Libre',serif;color:var(--gold2);letter-spacing:.04em}
+#sector-agents h3,.lx-title{font-family:'Frank Ruhl Libre',serif;font-weight:700;letter-spacing:.01em}
+#sector-agents .card{background:linear-gradient(180deg,#141821 0%,#0e1117 100%);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 0 rgba(232,211,160,.06) inset,0 12px 30px rgba(0,0,0,.35)}
+#sector-agents .g-box{background:rgba(255,255,255,.02);border:1px solid rgba(201,164,92,.16)}
+#sector-agents .tf-btn{background:transparent;border:1px solid var(--line);color:#d9d3c6;border-radius:30px;padding:7px 15px}
+#sector-agents .tf-btn.active,#sector-agents .ac-tabs .tf-btn.active{background:linear-gradient(135deg,#d9b872,#a8833f);color:#14110a;border-color:transparent;box-shadow:0 4px 14px rgba(201,164,92,.25)}
+#sector-agents .ac{color:var(--gold2)}
+.lx-switch{display:flex;gap:0;border:1px solid var(--line);border-radius:40px;padding:4px;margin:0 auto 16px;max-width:460px;background:#0d1016}
+.lx-switch button{flex:1;border:0;background:transparent;color:#bfb8a8;padding:10px 12px;border-radius:30px;font-family:'Frank Ruhl Libre',serif;font-size:1rem;font-weight:700;cursor:pointer;transition:.2s}
+.lx-switch button.on{background:linear-gradient(135deg,#e2c27e,#a8833f);color:#14110a}
+.lx-hero{text-align:center;padding:26px 18px 20px;border:1px solid var(--line);border-radius:16px;margin-bottom:16px;background:radial-gradient(120% 90% at 50% 0%,rgba(201,164,92,.16),transparent 60%),#0c0f15;position:relative;overflow:hidden}
+.lx-hero:before{content:'';position:absolute;inset:8px;border:1px solid rgba(201,164,92,.14);border-radius:11px;pointer-events:none}
+.lx-hero .lx-title{font-size:1.6rem;color:var(--gold2)}
+.lx-hero p{color:#a9a294;margin-top:6px;font-size:.9rem}
+.lx-orn{color:var(--gold);letter-spacing:.5em;font-size:.75rem;margin:8px 0}
+.lx-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.lx-form label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:#bfb8a8}
+.lx-form input,.lx-form select,.lx-form textarea{background:#0a0c11;border:1px solid var(--line);color:#f1ece0;border-radius:10px;padding:10px;font-size:.95rem}
+.lx-form input:focus,.lx-form select:focus,.lx-form textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,164,92,.15)}
+.lx-dir{display:flex;gap:8px}.lx-dir button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:#d9d3c6;font-weight:800;cursor:pointer}
+.lx-dir button.L.on{background:rgba(62,207,142,.15);border-color:#3ecf8e;color:#5fe0a6}.lx-dir button.S.on{background:rgba(240,97,109,.15);border-color:#f0616d;color:#ff8a94}
+.lx-go{width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#e6c681,#a8833f);color:#14110a;font-family:'Frank Ruhl Libre',serif;font-size:1.15rem;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(201,164,92,.25)}
+.lx-go:disabled{opacity:.6;cursor:wait}
+.lx-verdict{text-align:center;padding:22px;border-radius:16px;border:1px solid var(--line);background:radial-gradient(100% 120% at 50% 0%,rgba(201,164,92,.18),transparent 65%),#0c0f15;margin-bottom:14px}
+.lx-seal{width:118px;height:118px;margin:4px auto 10px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid var(--gold);box-shadow:0 0 0 6px rgba(201,164,92,.10),inset 0 0 22px rgba(201,164,92,.18)}
+.lx-seal b{font-family:'Frank Ruhl Libre',serif;font-size:2.1rem;color:var(--gold2);line-height:1}.lx-seal span{font-size:.7rem;color:#a9a294}
+.lx-vtxt{font-family:'Frank Ruhl Libre',serif;font-size:1.7rem;font-weight:900}
+.lx-vtxt.go{color:#5fe0a6}.lx-vtxt.wait{color:#e8d3a0}.lx-vtxt.no{color:#ff8a94}
+.lx-round{margin:12px 0;border:1px solid rgba(201,164,92,.18);border-radius:14px;overflow:hidden}
+.lx-rh{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;background:rgba(201,164,92,.07);border-bottom:1px solid rgba(201,164,92,.15);font-family:'Frank Ruhl Libre',serif;font-weight:700;color:var(--gold2)}
+.lx-say{display:flex;gap:10px;padding:10px 13px;align-items:flex-start}
+.lx-say+.lx-say{border-top:1px dashed rgba(201,164,92,.12)}
+.lx-av{flex-shrink:0;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;border:1px solid}
+.lx-av.pro{border-color:#3ecf8e;background:rgba(62,207,142,.1)}.lx-av.con{border-color:#f0616d;background:rgba(240,97,109,.1)}.lx-av.neu{border-color:var(--gold);background:rgba(201,164,92,.1)}
+.lx-say .who{font-size:.74rem;color:#a9a294;margin-bottom:2px}.lx-say .txt{line-height:1.65;font-size:.92rem}
+.lx-meter{height:10px;border-radius:8px;background:linear-gradient(270deg,#f0616d,#e8d3a0 50%,#3ecf8e);position:relative;margin:10px 0 4px}
+.lx-meter i{position:absolute;top:-4px;width:4px;height:18px;background:#fff;border-radius:2px;box-shadow:0 0 8px #fff}
+.lx-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:12px}
+.lx-kpis div{border:1px solid rgba(201,164,92,.18);border-radius:10px;padding:9px;text-align:center}.lx-kpis span{display:block;font-size:.72rem;color:#a9a294}.lx-kpis b{font-size:1.02rem}
+.lx-fix li{margin:6px 0;line-height:1.6}
+.lx-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid rgba(201,164,92,.12);cursor:pointer}
 </style>
 </head>
 <body>
@@ -267,6 +312,7 @@ body.sec-home #assetDnaCard{display:none}
  </div>
 
  <div id="sector-signals" class="sector"><div id="sigRoot"></div></div>
+ <div id="sector-agents" class="sector"><div id="agRoot"></div></div>
 
  <div id="sector-routine" class="sector">
   <div class="card"><div class="card-header"><h3>8 שאלות חובה לתחילת יום</h3><span id="chkProg" class="ac" style="font-weight:700"></span></div><div class="bar"><i id="chkBar" style="width:0"></i></div><div id="checklistContainer"></div><p class="muted small">מתאפס אוטומטית בכל יום, וההיסטוריה נשמרת להישגים.</p></div>
@@ -713,6 +759,7 @@ function onShow(id){
  if(id==='news'){loadNewsWidgets();renderSessBoard();}
  if(id==='analysis'){setTimeout(loadTradingViewChart,80);tvWidget('tvTA','technical-analysis',{symbol:ASSET_PROFILES[currentAsset].tv,interval:'1h',showIntervalTabs:true},430);renderAnalysis();mapStart();setTimeout(()=>{renderZones();renderWhy();renderScen();},350);}
  if(id==='signals'){renderSignalsUI();}
+ if(id==='agents'){agLoad();}
  if(id==='lab'){renderLab();}
  if(id==='routine'){renderGuideBox();renderSessClock();}
  if(id==='performance'){setTimeout(drawEquityCurve,80);loadPulse();loadDerivs();loadPerfWidgets();renderBrief();}
@@ -2084,9 +2131,9 @@ GLOSS.push(
 ['Data Snooping','מושג סטטיסטי','כשבודקים הרבה אסטרטגיות, חלק עובדות במקרה.','ללא תיקון, תוצאות בדיקה נראות טובות מדי.']
 );
 /* ===== MultiDesk Pro | מסך ראשי חי, כותרות סקטורים, פלטת פקודות ===== */
-const IC={home:'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',signals:'M13 2L3 14h8l-1 8 10-12h-8z',analysis:'M3 3v18h18M7 15l4-5 3 3 5-7',news:'M4 5h13v14H5a1 1 0 0 1-1-1zM17 8h3v10a1 1 0 0 1-1 1M7 9h7M7 13h7',lab:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3',academy:'M2 9l10-5 10 5-10 5zM6 11v5c0 1 3 3 6 3s6-2 6-3v-5',routine:'M5 4h14v16H5zM9 9h6M9 13h6',performance:'M4 20V10M10 20V4M16 20v-8M22 20H2',arena:'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z',publish:'M4 4h16v12H8l-4 4z',achieve:'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14L7 22l5-3 5 3-1.5-8',protect:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'};
-const NAVM=[['שוק חי',[['home','מרכז'],['signals','איתותים'],['analysis','גרף חי ומפות'],['news','חדשות וסשנים']]],['למידה',[['academy','אקדמיה'],['lab','מעבדת למידה']]],['עבודה',[['routine','יומן עבודה'],['performance','ביצועים'],['publish','פרסום ניתוחים']]],['קהילה',[['arena','זירת מסחר'],['achieve','הישגים ודירוג']]],['הגנה',[['protect','הגנה על ההון']]]];
-const SECH={home:['מרכז השליטה','כל מה שחשוב עכשיו, במסך אחד'],news:['חדשות וסשנים','מה קורה בשוק ומתי הוא נוטה לזוז'],analysis:['גרף חי ומפות','גרף, ספר פקודות, פרופיל נפח ונזילות'],signals:['איתותים','CEO ומנוע האסטרטגיות. איכות לפני כמות'],lab:['מעבדת למידה','בדיקת רעיונות על נרות אמיתיים'],routine:['יומן עבודה','תכנון יום המסחר ותיעוד'],performance:['ביצועים','הנתונים שלך, בלי קישוטים'],arena:['זירת מסחר','תחרות וחברים'],publish:['פרסום ניתוחים','תיעוד הניתוחים שלך ובדיקתם מול השוק'],achieve:['הישגים ודירוג','התקדמות לאורך זמן'],academy:['אקדמיה','תבניות, נרות, אינדיקטורים ושיעורים'],protect:['הגנה על ההון','כללי סיכון לפני כל עסקה']};
+const IC={agents:'M12 3a4 4 0 0 1 4 4v1h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h2V7a4 4 0 0 1 4-4zM9 13h.01M15 13h.01M9 17h6',home:'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',signals:'M13 2L3 14h8l-1 8 10-12h-8z',analysis:'M3 3v18h18M7 15l4-5 3 3 5-7',news:'M4 5h13v14H5a1 1 0 0 1-1-1zM17 8h3v10a1 1 0 0 1-1 1M7 9h7M7 13h7',lab:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3',academy:'M2 9l10-5 10 5-10 5zM6 11v5c0 1 3 3 6 3s6-2 6-3v-5',routine:'M5 4h14v16H5zM9 9h6M9 13h6',performance:'M4 20V10M10 20V4M16 20v-8M22 20H2',arena:'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z',publish:'M4 4h16v12H8l-4 4z',achieve:'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14L7 22l5-3 5 3-1.5-8',protect:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'};
+const NAVM=[['שוק חי',[['home','מרכז'],['signals','איתותים'],['agents','חדר ניתוחים AI'],['analysis','גרף חי ומפות'],['news','חדשות וסשנים']]],['למידה',[['academy','אקדמיה'],['lab','מעבדת למידה']]],['עבודה',[['routine','יומן עבודה'],['performance','ביצועים'],['publish','פרסום ניתוחים']]],['קהילה',[['arena','זירת מסחר'],['achieve','הישגים ודירוג']]],['הגנה',[['protect','הגנה על ההון']]]];
+const SECH={agents:['חדר ניתוחים AI','טכני · מאקרו · תרחישים · שור מול דוב, על נתונים אמיתיים'],home:['מרכז השליטה','כל מה שחשוב עכשיו, במסך אחד'],news:['חדשות וסשנים','מה קורה בשוק ומתי הוא נוטה לזוז'],analysis:['גרף חי ומפות','גרף, ספר פקודות, פרופיל נפח ונזילות'],signals:['איתותים','CEO ומנוע האסטרטגיות. איכות לפני כמות'],lab:['מעבדת למידה','בדיקת רעיונות על נרות אמיתיים'],routine:['יומן עבודה','תכנון יום המסחר ותיעוד'],performance:['ביצועים','הנתונים שלך, בלי קישוטים'],arena:['זירת מסחר','תחרות וחברים'],publish:['פרסום ניתוחים','תיעוד הניתוחים שלך ובדיקתם מול השוק'],achieve:['הישגים ודירוג','התקדמות לאורך זמן'],academy:['אקדמיה','תבניות, נרות, אינדיקטורים ושיעורים'],protect:['הגנה על ההון','כללי סיכון לפני כל עסקה']};
 function buildNav(){const nav=document.querySelector('.nav-group');if(!nav)return;
  nav.innerHTML=NAVM.map(([c,items])=>`<div class="cat-label">${c}</div>`+items.map(([id,l])=>`<button class="nav-btn ${id===currentSector?'active':''}" data-sec="${id}" onclick="switchSector('${id}',this)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[id]}"/></svg><span>${l}</span><i class="nb" id="nb-${id}"></i></button>`).join('')).join('');}
 function decorateSectors(){document.querySelectorAll('.sector').forEach(e=>{const id=e.id.replace('sector-','');if(id==='home'||!SECH[id]||e.querySelector('.sec-hero'))return;const d=document.createElement('div');d.className='sec-hero';d.innerHTML=`<div><div class="eyebrow">${SECH[id][0]}</div><div class="sec-sub">${SECH[id][1]}</div></div><div class="sec-chip" id="sch-${id}"></div>`;e.insertBefore(d,e.firstChild);});}
@@ -2266,4 +2313,148 @@ function tick(){const c=$('clockChip');if(c)c.textContent='🕒 '+new Date().toL
  if(par.get('view'))showView(par.get('view'));
  if(par.get('room')&&!appData.arena.room){const b=document.querySelector('button[onclick*="\'arena\'"]');switchSector('arena',b);}
 })();
+
+// ===== חדר ניתוחים AI (סקילים: טכני, מאקרו, תרחישים, סיכון ושור מול דוב) =====
+const AG={d:null,a:'XAUUSD',tab:'sum',err:'',t:0,view:'pos'};
+async function agLoad(force){if(!force&&AG.d&&Date.now()-AG.t<3e5){agRender();return;}
+ const r=$('agRoot');if(r&&!AG.d)r.innerHTML='<div class="card muted">טוען ניתוחים…</div>';
+ try{AG.d=await hj('analyses.json?t='+Date.now());AG.t=Date.now();AG.err='';}catch(e){AG.err='לא הצלחתי לטעון את קובץ הניתוחים';}
+ try{if(!HM.t||Date.now()-HM.t>6e4)homeLoad().then(()=>{if(currentSector==='agents')agRender();});}catch(e){}
+ agRender();}
+function agAgo(t){const m=Math.round((Date.now()-new Date(t))/6e4);if(m<1)return 'הרגע';if(m<60)return 'לפני '+m+' דק׳';const h=Math.round(m/60);return h<48?'לפני '+h+' שע׳':'לפני '+Math.round(h/24)+' ימים';}
+function agWhen(t){const d=new Date(t);return d.toLocaleString('he-IL',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});}
+function agLeft(t){const m=Math.round((new Date(t)-Date.now())/6e4);if(m<0)return '';if(m<60)return 'בעוד '+m+' דק׳';const h=Math.floor(m/60);return 'בעוד '+(h<48?h+' שע׳':Math.round(h/24)+' ימים');}
+function agVb(v){return v==='לבצע'?'b-w':v==='לוותר'?'b-hi':'b-md';}
+function agImp(i){return i==='חיובי'?'b-w':i==='שלילי'?'b-hi':'b-lo';}
+function agLive(k){const q=HM.q&&HM.q[k];return q?q.p:null;}
+function agMkt(){const D=AG.d;
+ if(!D)return `<div class="card"><p>${esc(AG.err||'טוען ניתוחים…')}</p><button class="action-btn" onclick="agLoad(1)">נסה שוב</button></div>`;
+ const A=D.assets[AG.a]||D.assets[Object.keys(D.assets)[0]],live=agLive(AG.a),dp=live?((live-A.price)/A.price*100):null;
+ const ev=(D.events||[]).filter(e=>new Date(e.t)>Date.now()-36e5);
+ const TABS=[['sum','סיכום'],['tech','ניתוח טכני'],['macro','מאקרו'],['scen','תרחישים'],['risk','שור מול דוב']];
+ let h=`<div class="card"><div class="card-header"><h3>הניתוח האחרון</h3><span class="muted small">עודכן ${esc(agWhen(D.updated))} · ${esc(agAgo(D.updated))}</span></div>
+ <div class="ac-tabs">${Object.keys(D.assets).map(k=>`<button class="tf-btn ${k===AG.a?'active':''}" onclick="AG.a='${k}';agRender()">${esc(D.assets[k].name)}</button>`).join('')}</div>
+ <div class="grid-auto"><div class="g-box"><div class="muted small">פסק דין מנהל הסיכונים</div><div style="font-size:1.5rem;font-weight:800;margin:4px 0"><span class="badge ${agVb(A.risk.verdict)}" style="font-size:1.1rem">${esc(A.risk.verdict)}</span></div><div class="muted small">רמת סיכון: <b>${esc(A.risk.risk_level)}</b></div></div>
+ <div class="g-box"><div class="muted small">מחיר בזמן הניתוח ← עכשיו</div><div style="font-size:1.25rem;font-weight:800;margin:4px 0">${fmtP(A.price)} ← ${live?fmtP(live):'—'}</div><div class="small ${dp==null?'muted':dp>=0?'up':'dn'}" style="color:${dp==null?'':dp>=0?'var(--green)':'var(--red)'}">${dp==null?'מחיר חי נטען…':(dp>=0?'+':'')+dp.toFixed(2)+'% מאז הניתוח'}</div></div></div></div>`;
+ h+=`<div class="ac-tabs">${TABS.map(t=>`<button class="tf-btn ${AG.tab===t[0]?'active':''}" onclick="AG.tab='${t[0]}';agRender()">${t[1]}</button>`).join('')}</div>`;
+ const T=A.technical,M=A.macro,R=A.risk;
+ if(AG.tab==='sum'){h+=`<div class="card"><h3 style="margin-bottom:8px">בשורה אחת</h3><p class="doc">${esc(R.verdict_why)}</p><p class="doc"><b class="ac">התוכנית:</b> ${esc(R.plan)}</p></div>
+ <div class="card"><h3 style="margin-bottom:8px">אירועים קרובים</h3>${ev.length?ev.map(e=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)"><span>${esc(e.e)}</span><span class="small muted" style="white-space:nowrap">${esc(agWhen(e.t))} ${agLeft(e.t)?'· <b>'+esc(agLeft(e.t))+'</b>':''}</span></div>`).join(''):'<p class="muted small">אין אירועים קרובים ברשימה</p>'}</div>
+ <div class="card"><h3 style="margin-bottom:8px">תרחישים בקצרה</h3>${A.scenarios.map(s=>`<div style="margin:6px 0"><div style="display:flex;justify-content:space-between" class="small"><b>${esc(s.n)}</b><span>${s.p}%</span></div><div style="height:8px;background:var(--bg-input);border-radius:6px;overflow:hidden"><div style="height:100%;width:${s.p}%;background:${s.n==='שורי'?'var(--green)':s.n==='דובי'?'var(--red)':'var(--accent)'}"></div></div></div>`).join('')}<p class="muted small" style="margin-top:6px">ההסתברויות הן הערכה של הניתוח, לא חישוב סטטיסטי.</p></div>`;}
+ if(AG.tab==='tech'){h+=`<div class="card"><div class="card-header"><h3>ניתוח טכני</h3><span class="badge b-lo">${esc(T.trend)}</span></div><p class="doc">${esc(T.summary)}</p></div>
+ <div class="two-col"><div class="card"><h3 style="margin-bottom:8px;color:var(--red)">התנגדויות (תקרות)</h3>${T.resistance.map(x=>`<div class="g-box" style="margin:5px 0">${esc(x)}</div>`).join('')}</div><div class="card"><h3 style="margin-bottom:8px;color:var(--green)">תמיכות (רצפות)</h3>${T.support.map(x=>`<div class="g-box" style="margin:5px 0">${esc(x)}</div>`).join('')}</div></div>
+ <div class="card"><h3 style="margin-bottom:8px">אינדיקטורים</h3>${T.indicators.map(i=>`<div class="g-box" style="margin:6px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(i.n)}</b><span class="ac">${esc(i.v)}</span></div><div class="muted small" style="margin-top:4px">${esc(i.what)}</div></div>`).join('')}</div>
+ <div class="card"><h3 style="margin-bottom:4px">פיבונאצ׳י</h3><p class="muted small" style="margin-bottom:8px">${esc(T.fib.from)}. רמות תיקון שבהן המחיר נוטה לעצור.</p><div class="grid-auto" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">${T.fib.levels.map(l=>`<div class="g-box" style="text-align:center"><div class="muted small">${esc(l[0])}</div><b>${fmtP(l[1])}</b></div>`).join('')}</div></div>
+ <div class="card"><h3 style="margin-bottom:8px">מבט אסטרטגיית CEO</h3><p class="doc">${esc(T.ceo)}</p></div>`;}
+ if(AG.tab==='macro'){h+=`<div class="card"><h3 style="margin-bottom:8px">התמונה הגדולה</h3><p class="doc">${esc(M.summary)}</p></div>
+ <div class="card"><h3 style="margin-bottom:8px">מה מזיז את המחיר</h3>${M.drivers.map(d=>`<div class="g-box" style="margin:6px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(d.n)}</b><span class="badge ${agImp(d.impact)}">${esc(d.impact)}</span></div><div class="muted small" style="margin-top:4px">${esc(d.why)}</div></div>`).join('')}</div>
+ <div class="card"><h3 style="margin-bottom:8px">הנקודה המרכזית</h3><p class="doc">${esc(M.key)}</p></div>`;}
+ if(AG.tab==='scen'){h+=A.scenarios.map(s=>`<div class="card"><div class="card-header"><h3>${esc(s.n)}</h3><span class="badge ${s.n==='שורי'?'b-w':s.n==='דובי'?'b-hi':'b-md'}">${s.p}%</span></div><div class="doc"><p><b class="ac">מה יגרום לזה:</b> ${esc(s.trigger)}</p><p><b class="ac">איך זה ייראה:</b> ${esc(s.path)}</p><p><b class="ac">יעד:</b> ${esc(s.target)}</p><p><b class="ac">התרחיש מתבטל אם:</b> ${esc(s.invalid)}</p></div></div>`).join('');}
+ if(AG.tab==='risk'){h+=`<div class="two-col"><div class="card"><h3 style="margin-bottom:8px;color:var(--green)">🐂 השור טוען</h3>${R.bull.map(x=>`<div class="g-box" style="margin:5px 0">${esc(x)}</div>`).join('')}</div><div class="card"><h3 style="margin-bottom:8px;color:var(--red)">🐻 הדוב טוען</h3>${R.bear.map(x=>`<div class="g-box" style="margin:5px 0">${esc(x)}</div>`).join('')}</div></div>
+ <div class="card"><div class="card-header"><h3>⚖️ מנהל הסיכונים מכריע</h3><span class="badge ${agVb(R.verdict)}">${esc(R.verdict)}</span></div><p class="doc">${esc(R.verdict_why)}</p><p class="doc"><b class="ac">התוכנית:</b> ${esc(R.plan)}</p></div>`;}
+ const H=(D.history||[]).slice().reverse();
+ h+=`<div class="card"><div class="card-header"><h3>היסטוריית פסקי דין</h3><span class="muted small">למדידה: האם הניתוחים עוזרים?</span></div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse" class="small"><tr class="muted"><th style="text-align:right;padding:5px">תאריך</th><th style="text-align:right">נכס</th><th style="text-align:right">מחיר</th><th style="text-align:right">פסק דין</th><th style="text-align:right">מאז</th></tr>${H.map(x=>{const lv=agLive(x.a),c=lv?((lv-x.p)/x.p*100):null;return `<tr style="border-top:1px solid var(--border)"><td style="padding:5px">${esc(x.d)}</td><td>${esc((D.assets[x.a]||{}).name||x.a)}</td><td>${fmtP(x.p)}</td><td><span class="badge ${agVb(x.v)}">${esc(x.v)}</span> <span class="muted">${esc(x.bias||'')}</span></td><td style="color:${c==null?'':c>=0?'var(--green)':'var(--red)'}">${c==null?'—':(c>=0?'+':'')+c.toFixed(2)+'%'}</td></tr>`;}).join('')}</table></div></div>
+ <div class="card"><h3 style="margin-bottom:6px">ניתוח חדש</h3><p class="doc">הניתוח מתעדכן אוטומטית כל בוקר. לניתוח עכשיו, כתוב לClaude בצ׳אט: <b>"הרץ ניתוח על זהב"</b> (או ביטקוין).</p><button class="mini-btn" onclick="agLoad(1)">רענן</button></div>
+ <details class="card"><summary>מקורות (${(D.sources||[]).length})</summary><div class="doc">${(D.sources||[]).filter(s=>/^https:\/\//.test(s.u)).map(s=>`<div><a href="${esc(s.u)}" target="_blank" rel="noopener" class="ac">${esc(s.t)}</a></div>`).join('')}</div></details>
+ <p class="muted small" style="text-align:center">${esc(D.note||'')}</p>`;
+ return h;}
+
+// ===== בדיקת פוזיציה: הסוכנים מתווכחים, מנהל הסיכונים מכריע =====
+const PV={dir:'long',busy:false,cur:null};
+function agRender(){const r=$('agRoot');if(!r)return;
+ r.innerHTML=`<div class="lx-switch"><button class="${AG.view==='pos'?'on':''}" onclick="AG.view='pos';agRender()">⚖️ בדיקת פוזיציה</button><button class="${AG.view==='mkt'?'on':''}" onclick="AG.view='mkt';agRender()">📜 ניתוח השוק</button></div>`+(AG.view==='pos'?pvHtml():agMkt());}
+function pvNum(id){const v=parseFloat(String(($(id)||{}).value||'').replace(/,/g,''));return isFinite(v)?v:NaN;}
+function pvHtml(){const keys=Object.keys(ASSET_PROFILES),P=PV.cur,rk=appData.risk||{};const hist=(appData.posReviews||[]).slice(0,12);
+ const f=PV.form||{a:currentAsset in ASSET_PROFILES?currentAsset:'XAUUSD'};
+ let h=`<div class="lx-hero"><div class="lx-orn">◆ ◆ ◆</div><div class="lx-title">הוועדה לבחינת עסקאות</div><p>מזינים עסקה. האנליסטים בודקים אותה על נתונים חיים, הסנגור והקטגור מתווכחים, ומנהל הסיכונים מכריע.</p></div>
+ <div class="card"><h3 style="margin-bottom:12px">העסקה שלך</h3>
+ <div class="lx-form">
+  <label>נכס<select id="pvA">${keys.map(k=>`<option value="${k}" ${k===f.a?'selected':''}>${esc(ASSET_PROFILES[k].short||k)} · ${k}</option>`).join('')}</select></label>
+  <label>כיוון<div class="lx-dir"><button type="button" class="L ${PV.dir==='long'?'on':''}" onclick="PV.dir='long';pvKeep();agRender()">▲ קנייה</button><button type="button" class="S ${PV.dir==='short'?'on':''}" onclick="PV.dir='short';pvKeep();agRender()">▼ מכירה</button></div></label>
+  <label>כניסה<input id="pvE" inputmode="decimal" value="${esc(f.e||'')}" placeholder="ריק = מחיר נוכחי"></label>
+  <label>סטופ<input id="pvS" inputmode="decimal" value="${esc(f.s||'')}" placeholder="חובה"></label>
+  <label>יעד<input id="pvT" inputmode="decimal" value="${esc(f.t||'')}" placeholder="חובה"></label>
+  <label>כמות (יחידות, לא חובה)<input id="pvQ" inputmode="decimal" value="${esc(f.q||'')}" placeholder="זהב: לוט 1 = 100 אונקיות"></label>
+ </div>
+ <label class="lx-form" style="display:block;margin-top:10px"><span class="small" style="color:#bfb8a8">למה אתה רוצה להיכנס? (לא חובה)</span><textarea id="pvW" rows="2" style="width:100%;margin-top:5px">${esc(f.w||'')}</textarea></label>
+ <button class="lx-go" ${PV.busy?'disabled':''} onclick="pvRun()">${PV.busy?'הוועדה מתכנסת…':'⚖️ הגש לוועדה'}</button>
+ <p class="muted small" style="margin-top:8px">${rk.capital>0?`חשבון $${fmtP(rk.capital)} · סיכון לעסקה ${rk.riskPct}% (מתוך "הגנה על ההון")`:'טיפ: הגדר גודל חשבון ב"הגנה על ההון" כדי לקבל גודל פוזיציה מומלץ.'}</p></div>`;
+ if(PV.err)h+=`<div class="card" style="border-color:#f0616d"><p>${esc(PV.err)}</p></div>`;
+ if(P)h+=pvResult(P);
+ if(hist.length)h+=`<div class="card"><h3 style="margin-bottom:6px">פרוטוקולים קודמים</h3>${hist.map((x,i)=>`<div class="lx-row" onclick="PV.cur=appData.posReviews[${i}];agRender();window.scrollTo({top:0,behavior:'smooth'})"><span>${esc(ASSET_PROFILES[x.a]?ASSET_PROFILES[x.a].short:x.a)} ${x.dir==='long'?'▲ קנייה':'▼ מכירה'} @ ${fmtP(x.e)}</span><span class="small muted">${new Date(x.t).toLocaleDateString('he-IL')} · <span class="badge ${x.v==='לבצע'?'b-w':x.v==='לוותר'?'b-hi':'b-md'}">${esc(x.v)}</span> ${x.score}</span></div>`).join('')}</div>`;
+ h+=`<p class="muted small" style="text-align:center;margin:10px 0">הוועדה היא מנוע חוקים שקוף על נתונים חיים, לא ייעוץ השקעות. לבדיקת עומק כתוב לClaude בצ׳אט: "בדוק פוזיציה…".</p>`;
+ return h;}
+function pvKeep(){PV.form={a:($('pvA')||{}).value,e:($('pvE')||{}).value,s:($('pvS')||{}).value,t:($('pvT')||{}).value,q:($('pvQ')||{}).value,w:($('pvW')||{}).value};}
+function pvNear(lv,x,tol){return lv.some(v=>Math.abs(v-x)<=tol);}
+function pvAnaLevels(A){const out=[];if(!A)return out;[...(A.technical.support||[]),...(A.technical.resistance||[])].forEach(t=>{(String(t).match(/\d[\d,]*(\.\d+)?/g)||[]).forEach(n=>{const v=+n.replace(/,/g,'');if(v>10)out.push(v);});});(A.technical.fib&&A.technical.fib.levels||[]).forEach(l=>out.push(+l[1]));return out;}
+async function pvRun(){pvKeep();const a=PV.form.a,L=PV.dir==='long'?1:-1;PV.err='';PV.busy=true;agRender();
+ try{
+  if(!AG.d){try{AG.d=await hj('analyses.json?t='+Date.now());AG.t=Date.now();}catch(e){}}
+  const [k1,k4]=await Promise.all([getKlines(a,'1h',500),getKlines(a,'4h',500)]);
+  if(!k1||!k4)throw 'לא הצלחתי למשוך נרות חיים לנכס הזה. נסה שוב בעוד רגע.';
+  const h1=analyze(k1.data),h4=analyze(k4.data),X4=mkX(k4.data,240),e200=gEMA(X4,200)[X4.n-1],live=h1.price;
+  let e=pvNum('pvE');if(!(e>0))e=live;const s=pvNum('pvS'),t=pvNum('pvT'),q=pvNum('pvQ');
+  if(!(s>0)||!(t>0))throw 'צריך להזין סטופ ויעד.';
+  const A=AG.d&&AG.d.assets&&AG.d.assets[a],R=[],veto=[],fix=[];let sc=50;
+  const add=(rd,side,w,txt)=>{R.push({rd,side,w,txt});sc+=w;};
+  const atr=h1.atr,atr4=h4.atr,risk=Math.abs(e-s),rew=Math.abs(t-e),rr=risk?rew/risk:0,dA=risk/atr;
+  const tw=v=>L>0?v==='עולה':v==='יורד',ta=v=>L>0?v==='יורד':v==='עולה';
+  // סבב 1 · אנליסט טכני
+  if(tw(h4.trend))add(1,'pro',14,`המגמה ב-4 שעות ${h4.trend}, בכיוון העסקה. אתה שוחה עם הזרם.`);else if(ta(h4.trend))add(1,'con',-14,`המגמה ב-4 שעות ${h4.trend}, נגד העסקה. זה מסחר נגד הזרם.`);else add(1,'neu',0,'ב-4 שעות המחיר מדשדש, בלי מגמה ברורה.');
+  if(tw(h1.trend))add(1,'pro',7,`גם בשעתי המגמה ${h1.trend}.`);else if(ta(h1.trend))add(1,'con',-7,`בשעתי המגמה ${h1.trend}, כלומר הטיימינג עוד לא שם.`);
+  if(e200){const ab=live>e200;if((L>0)===ab)add(1,'pro',9,`המחיר ${ab?'מעל':'מתחת'} לממוצע 200 ב-4 שעות (${fmtP(e200)}). הצד הנכון של המגמה הארוכה.`);else add(1,'con',-9,`המחיר ${ab?'מעל':'מתחת'} לממוצע 200 ב-4 שעות (${fmtP(e200)}). הצד הלא נכון של המגמה הארוכה.`);}
+  const r1=h1.rsi;if(L>0&&r1>70)add(1,'con',-8,`RSI שעתי ${r1.toFixed(0)}: קנוי-יתר. קנייה כאן היא רדיפה אחרי המחיר.`);else if(L<0&&r1<30)add(1,'con',-8,`RSI שעתי ${r1.toFixed(0)}: מכור-יתר. מכירה כאן היא רדיפה אחרי המחיר.`);else if((L>0&&r1<38)||(L<0&&r1>62))add(1,'pro',5,`RSI שעתי ${r1.toFixed(0)}: יש מקום לתנועה בכיוון שלך.`);else add(1,'neu',0,`RSI שעתי ${r1.toFixed(0)}: ניטרלי.`);
+  const lvAll=[...h1.res,...h1.sup,...h4.res,...h4.sup].map(x=>x.p).concat(pvAnaLevels(A));
+  const lo=Math.min(e,t),hi=Math.max(e,t),obs=[...new Set(lvAll.filter(v=>v>lo+atr*.3&&v<hi-atr*.3).map(v=>Math.round(v)))].sort((x,y)=>L>0?x-y:y-x);
+  if(obs.length){add(1,'con',-Math.min(12,obs.length*5),`יש ${obs.length>1?obs.length+' רמות':'רמה'} בדרך ליעד: ${obs.slice(0,3).map(fmtP).join(', ')}. המחיר עלול להיעצר שם.`);fix.push(`שקול לקחת חלק מהרווח ב-${fmtP(obs[0])}, הרמה הראשונה בדרך.`);}else add(1,'pro',6,'הדרך מהכניסה ליעד פנויה מרמות משמעותיות.');
+  const prot=lvAll.filter(v=>L>0?(v<e&&v>s+atr*.15):(v>e&&v<s-atr*.15));
+  if(prot.length)add(1,'pro',6,`הסטופ מוגן מאחורי רמה (${fmtP(L>0?Math.max(...prot):Math.min(...prot))}). כדי להגיע אליו המחיר צריך לשבור אותה קודם.`);else{add(1,'con',-5,'אין רמה שמגינה על הסטופ. הוא יושב "באוויר".');const cand=lvAll.filter(v=>L>0?v<e:v>e).sort((x,y)=>L>0?y-x:x-y)[0];if(cand)fix.push(`הזז את הסטופ אל מעבר לרמה ${fmtP(cand)}: ${fmtP(cand-L*atr*.4)}.`);}
+  const fibs=(h4.fib.lv||[]).concat(A&&A.technical.fib?A.technical.fib.levels.map(l=>+l[1]):[]);if(pvNear(fibs,e,atr4*.3))add(1,'pro',4,'הכניסה יושבת על רמת פיבונאצ׳י. יש לה היגיון טכני.');
+  // סבב 2 · אנליסט מאקרו
+  if(A){let m=0;A.macro.drivers.forEach(d=>{const w=d.impact==='חיובי'?L:d.impact==='שלילי'?-L:0;m+=w;});m=Math.max(-3,Math.min(3,m));
+   if(m>0)add(2,'pro',m*4,`הרקע הכלכלי תומך בכיוון שלך: ${A.macro.drivers.filter(d=>d.impact===(L>0?'חיובי':'שלילי')).map(d=>d.n).join(', ')}.`);
+   else if(m<0)add(2,'con',m*4,`הרקע הכלכלי נגדך: ${A.macro.drivers.filter(d=>d.impact===(L>0?'שלילי':'חיובי')).map(d=>d.n).join(', ')}.`);
+   else add(2,'neu',0,'הגורמים הכלכליים מאוזנים.');
+  }else add(2,'neu',0,'אין ניתוח מאקרו עדכני לנכס הזה. השיקול הזה לא נספר.');
+  const evs=((AG.d&&AG.d.events)||[]).filter(x=>{const d=new Date(x.t)-Date.now();return d>-36e5&&d<24*36e5&&x.imp==='גבוה';});
+  if(evs.length){add(2,'con',-10,`אירוע בעל השפעה גבוהה ב-24 השעות הקרובות: ${evs[0].e} (${agLeft(evs[0].t)||'עכשיו'}). זה מגדיל את הסיכון לקפיצה מעל הסטופ.`);fix.push(`חכה עד אחרי "${evs[0].e}" ולסגירת נר 4 שעות אחריו.`);}else add(2,'pro',3,'אין אירוע כלכלי גדול ב-24 השעות הקרובות.');
+  // סבב 3 · מנהל תרחישים
+  if(A){const me=A.scenarios.find(x=>x.n===(L>0?'שורי':'דובי')),op=A.scenarios.find(x=>x.n===(L>0?'דובי':'שורי'));const d=(me.p-op.p);
+   if(d>0)add(3,'pro',Math.round(d*.4),`התרחיש בכיוון שלך (${me.n}, ${me.p}%) סביר יותר מההפוך (${op.p}%). יעד התרחיש: ${me.target}.`);
+   else if(d<0)add(3,'con',Math.round(d*.4),`התרחיש בכיוון שלך (${me.n}, ${me.p}%) פחות סביר מההפוך (${op.n}, ${op.p}%).`);
+   else add(3,'neu',0,`התרחישים שקולים (${me.p}% מול ${op.p}%).`);
+   if(A.risk.verdict==='לחכות')add(3,'con',-4,`פסק הדין של ניתוח הבוקר הוא "לחכות": ${A.risk.verdict_why.split('.')[0]}.`);
+  }else add(3,'neu',0,'אין תרחישים עדכניים לנכס הזה.');
+  // סבב 4 · מנהל סיכונים
+  if(L>0?!(s<e&&e<t):!(s>e&&e>t)){veto.push('הסטופ או היעד בצד הלא נכון של הכניסה.');add(4,'con',-30,'הסטופ או היעד בצד הלא נכון של הכניסה. העסקה לא תקינה.');}
+  if(rr<1){add(4,'con',-22,`יחס סיכון/סיכוי ${rr.toFixed(2)}: אתה מסכן יותר ממה שאתה יכול להרוויח.`);veto.push('יחס סיכון/סיכוי מתחת ל-1.');}
+  else if(rr<1.5)add(4,'con',-9,`יחס סיכון/סיכוי ${rr.toFixed(2)}: נמוך. צריך אחוז הצלחה גבוה מאוד כדי להרוויח לאורך זמן.`);
+  else if(rr<=5)add(4,'pro',rr>=2?12:5,`יחס סיכון/סיכוי ${rr.toFixed(2)}: ${rr>=2?'מצוין':'סביר'}.`);
+  else add(4,'con',-3,`יחס סיכון/סיכוי ${rr.toFixed(2)}: היעד שאפתני מאוד, הסיכוי להגיע אליו נמוך.`);
+  if(rr<1.5&&rr>0){const nt=e+L*risk*2;fix.push(`ליחס של 1:2 היעד צריך להיות ${fmtP(nt)}${obs.length&&(L>0?obs[0]<nt:obs[0]>nt)?' (שים לב לרמה '+fmtP(obs[0])+' בדרך)':''}.`);}
+  if(dA<.8){add(4,'con',-12,`הסטופ צמוד מדי: ${dA.toFixed(1)} ATR שעתי. תנודה רגילה יכולה להוציא אותך.`);fix.push(`סטופ מינימלי מומלץ: ${fmtP(e-L*atr*1.2)} (1.2 ATR).`);}
+  else if(dA<=4)add(4,'pro',6,`מרחק הסטופ ${dA.toFixed(1)} ATR שעתי: מאפשר למחיר לנשום.`);
+  else add(4,'con',-5,`הסטופ רחוק (${dA.toFixed(1)} ATR). הגודל חייב להיות קטן בהתאם.`);
+  const dist=Math.abs(e-live)/atr;if(dist>3)add(4,'neu',0,`הכניסה רחוקה מהמחיר הנוכחי (${fmtP(live)}). זו פקודה ממתינה, והתנאים עשויים להשתנות עד שתתמלא.`);
+  const rk=appData.risk||{};let rec=null,rp=null;if(rk.capital>0&&risk>0){rec=rk.capital*(rk.riskPct||1)/100/risk;if(q>0){rp=q*risk/rk.capital*100;if(rp>2){add(4,'con',-15,`בכמות שהזנת אתה מסכן ${rp.toFixed(1)}% מהחשבון. מעל 2% זה מסוכן.`);fix.push(`כמות מומלצת לפי הכללים שלך: ${rec.toFixed(rec<10?3:1)} יחידות.`);}else add(4,'pro',4,`בכמות שהזנת אתה מסכן ${rp.toFixed(1)}% מהחשבון. בטווח הבטוח.`);}}
+  try{if(riskState().lvl==='stop'){veto.push('כללי ההגנה שלך אומרים לעצור היום.');add(4,'con',-20,'כללי "הגנה על ההון" שלך במצב עצירה להיום.');}}catch(x){}
+  sc=Math.max(0,Math.min(100,Math.round(sc)));const v=veto.length?'לוותר':sc>=68?'לבצע':sc>=45?'לחכות':'לוותר';
+  const pros=R.filter(x=>x.w>0).sort((x,y)=>y.w-x.w),cons=R.filter(x=>x.w<0).sort((x,y)=>x.w-y.w);
+  const why=veto.length?'וטו: '+veto.join(' '):v==='לבצע'?`הטיעונים בעד חזקים יותר. החזק ביותר: ${pros[0]?pros[0].txt:''}`:v==='לחכות'?`העסקה לא גרועה, אבל לא בשלה. החסם העיקרי: ${cons[0]?cons[0].txt:''}`:`יותר מדי נגד. החסם העיקרי: ${cons[0]?cons[0].txt:''}`;
+  PV.cur={t:Date.now(),a,dir:PV.dir,e,s,t2:t,q:q>0?q:null,live,score:sc,v,why,R,fix,rr,dA,rec,rp,why_in:PV.form.w||''};
+  appData.posReviews=appData.posReviews||[];appData.posReviews.unshift(PV.cur);appData.posReviews=appData.posReviews.slice(0,50);saveData();
+ }catch(err){PV.err=typeof err==='string'?err:'משהו השתבש בבדיקה. נסה שוב.';}
+ PV.busy=false;agRender();}
+function pvResult(P){const RD={1:['סבב I','האנליסט הטכני'],2:['סבב II','האנליסט הכלכלי (מאקרו)'],3:['סבב III','מנהל התרחישים'],4:['סבב IV','מנהל הסיכונים']},cls=P.v==='לבצע'?'go':P.v==='לוותר'?'no':'wait',nm=ASSET_PROFILES[P.a]?ASSET_PROFILES[P.a].short:P.a;
+ let h=`<div class="lx-verdict"><div class="lx-orn">◆ פסק הדין ◆</div><div class="lx-seal"><b>${P.score}</b><span>מתוך 100</span></div><div class="lx-vtxt ${cls}">${esc(P.v)}</div><p class="muted" style="margin-top:4px">${esc(nm)} · ${P.dir==='long'?'▲ קנייה':'▼ מכירה'} · כניסה ${fmtP(P.e)}</p>
+ <div class="lx-meter"><i style="right:calc(${P.score}% - 2px)"></i></div><div style="display:flex;justify-content:space-between" class="small muted"><span>לוותר</span><span>לחכות</span><span>לבצע</span></div>
+ <p class="doc" style="margin-top:10px">${esc(P.why)}</p>
+ <div class="lx-kpis"><div><span>סיכון/סיכוי</span><b>1:${P.rr.toFixed(2)}</b></div><div><span>סטופ (ATR)</span><b>${P.dA.toFixed(1)}</b></div><div><span>סטופ</span><b>${fmtP(P.s)}</b></div><div><span>יעד</span><b>${fmtP(P.t2)}</b></div><div><span>מחיר בבדיקה</span><b>${fmtP(P.live)}</b></div>${P.rec?`<div><span>כמות מומלצת</span><b>${P.rec.toFixed(P.rec<10?3:1)}</b></div>`:''}</div></div>`;
+ h+=`<div class="card"><h3 style="margin-bottom:4px">פרוטוקול הדיון</h3><p class="muted small">ירוק = הסנגור (בעד העסקה) · אדום = הקטגור (נגד) · זהב = הערה ניטרלית</p>`;
+ [1,2,3,4].forEach(n=>{const it=P.R.filter(x=>x.rd===n);if(!it.length)return;const net=it.reduce((a,x)=>a+x.w,0);
+  h+=`<div class="lx-round"><div class="lx-rh"><span>${RD[n][0]} · ${RD[n][1]}</span><span class="small" style="color:${net>0?'#5fe0a6':net<0?'#ff8a94':'#e8d3a0'}">${net>0?'+':''}${net}</span></div>${it.map(x=>`<div class="lx-say"><div class="lx-av ${x.side}">${x.side==='pro'?'🐂':x.side==='con'?'🐻':'⚖️'}</div><div><div class="who">${x.side==='pro'?'הסנגור':x.side==='con'?'הקטגור':'הערת הוועדה'}</div><div class="txt">${esc(x.txt)}</div></div></div>`).join('')}</div>`;});
+ h+=`</div>`;
+ if(P.fix.length)h+=`<div class="card"><h3 style="margin-bottom:6px">איך לשפר את העסקה</h3><ul class="lx-fix doc">${P.fix.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+ if(P.why_in)h+=`<div class="card"><h3 style="margin-bottom:6px">הנימוק שלך</h3><p class="doc">${esc(P.why_in)}</p></div>`;
+ return h;}
 </script></body></html>
