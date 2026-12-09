@@ -70,7 +70,7 @@ canvas{max-width:100%}canvas#equityChart{width:100%;height:200px;display:block}
 .an-line{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}.an-line>span{font-size:1.15rem}.an-line b{display:block;color:var(--accent);font-size:.84rem;margin-bottom:2px}
 .feed-card{background:linear-gradient(160deg,#2c2a27,#1f1e1c);border:1px solid var(--border);border-top:3px solid var(--accent);border-radius:14px;padding:15px;display:flex;flex-direction:column;gap:8px}
 .feed-card h4{font-size:.98rem;line-height:1.4}.feed-card a{color:var(--text-main);text-decoration:none}.feed-card a:hover{color:var(--accent)}
-.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:6px;animation:pl 1.4s infinite}@keyframes pl{50%{opacity:.25}}
+.brief .chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}.brief .badge{padding:6px 11px;font-size:.8rem}.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:6px;animation:pl 1.4s infinite}@keyframes pl{50%{opacity:.25}}
 .xp-bar{height:12px;background:var(--bg-input);border-radius:99px;overflow:hidden;border:1px solid var(--border)}.xp-bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-light))}
 .badge-tile{background:var(--bg-input);border:1px solid var(--accent);border-radius:12px;padding:13px;text-align:center}.badge-tile.locked{border-color:var(--border);filter:grayscale(1);opacity:.5}.badge-tile div{font-size:1.9rem}.badge-tile b{display:block;margin:4px 0}
 details summary{cursor:pointer;color:var(--accent);font-weight:700;padding:6px 0}details[open] summary{margin-bottom:8px}
@@ -238,12 +238,6 @@ body.sec-home #assetDnaCard{display:none}
 .lx-kpis div{border:1px solid rgba(201,164,92,.18);border-radius:10px;padding:9px;text-align:center}.lx-kpis span{display:block;font-size:.72rem;color:#a9a294}.lx-kpis b{font-size:1.02rem}
 .lx-fix li{margin:6px 0;line-height:1.6}
 .lx-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid rgba(201,164,92,.12);cursor:pointer}
-.cmt-chip{display:flex;align-items:center;gap:8px;margin:6px 0 4px;padding:6px 9px;border:1px solid rgba(201,164,92,.35);border-radius:10px;background:linear-gradient(90deg,rgba(201,164,92,.10),transparent);cursor:pointer;font-size:.84rem}
-.cmt-seal{width:30px;height:30px;border-radius:50%;border:1.5px solid #c9a45c;display:flex;align-items:center;justify-content:center;font-family:'Frank Ruhl Libre',serif;font-weight:900;color:#e8d3a0;font-size:.85rem;flex-shrink:0}
-.cmt-chip .muted{margin-inline-start:auto}
-.lx-switch{max-width:560px}
-.cmt-row{display:grid;grid-template-columns:76px 1fr 1fr 1fr;gap:6px;align-items:center;padding:8px 0;border-top:1px solid rgba(201,164,92,.12);text-align:center}.cmt-row small{display:block;font-size:.68rem;color:#a9a294}.cmt-row .badge{justify-self:start}
-#sector-agents table{font-size:.85rem}#sector-agents th,#sector-agents td{padding:7px 6px}
 </style>
 </head>
 <body>
@@ -331,6 +325,7 @@ body.sec-home #assetDnaCard{display:none}
   <div class="card"><div class="card-header"><h3>תדריך היום</h3><span class="muted small" id="briefDate"></span></div><div id="briefBox"></div></div>
   <div class="card"><div class="card-header"><h3>דופק השוק (נתונים חיים)</h3><span class="muted small" id="pulseMeta"></span></div><div class="stats-grid" id="pulseGrid"></div><div id="fngBox"></div></div>
   <div class="card"><div class="card-header"><h3>נגזרות קריפטו: Funding, OI ויחס לונג/שורט</h3><span class="muted small">נתוני Binance Futures</span></div><div class="stats-grid" id="derivGrid"></div></div>
+  <div class="card" id="rpCard"></div>
   <div class="stats-grid" id="perfStats"></div>
   <div class="card"><div class="card-header"><h3>עקומת הון (ב-R) של איתותים שנסגרו</h3><span id="equityPeakLabel" class="ac" style="font-weight:700"></span></div><canvas id="equityChart"></canvas></div>
   <div class="two-col"><div class="card"><h3 style="margin-bottom:10px">פילוח לפי טיים-פריים</h3><div class="table-wrapper"><table style="min-width:0"><thead><tr><th>TF</th><th>איתותים</th><th>הצלחה</th><th>נטו R</th></tr></thead><tbody id="tfStatsBody"></tbody></table></div></div>
@@ -409,8 +404,8 @@ const ASSET_PROFILES={
  XAGUSD:{emoji:'🥈',name:'כסף (XAG/USD)',short:'כסף',tv:'OANDA:XAGUSD',yh:'SI=F',cat:'metals',catName:'מתכות יקרות / תעשייתיות',sessions:['asia','london','ny'],bm:'XAGUSDT',ideas:'https://www.tradingview.com/symbols/XAGUSD/ideas/',src:[{api:'fut',sym:'XAGUSDT',label:'Binance XAGUSDT'}],behavior:'קורלציה לזהב עם תנועה חדה וזנבות רחבים יותר.',risk:'סטופ רחב יחסית והתאמת גודל פוזיציה.'},
  BTCUSD:{emoji:'₿',name:'ביטקוין (BTC/USD)',short:'ביטקוין',tv:'BINANCE:BTCUSDT',yh:'BTC-USD',cat:'crypto',catName:'קריפטו 24/7',sessions:['asia','london','ny'],bm:'BTCUSDT',ideas:'https://www.tradingview.com/symbols/BTCUSD/ideas/',src:[{api:'spot',sym:'BTCUSDT',label:'Binance BTCUSDT'}],behavior:'מונע מנזילות מוסדית בשעות ארה״ב וציד נזילות ברמות מפתח.',risk:'בסופי שבוע הנזילות נמוכה: להיזהר מפריצות שווא.'},
  ETHUSD:{emoji:'💎',name:'את׳ריום (ETH/USD)',short:'את׳ריום',tv:'BINANCE:ETHUSDT',yh:'ETH-USD',cat:'crypto',catName:'קריפטו 24/7',sessions:['asia','london','ny'],bm:'ETHUSDT',ideas:'https://www.tradingview.com/symbols/ETHUSD/ideas/',src:[{api:'spot',sym:'ETHUSDT',label:'Binance ETHUSDT'}],behavior:'תגובתיות גבוהה מול ביטקוין וכיבוד תיקוני פיבונאצ׳י.',risk:'לבדוק מגמת BTC לפני כניסה.'},
- US500:{emoji:'🇺🇸',name:'S&P 500 (US500)',short:'S&P 500',tv:'FOREXCOM:SPXUSD',yh:'^GSPC',cat:'indices',catName:'מדדי ארה״ב',sessions:['london','wall'],bm:null,ideas:'https://www.tradingview.com/symbols/SPX/ideas/',src:[],behavior:'מגמתי לאחר תנועת הפתיחה בוול סטריט.',risk:'להמתין 15 דקות אחרי הפתיחה.'},
- NAS100:{emoji:'💻',name:'נאסד״ק 100 (NAS100)',short:'נאסד״ק',tv:'FOREXCOM:NSXUSD',yh:'^NDX',cat:'indices',catName:'מדד טכנולוגיה',sessions:['london','wall'],bm:null,ideas:'https://www.tradingview.com/symbols/NASDAQ-NDX/ideas/',src:[],behavior:'תנודתי ומהיר; רגיש לתשואות אג״ח ולמניות טכנולוגיה.',risk:'לא לרדוף אחרי נרות מתפרצים.'},
+ US500:{emoji:'🇺🇸',name:'S&P 500 (US500)',short:'S&P 500',tv:'FOREXCOM:SPXUSD',yh:'^GSPC',cat:'indices',catName:'מדדי ארה״ב',sessions:['london','wall'],bm:null,ideas:'https://www.tradingview.com/symbols/SPX/ideas/',src:[{api:'alt',sym:'',label:'Yahoo (דרך פרוקסי ציבורי)'}],behavior:'מגמתי לאחר תנועת הפתיחה בוול סטריט.',risk:'להמתין 15 דקות אחרי הפתיחה.'},
+ NAS100:{emoji:'💻',name:'נאסד״ק 100 (NAS100)',short:'נאסד״ק',tv:'FOREXCOM:NSXUSD',yh:'^NDX',cat:'indices',catName:'מדד טכנולוגיה',sessions:['london','wall'],bm:null,ideas:'https://www.tradingview.com/symbols/NASDAQ-NDX/ideas/',src:[{api:'alt',sym:'',label:'Yahoo (דרך פרוקסי ציבורי)'}],behavior:'תנודתי ומהיר; רגיש לתשואות אג״ח ולמניות טכנולוגיה.',risk:'לא לרדוף אחרי נרות מתפרצים.'},
  EURUSD:{emoji:'💶',name:'יורו/דולר (EUR/USD)',short:'יורו/דולר',tv:'OANDA:EURUSD',yh:'EURUSD=X',cat:'forex',catName:'מט״ח (Forex)',sessions:['london','ny'],bm:null,ideas:'https://www.tradingview.com/symbols/EURUSD/ideas/',src:[{api:'spot',sym:'EURUSDT',label:'Binance EUR/USDT (קירוב)'}],behavior:'מבנה טכני נקי ותגובה לפער ריביות Fed-ECB.',risk:'מעקב אחרי נתוני אירו בבוקר וארה״ב בצהריים.'}
 };
 const CHECK_Q=[
@@ -710,7 +705,7 @@ reg('Trend Filter + Trigger','combo','שילוב: סינון מגמה (פילט�
 
 /* ===== ליבת הניתוח ===== */
 function mkX(raw,tf){const X={raw,n:raw.length,tf,cache:{}};X.O=raw.map(x=>x.o);X.H=raw.map(x=>x.h);X.L=raw.map(x=>x.l);X.C=raw.map(x=>x.c);X.V=raw.map(x=>x.v||0);X.TB=raw.map(x=>x.tb==null?(x.v||0)/2:x.tb);X.T=raw.map(x=>x.t);const last=raw[raw.length-1];X.closedLast=last.tc?last.tc<Date.now():true;X.lc=X.closedLast?X.n-1:X.n-2;X.maxB=Math.max(24,Math.min(60,Math.round(864e5*2/tf)));return X;}
-function planFor(X,i,d){const a=gATR(X)[i],e=X.C[i],st=d>0?Math.min(X.L[i],X.L[i-1])-0.25*a:Math.max(X.H[i],X.H[i-1])+0.25*a;const dist=Math.max(a,Math.min(3*a,Math.abs(e-st)));return {e,risk:dist,atr:a,sl:d>0?e-dist:e+dist,tp:[1.5,2.5,4].map(r=>d>0?e+r*dist:e-r*dist)};}
+function planFor(X,i,d){const a=gATR(X)[i],e=X.C[i],st=d>0?Math.min(X.L[i],X.L[i-1])-0.25*a:Math.max(X.H[i],X.H[i-1])+0.25*a;let dist=Math.max(a,Math.min(3*a,Math.abs(e-st)));const AA=gATR(X);let av=0,nn=0;for(let k=Math.max(0,i-50);k<i;k++){av+=AA[k];nn++;}if(nn&&a>1.6*av/nn)dist*=1.15;dist=Math.max(dist,8*(X.cost==null?.001:X.cost)*e);return {e,risk:dist,atr:a,sl:d>0?e-dist:e+dist,tp:[1.5,2.5,4].map(r=>d>0?e+r*dist:e-r*dist)};}
 /* עלות מסחר (עמלה + החלקה) כשבר ממחיר הכניסה, מופחתת מכל תוצאה. הנחה שמרנית, ניתן לשנות ב-COSTP */
 const COSTP={crypto:.0010,metals:.0008,forex:.0006,indices:.0008};
 function sim(X,i,d,pl,maxB){let stop=pl.sl,stage=0,R=0;const e=pl.e,rk=pl.risk,cr=(X.cost==null?.001:X.cost)*e/rk,end=Math.min(X.n-1,i+maxB),M=[1.5,2.5,4];for(let j=i+1;j<=end;j++){const lo=X.L[j],hi=X.H[j];if(d>0?lo<=stop:hi>=stop){R+=(3-stage)*((d>0?stop-e:e-stop)/rk)/3;return {st:stage?'tp'+stage:'sl',stage,R:R-cr,j,done:1};}while(stage<3&&(d>0?hi>=pl.tp[stage]:lo<=pl.tp[stage])){R+=M[stage]/3;stage++;if(stage===1)stop=e;}if(stage===3)return {st:'tp3',stage,R:R-cr,j,done:1};}const exp=i+maxB<=X.n-1,mtm=(d>0?X.C[end]-e:e-X.C[end])/rk;return {st:exp?'exp':'open',stage,R:R+(3-stage)*mtm/3-cr,j:end,done:exp?1:0};}
@@ -773,7 +768,7 @@ function onShow(id){
  if(id==='signals'){renderSignalsUI();}
  if(id==='lab'){renderLab();}
  if(id==='routine'){renderGuideBox();renderSessClock();}
- if(id==='performance'){setTimeout(drawEquityCurve,80);loadPulse();loadDerivs();loadPerfWidgets();renderBrief();}
+ if(id==='performance'){try{renderReport();}catch(e){}setTimeout(drawEquityCurve,80);loadPulse();loadDerivs();loadPerfWidgets();renderBrief();}
  if(id==='publish'&&pubTab==='live')loadFeeds(false);
  if(id==='arena')renderArena();
  if(id==='academy')renderAcademy();
@@ -834,8 +829,8 @@ function renderHot(){const L=hotRecs();$('hotGrid').innerHTML=L.length?L.map(x=>
 
 /* ===== נתוני שוק וניתוח אוטומטי ===== */
 const TFD=[['M15','15m',9e5],['H1','1h',36e5],['H4','4h',144e5],['Daily','1d',864e5]];
-async function getKlines(asset,interval,limit){const p=ASSET_PROFILES[asset];for(const s of p.src){const urls=s.api==='fut'?['https://fapi.binance.com/fapi/v1/klines']:['https://data-api.binance.vision/api/v3/klines','https://api.binance.com/api/v3/klines'];
- for(const u of urls){try{const r=await fetchT(`${u}?symbol=${s.sym}&interval=${interval}&limit=${limit}`,12000),j=await r.json();if(Array.isArray(j)&&j.length>260)return {src:s,data:j.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],tc:k[6],tb:+k[9]}))};}catch(e){}}}return null;}
+async function getKlines(asset,interval,limit){const p=ASSET_PROFILES[asset];for(const s of p.src){if(s.api==='alt')continue;const urls=s.api==='fut'?['https://fapi.binance.com/fapi/v1/klines']:['https://data-api.binance.vision/api/v3/klines','https://api.binance.com/api/v3/klines'];
+ for(const u of urls){try{const r=await fetchT(`${u}?symbol=${s.sym}&interval=${interval}&limit=${limit}`,12000),j=await r.json();if(Array.isArray(j)&&j.length>260)return {src:s,data:j.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],tc:k[6],tb:+k[9]}))};}catch(e){}}}return (typeof altKlines==='function')?await altKlines(asset,interval,limit):null;}
 function cluster(vals,tol){vals=[...vals].sort((a,b)=>a-b);const out=[];vals.forEach(v=>{const g=out[out.length-1];if(g&&v-g.max<=tol){g.sum+=v;g.n++;g.max=v;}else out.push({sum:v,n:1,max:v});});return out.map(g=>({p:g.sum/g.n,n:g.n}));}
 function analyze(c){const X=mkX(c,1),cl=X.C,price=cl[cl.length-1],e20=gEMA(X,20)[X.n-1],e50=gEMA(X,50)[X.n-1],atr=gATR(X)[X.n-1],rsi=gRSI(X,14)[X.n-1];let trend='דשדוש';if(price>e20&&e20>e50)trend='עולה';else if(price<e20&&e20<e50)trend='יורד';
  const L=3,pts=[];for(let i=L;i<c.length-L;i++){let H=true,Lo=true;for(let j=1;j<=L;j++){if(c[i].h<=c[i-j].h||c[i].h<=c[i+j].h)H=false;if(c[i].l>=c[i-j].l||c[i].l>=c[i+j].l)Lo=false;}if(H)pts.push(c[i].h);if(Lo)pts.push(c[i].l);}
@@ -903,7 +898,7 @@ function liveList(asset,min,withWatch){const out=[];allClusters(asset).forEach((
  return L;}
 function todayList(asset){let t0=ilDayStart();const A=allClusters(asset).filter(({tf,c})=>!c.pre&&qGate(asset,tf,c)).map(({tf,o,c})=>mkSig(asset,tf,o,c));let all=A.filter(x=>x.t>=t0);if(all.filter(x=>x.score>=50).length<5)all=A.filter(x=>x.t>=Date.now()-864e5);all.sort((a,b)=>b.score-a.score);const good=all.filter(x=>x.score>=50);let L=good.slice(0,12);if(L.length<5){const ids=new Set(L.map(x=>x.key));all.filter(x=>!ids.has(x.key)).slice(0,5-L.length).forEach(x=>{x.watch=true;L.push(x);});}return L.sort((a,b)=>a.t-b.t);}
 function trackAndRegister(asset,out){const S=appData.signals,first=!S.some(s=>s.asset===asset)&&!firstLoad[asset];firstLoad[asset]=1;let changed=false,fresh=[];
- TFORD.forEach(tf=>{const o=out.tfs[tf];if(!o)return;o.cl.forEach(c=>{if(c.pre||c.score<60||!qGate(asset,tf,c))return;const s=mkSig(asset,tf,o,c),ex=S.find(z=>z.key===s.key);if(!ex){s.src=first?'backfill':'live';s.born=Date.now();if(!first){try{const cr=cmtFor(s);if(cr)s.cm={sc:cr.score,v:cr.v};}catch(e){}}S.unshift(s);changed=true;if(!first&&o.X.lc-c.i<=1&&(s.grade==='A'||s.grade==='B'))fresh.push(s);}else if(!ex.done){Object.assign(ex,{st:s.st,R:s.R,done:s.done,stage:s.stage,score:s.score,grade:s.grade});changed=true;}});});
+ TFORD.forEach(tf=>{const o=out.tfs[tf];if(!o)return;o.cl.forEach(c=>{if(c.pre||c.score<60||!qGate(asset,tf,c))return;const s=mkSig(asset,tf,o,c),ex=S.find(z=>z.key===s.key);if(!ex){s.src=first?'backfill':'live';s.born=Date.now();S.unshift(s);changed=true;if(!first&&o.X.lc-c.i<=1&&(s.grade==='A'||s.grade==='B'))fresh.push(s);}else if(!ex.done){Object.assign(ex,{st:s.st,R:s.R,done:s.done,stage:s.stage,score:s.score,grade:s.grade});changed=true;}});});
  if(S.length>240){S.sort((a,b)=>b.t-a.t);S.length=240;S.forEach((s,i)=>{if(i>=40){delete s.mini;if(s.ceo)delete s.ceo.ser;}});}
  if(changed){try{localStorage.setItem(MD_KEY,JSON.stringify(appData));localStorage.setItem(MD_KEY+'_savedAt',new Date().toISOString());}catch(e){}idbSave();}
  fresh.forEach(s=>{toast(`🎯 איתות חדש: ${s.d>0?'לונג':'שורט'} ${ASSET_PROFILES[asset].short} ${s.tf} · ציון ${s.score}`);if(appData.sound)beep();});}
@@ -924,8 +919,8 @@ function renderExpect(asset){const E=expectations(asset);if(!E)return '';const a
 /* ===== כרטיסים ורשימות ===== */
 function sigCard(s){SIGIDX[s.key]=s;const stt=s.pre?'<span class="badge b-md">🟡 נר בתהליך (תצוגה מקדימה)</span>':s.watch?'<span class="badge b-lo">👀 מועמד לתצפית</span>':`<span class="badge ${s.st==='sl'?'b-hi':s.st==='open'?'b-md':'b-w'}">${CST[s.st]||s.st}${s.done||s.st!=='open'?' · '+(s.R>=0?'+':'')+s.R+'R':''}</span>`;
  return `<div class="sig ${s.d<0?'short':''}" onclick="openSig('${s.key}')"><div class="top"><b>${s.d>0?'🟢 לונג':'🔴 שורט'} · <span class="badge b-pu">${s.tf}</span></b><span class="score ${s.grade}">${s.score} · ${GR[s.grade]}</span></div>
- <div class="muted small">${fmtT(s.t)} · ${s.nf} אסטרטגיות · ${s.fam} משפחות</div>${typeof cmtChip==='function'?cmtChip(s):''}
- <div class="kv"><div><span>כניסה</span>${fmtP(s.e)}</div><div><span>סטופ</span><b class="r">${fmtP(s.sl)}</b></div><div><span>TP1 (1.5R)</span>${fmtP(s.tp[0])}</div><div><span>TP3 (4R)</span><b class="g">${fmtP(s.tp[2])}</b></div></div><div>${stt}</div></div>`;}
+ <div class="muted small">${fmtT(s.t)} · ${s.nf} אסטרטגיות · ${s.fam} משפחות</div>
+ <div class="kv"><div><span>כניסה</span>${fmtP(s.e)}</div><div><span>סטופ</span><b class="r">${fmtP(s.sl)}</b></div><div><span>TP1 (1.5R)</span>${fmtP(s.tp[0])}</div><div><span>TP3 (4R)</span><b class="g">${fmtP(s.tp[2])}</b></div></div><div>${stt} ${typeof cmBadge==='function'?cmBadge(s):''}</div></div>`;}
 function sigRow(s){SIGIDX[s.key]=s;return `<tr class="click" onclick="openSig('${s.key}')"><td>${fmtT(s.t)}</td><td><span class="badge b-pu">${s.tf}</span></td><td class="${s.d>0?'g':'r'}" style="font-weight:700">${s.d>0?'לונג':'שורט'}</td><td>${fmtP(s.e)}</td><td>${fmtP(s.sl)}</td><td>${fmtP(s.tp[1])}</td><td><span class="score ${s.grade}">${s.score}</span> ${s.watch?'<span class="muted small">מועמד</span>':''}</td><td>${CST[s.st]||s.st}</td><td class="${s.R>0?'g':s.R<0?'r':''}" style="font-weight:700">${s.R>=0?'+':''}${s.R}R</td></tr>`;}
 function sigStats(L){const done=L.filter(s=>s.done||s.st!=='open'),w=done.filter(s=>s.R>0).length,sr=done.reduce((a,s)=>a+s.R,0);let eq=0,pk=0,dd=0;done.slice().sort((a,b)=>a.t-b.t).forEach(s=>{eq+=s.R;pk=Math.max(pk,eq);dd=Math.max(dd,pk-eq);});const gp=done.filter(s=>s.R>0).reduce((a,s)=>a+s.R,0),gl=-done.filter(s=>s.R<0).reduce((a,s)=>a+s.R,0);return {n:done.length,open:L.length-done.length,w,wr:done.length?w/done.length*100:0,sr,avg:done.length?sr/done.length:0,dd,pf:gl>0?gp/gl:(gp>0?99:0)};}
 
@@ -949,6 +944,7 @@ function renderSignalsUI(){const root=$('sigRoot');if(!root)return;const asset=c
  <div class="card"><div class="card-header"><h3>איתותים שהיו יכולים להישלח היום (ובבוקר מוקדם: 24 השעות האחרונות)</h3><span class="${tdR>=0?'g':'r'}" style="font-weight:700">מצטבר בנסגרו: ${tdR>=0?'+':''}${tdR.toFixed(2)}R</span></div>
   <div class="table-wrapper"><table><thead><tr><th>זמן הנר</th><th>TF</th><th>כיוון</th><th>כניסה</th><th>סטופ</th><th>TP2</th><th>ציון</th><th>מה קרה אחרי</th><th>תוצאה</th></tr></thead><tbody>${todayF.map(sigRow).join('')||'<tr><td colspan="9" class="muted">אין איתותים מתאימים לסינון היום.</td></tr>'}</tbody></table></div>
   <p class="muted small" style="margin-top:8px">המנוע עובר על כל נרות היום ומריץ עליהם את האסטרטגיות. התוצאה היא סימולציה על הנרות שאחרי (3 יעדים, סטופ ל-BE אחרי TP1). כשאין מספיק איתותים חזקים מוצגים הטובים ביותר כמועמדים.</p></div>
+ ${skillsCard(asset)}
  ${liveScenCard(asset)}
  ${stratCard()}
  ${ceoCard(asset)}
@@ -1172,7 +1168,7 @@ async function loadDerivs(){const g=$('derivGrid');if(!g)return;const p=ASSET_PR
  const fx=fr>0.0003?'עומס לונגים: סיכון ל-Long Squeeze':fr<-0.0001?'עומס שורטים: סיכון ל-Short Squeeze':'מאוזן יחסית';
  g.innerHTML=C('Funding ('+s+')',(fr*100).toFixed(4)+'%','שנתי משוער '+(fr*3*365*100).toFixed(1)+'% · '+fx,fr>0.0003?'r':fr<0?'g':'')+C('Basis (Mark/Index)',basis.toFixed(3)+'%','פרמיית החוזה על הספוט')+(oiU?C('Open Interest','$'+fmtM(oiU),o24!=null?'שינוי 24ש׳: '+(o24>=0?'+':'')+o24.toFixed(1)+'%':'' ,o24>0?'g':'r'):'')+(L?C('יחס חשבונות Long/Short',L.toFixed(2),L>1.5?'רוב החשבונות Long (מצב צפוף)':L<0.8?'רוב החשבונות Short':'מאוזן'):'')+(T?C('יחס פוזיציות טופ-טריידרס',T.toFixed(2),'מי שמחזיק כסף גדול: '+(T>1?'נוטה Long':'נוטה Short')):'')+(K?C('יחס Taker קנייה/מכירה (שעה)',K.toFixed(2),K>1?'קונים אגרסיביים שולטים':'מוכרים אגרסיביים שולטים',K>1?'g':'r'):'')+`<div class="stat-card" style="grid-column:1/-1"><span>איך קוראים את זה?</span><div class="doc" style="font-size:.84rem"><b>Funding</b> = תשלום תקופתי בין לונגים לשורטים (כל 8 שעות). חיובי וגבוה = יותר מדי לונגים. <b>Open Interest</b> = שווי הפוזיציות הפתוחות. OI עולה עם המחיר = כסף חדש נכנס; OI יורד עם עליית מחיר = סגירת שורטים (מהלך חלש). <b>Long/Short</b> = קיצון בקרב הציבור הוא לעיתים אינדיקטור הפוך.</div></div>`;}
 function sigAll(){return appData.signals.filter(s=>s.done||s.st!=='open');}
-function renderPerf(){const L=appData.signals,st=sigStats(L),C=(t,v,cls)=>`<div class="stat-card"><span>${t}</span><h2 class="${cls||''}">${v}</h2></div>`;
+function renderPerf(){try{renderReport();}catch(e){}const L=appData.signals,st=sigStats(L),C=(t,v,cls)=>`<div class="stat-card"><span>${t}</span><h2 class="${cls||''}">${v}</h2></div>`;
  const done=sigAll().sort((a,b)=>b.t-a.t);let streak=0,cur=0;for(const s of done){if(s.R>0){if(cur>=0)cur++;else break;}else{if(cur<=0)cur--;else break;}}streak=cur;
  const best=done.reduce((a,s)=>Math.max(a,s.R),0),worst=done.reduce((a,s)=>Math.min(a,s.R),0);
  $('perfStats').innerHTML=C('איתותים במעקב',L.length)+C('נסגרו',st.n)+C('פתוחים',st.open)+C('אחוז הצלחה',st.wr.toFixed(0)+'%',st.wr>=50?'g':'')+C('נטו (R)',(st.sr>=0?'+':'')+st.sr.toFixed(1),st.sr>=0?'g':'r')+C('תוחלת לאיתות',st.avg.toFixed(2)+'R',st.avg>0?'g':'r')+C('Profit Factor',st.pf.toFixed(2))+C('ירידה מקסימלית','-'+st.dd.toFixed(1)+'R','r')+C('רצף נוכחי',streak>0?streak+' 🔥':streak<0?Math.abs(streak)+' ❄️':'-')+C('הכי טוב / הכי גרוע',`+${best.toFixed(1)}R / ${worst.toFixed(1)}R`);
@@ -1677,7 +1673,7 @@ function mkSigCEO(asset,tf,o,c){const X=o.X,P=ceoPrep(X),k=c.ceo,st=Math.max(0,c
 
 /* ===== שער איכות למנוע הקלאסי: לומד מהתוצאות האמיתיות שנרשמו אצלך ===== */
 function realBlock(asset,tf,d){const L=appData.signals.filter(s=>s.asset===asset&&s.tf===tf&&s.d===d&&s.src!=='backfill'&&s.eng!=='CEO'&&(s.done||s.st!=='open'));if(L.length<8)return false;return L.reduce((a,s)=>a+s.R,0)/(L.length+8)<-0.05;}
-function qGate(asset,tf,c){if(c.ceo)return true;if(c.score<68)return false;if(tf==='M15')return false;if(c.parts&&c.parts.htf<0)return false;if(realBlock(asset,tf,c.d))return false;return true;}
+function qGate(asset,tf,c){if(c.ceo)return true;if(c.score<68)return false;if(tf==='M15')return false;if(c.parts&&c.parts.htf<0)return false;if(realBlock(asset,tf,c.d))return false;if(typeof skillGate==='function'&&!skillGate(asset,tf,c).ok)return false;return true;}
 function gateOldRule(s){return s.eng==='CEO'||(s.score>=68&&s.tf!=='M15'&&(!s.parts||s.parts.htf>=0));}
 
 /* ===== ממשק: כרטיס CEO וחלון הפירוט ===== */
@@ -2165,8 +2161,8 @@ async function hj(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),80
 /* מקור לתצוגת הבית בלבד (לא נכנס למנוע האיתותים): קרן ETF כקירוב למדד, מסומן בטייל */
 const HOMEX={US500:[{api:'fut',sym:'SPYUSDT',label:'SPY ETF – קירוב'}],NAS100:[{api:'fut',sym:'QQQUSDT',label:'QQQ ETF – קירוב'}]};
 async function homeLoad(){if(HM.busy)return;HM.busy=true;
- await Promise.all(Object.keys(ASSET_PROFILES).map(async k=>{const srcs=(ASSET_PROFILES[k].src||[]).length?ASSET_PROFILES[k].src:(HOMEX[k]||[]);for(const s of srcs){try{const base=s.api==='fut'?HF:HS,t=await hj(base+(s.api==='fut'?'ticker/24hr':'ticker/24hr')+'?symbol='+s.sym);if(t&&t.lastPrice){HM.q[k]={p:+t.lastPrice,ch:+t.priceChangePercent,hi:+t.highPrice,lo:+t.lowPrice,v:+t.quoteVolume,t:Date.now(),lab:s.label||''};
-   if(!HM.sp[k]||Date.now()-HM.sp[k].t>3e5){try{const kl=await hj(base+'klines?symbol='+s.sym+'&interval=1h&limit=48');HM.sp[k]={t:Date.now(),c:kl.map(x=>+x[4])};}catch(e){}}break;}}catch(e){}}}));
+ await Promise.all(Object.keys(ASSET_PROFILES).map(async k=>{const srcs=(ASSET_PROFILES[k].src||[]).filter(x=>x.api!=='alt').length?ASSET_PROFILES[k].src:(HOMEX[k]||[]);for(const s of srcs){try{const base=s.api==='fut'?HF:HS,t=await hj(base+(s.api==='fut'?'ticker/24hr':'ticker/24hr')+'?symbol='+s.sym);if(t&&t.lastPrice){HM.q[k]={p:+t.lastPrice,ch:+t.priceChangePercent,hi:+t.highPrice,lo:+t.lowPrice,v:+t.quoteVolume,t:Date.now(),lab:s.label||''};
+   if(!HM.sp[k]||Date.now()-HM.sp[k].t>3e5){try{const kl=await hj(base+'klines?symbol='+s.sym+'&interval=1h&limit=48');HM.sp[k]={t:Date.now(),c:kl.map(x=>+x[4])};}catch(e){}}break;}}catch(e){}}if(!HM.q[k]&&typeof altTicker==='function'){try{const q=await altTicker(k);if(q)HM.q[k]=q;}catch(e){}}}));
  if(!HM.fg||Date.now()-HM.fg.t>6e5){try{const f=await hj('https://api.alternative.me/fng/?limit=1');HM.fg={v:+f.data[0].value,l:f.data[0].value_classification,t:Date.now()};}catch(e){}}
  HM.t=Date.now();HM.busy=false;if(currentSector==='home')homePaint();}
 function spark(a,up){if(!a||a.length<3)return '';const mn=Math.min(...a),mx=Math.max(...a),r=(mx-mn)||1,pts=a.map((v,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(26-(v-mn)/r*24).toFixed(1)}`).join(' ');return `<svg viewBox="0 0 100 28" preserveAspectRatio="none" class="spk"><polyline points="${pts}" fill="none" stroke="${up?'#3ecf8e':'#f0616d'}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;}
@@ -2184,6 +2180,7 @@ function homePaint(){const box=$('homeRoot');if(!box)return;const keys=Object.ke
  const day=Math.floor(Date.now()/864e5),pl=PL[day%PL.length],ls=LESSONS[day%LESSONS.length];
  box.innerHTML=`<div class="hero"><div class="hero-bg"></div><div class="hero-l"><div class="eyebrow"><span class="live-dot"></span> MULTIDESK PRO · שוק חי</div><h1>${greet()}. ${mood}</h1><p>${[lead,fg].filter(Boolean).join(' · ')||'הנתונים נטענים מ-Binance בזמן אמת'}</p><div class="hero-cta"><button class="action-btn btn-accent" onclick="switchSector('signals',document.querySelector('[data-sec=signals]'))">פתח איתותים</button><button class="action-btn" onclick="switchSector('analysis',document.querySelector('[data-sec=analysis]'))">גרף חי</button><button class="action-btn" onclick="cmdOpen()">חיפוש מהיר · Ctrl K</button></div></div>
  <div class="hero-r">${HM.fg?gauge(HM.fg.v)+`<div class="gl2">${esc(HM.fg.l)}<span>מדד פחד וחמדנות</span></div>`:'<div class="muted small">אין מדד</div>'}</div></div>
+ ${homeBrief()}
  <div class="sec-title"><h3>שוק עכשיו</h3><span class="muted small">${HM.t?'עודכן '+new Date(HM.t).toLocaleTimeString('he-IL'):''} · רענון כל 20 שניות</span></div><div class="tiles">${tiles}</div>
  <div class="two-col"><div class="card"><div class="card-header"><h3>איתותים פתוחים לפי ציון</h3><button class="mini-btn" onclick="switchSector('signals',document.querySelector('[data-sec=signals]'))">לכל האיתותים</button></div>${sg}</div>
  <div class="card"><div class="card-header"><h3>הביצועים החיים שלך</h3></div><div class="kv"><div><span>נסגרו</span>${st.n}</div><div><span>הצלחה</span>${st.n?st.wr.toFixed(0)+'%':'-'}</div><div><span>נטו</span><b class="${st.sr>=0?'g':'r'}">${st.n?(st.sr>=0?'+':'')+st.sr.toFixed(1)+'R':'-'}</b></div><div><span>PF</span>${st.n?st.pf.toFixed(2):'-'}</div></div><p class="muted small" style="margin-top:8px">נספרות רק עסקאות שנרשמו בזמן אמת, בלי backfill.</p></div></div>
@@ -2375,7 +2372,7 @@ function agMkt(){const D=AG.d;
 // ===== בדיקת פוזיציה: הסוכנים מתווכחים, מנהל הסיכונים מכריע =====
 const PV={dir:'long',busy:false,cur:null};
 function agRender(){const r=$('agRoot');if(!r)return;
- r.innerHTML=`<div class="lx-switch"><button class="${AG.view==='pos'?'on':''}" onclick="AG.view='pos';agRender()">⚖️ בדיקת פוזיציה</button><button class="${AG.view==='rev'?'on':''}" onclick="AG.view='rev';agRender()">🔎 ביקורת איתותים</button><button class="${AG.view==='mkt'?'on':''}" onclick="AG.view='mkt';agRender()">📜 ניתוח השוק</button></div>`+(AG.view==='pos'?pvHtml():AG.view==='rev'?revHtml():agMkt());}
+ r.innerHTML=`<div class="lx-switch"><button class="${AG.view==='pos'?'on':''}" onclick="AG.view='pos';agRender()">⚖️ בדיקת פוזיציה</button><button class="${AG.view==='mkt'?'on':''}" onclick="AG.view='mkt';agRender()">📜 ניתוח השוק</button></div>`+(AG.view==='pos'?pvHtml():agMkt());}
 function pvNum(id){const v=parseFloat(String(($(id)||{}).value||'').replace(/,/g,''));return isFinite(v)?v:NaN;}
 function pvHtml(){const keys=Object.keys(ASSET_PROFILES),P=PV.cur,rk=appData.risk||{};const hist=(appData.posReviews||[]).slice(0,12);
  const f=PV.form||{a:currentAsset in ASSET_PROFILES?currentAsset:'XAUUSD'};
@@ -2400,76 +2397,61 @@ function pvHtml(){const keys=Object.keys(ASSET_PROFILES),P=PV.cur,rk=appData.ris
 function pvKeep(){PV.form={a:($('pvA')||{}).value,e:($('pvE')||{}).value,s:($('pvS')||{}).value,t:($('pvT')||{}).value,q:($('pvQ')||{}).value,w:($('pvW')||{}).value};}
 function pvNear(lv,x,tol){return lv.some(v=>Math.abs(v-x)<=tol);}
 function pvAnaLevels(A){const out=[];if(!A)return out;[...(A.technical.support||[]),...(A.technical.resistance||[])].forEach(t=>{(String(t).match(/\d[\d,]*(\.\d+)?/g)||[]).forEach(n=>{const v=+n.replace(/,/g,'');if(v>10)out.push(v);});});(A.technical.fib&&A.technical.fib.levels||[]).forEach(l=>out.push(+l[1]));return out;}
-/* ===== מנוע הוועדה (משותף לטופס, לאיתותים ולתרחישי לייב) ===== */
-const CMT={W:{trend4:14,trend1:7,e200:9,rsi:8,obs:5,clear:6,prot:6,noprot:5,fib:4,macro:4,event:10,calm:3,scen:.4,morning:4,rrBad:22,rrLow:9,rrOk:5,rrGood:12,rrFar:3,tight:12,okStop:6,wide:5,size:15,sizeOk:4,stop:20}};
-/* אירועים בעלי השפעה גבוהה לנכס: לוח האירועים של המערכת + אירועי ניתוח הבוקר */
-function cmtEvents(a){const cat=(ASSET_PROFILES[a]||{}).cat,o=[];try{allEvents().forEach(e=>{if(e.aff&&e.aff[cat]==='high')o.push({ts:e.ts,e:e.name});});}catch(x){}
- ((AG.d&&AG.d.events)||[]).forEach(e=>{if(e.imp==='גבוה'){const ts=+new Date(e.t);if(!o.some(z=>Math.abs(z.ts-ts)<20*6e4))o.push({ts,e:e.e});}});return o.sort((x,y)=>x.ts-y.ts);}
-/* חלון חסימה סביב אירוע: 60 דק׳ לפני עד 60 דק׳ אחרי */
-const EVWIN={pre:60*6e4,post:60*6e4};
-function evBlockAt(a,t){return cmtEvents(a).find(e=>t>=e.ts-EVWIN.pre&&t<=e.ts+EVWIN.post)||null;}
-/* הקשר שוק לוועדה מתוך נרות שכבר נטענו, חתוך עד רגע מסוים כדי שלא "יציץ לעתיד" */
-function cmtCtxFromSig(a,upto){const s=SIG[a];if(!s||!s.tfs||!s.tfs.H1||!s.tfs.H4)return null;const cut=r=>upto?r.filter(k=>k.t<=upto):r;
- const r1=cut(s.tfs.H1.X.raw),r4=cut(s.tfs.H4.X.raw);if(r1.length<120||r4.length<210)return null;
- const h1=analyze(r1),h4=analyze(r4),X4=mkX(r4,240);return {h1,h4,e200:gEMA(X4,200)[X4.n-1],live:h1.price};}
-async function cmtCtxFetch(a){const [k1,k4]=await Promise.all([getKlines(a,'1h',500),getKlines(a,'4h',500)]);if(!k1||!k4)return null;
- const h1=analyze(k1.data),h4=analyze(k4.data),X4=mkX(k4.data,240);return {h1,h4,e200:gEMA(X4,200)[X4.n-1],live:h1.price};}
-/* הליבה: מקבלת עסקה והקשר, מחזירה פרוטוקול מלא */
-function cmtCore(inp,ctx,opt){opt=opt||{};const W=CMT.W,a=inp.a,L=inp.dir==='long'?1:-1,e=inp.e,s=inp.s,t=inp.t,q=inp.q,now=opt.at||Date.now();
- const {h1,h4,e200,live}=ctx,A=AG.d&&AG.d.assets&&AG.d.assets[a],R=[],veto=[],fix=[];let sc=50;
- const add=(rd,side,w,txt)=>{R.push({rd,side,w:Math.round(w),txt});sc+=w;};
- const atr=h1.atr,atr4=h4.atr,risk=Math.abs(e-s),rew=Math.abs(t-e),rr=risk?rew/risk:0,aR=opt.atrRef||atr,aLab=opt.atrLab||'שעתי',dA=risk/aR;
- const tw=v=>L>0?v==='עולה':v==='יורד',ta=v=>L>0?v==='יורד':v==='עולה';
- // סבב 1 · טכני
- if(tw(h4.trend))add(1,'pro',W.trend4,`המגמה ב-4 שעות ${h4.trend}, בכיוון העסקה. אתה שוחה עם הזרם.`);else if(ta(h4.trend))add(1,'con',-W.trend4,`המגמה ב-4 שעות ${h4.trend}, נגד העסקה. זה מסחר נגד הזרם.`);else add(1,'neu',0,'ב-4 שעות המחיר מדשדש, בלי מגמה ברורה.');
- if(tw(h1.trend))add(1,'pro',W.trend1,`גם בשעתי המגמה ${h1.trend}.`);else if(ta(h1.trend))add(1,'con',-W.trend1,`בשעתי המגמה ${h1.trend}, כלומר הטיימינג עוד לא שם.`);
- if(e200){const ab=live>e200;if((L>0)===ab)add(1,'pro',W.e200,`המחיר ${ab?'מעל':'מתחת'} לממוצע 200 ב-4 שעות (${fmtP(e200)}). הצד הנכון של המגמה הארוכה.`);else add(1,'con',-W.e200,`המחיר ${ab?'מעל':'מתחת'} לממוצע 200 ב-4 שעות (${fmtP(e200)}). הצד הלא נכון של המגמה הארוכה.`);}
- const r1=h1.rsi;if(L>0&&r1>70)add(1,'con',-W.rsi,`RSI שעתי ${r1.toFixed(0)}: קנוי-יתר. קנייה כאן היא רדיפה אחרי המחיר.`);else if(L<0&&r1<30)add(1,'con',-W.rsi,`RSI שעתי ${r1.toFixed(0)}: מכור-יתר. מכירה כאן היא רדיפה אחרי המחיר.`);else if((L>0&&r1<38)||(L<0&&r1>62))add(1,'pro',5,`RSI שעתי ${r1.toFixed(0)}: יש מקום לתנועה בכיוון שלך.`);else add(1,'neu',0,`RSI שעתי ${r1.toFixed(0)}: ניטרלי.`);
- const lvAll=[...h1.res,...h1.sup,...h4.res,...h4.sup].map(x=>x.p).concat(opt.noAna?[]:pvAnaLevels(A));
- const lo=Math.min(e,t),hi=Math.max(e,t),obs=[...new Set(lvAll.filter(v=>v>lo+atr*.3&&v<hi-atr*.3).map(v=>Math.round(v)))].sort((x,y)=>L>0?x-y:y-x);
- if(obs.length){add(1,'con',-Math.min(12,obs.length*W.obs),`יש ${obs.length>1?obs.length+' רמות':'רמה'} בדרך ליעד: ${obs.slice(0,3).map(fmtP).join(', ')}. המחיר עלול להיעצר שם.`);fix.push(`שקול לקחת חלק מהרווח ב-${fmtP(obs[0])}, הרמה הראשונה בדרך.`);}else add(1,'pro',W.clear,'הדרך מהכניסה ליעד פנויה מרמות משמעותיות.');
- const prot=lvAll.filter(v=>L>0?(v<e&&v>s+atr*.15):(v>e&&v<s-atr*.15));
- if(prot.length)add(1,'pro',W.prot,`הסטופ מוגן מאחורי רמה (${fmtP(L>0?Math.max(...prot):Math.min(...prot))}). כדי להגיע אליו המחיר צריך לשבור אותה קודם.`);else{add(1,'con',-W.noprot,'אין רמה שמגינה על הסטופ. הוא יושב "באוויר".');const cand=lvAll.filter(v=>L>0?v<e:v>e).sort((x,y)=>L>0?y-x:x-y)[0];if(cand)fix.push(`הזז את הסטופ אל מעבר לרמה ${fmtP(cand)}: ${fmtP(cand-L*atr*.4)}.`);}
- const fibs=(h4.fib.lv||[]).concat(!opt.noAna&&A&&A.technical.fib?A.technical.fib.levels.map(l=>+l[1]):[]);if(pvNear(fibs,e,atr4*.3))add(1,'pro',W.fib,'הכניסה יושבת על רמת פיבונאצ׳י. יש לה היגיון טכני.');
- // סבב 2 · מאקרו
- if(A&&!opt.noAna){let m=0;A.macro.drivers.forEach(d=>{m+=d.impact==='חיובי'?L:d.impact==='שלילי'?-L:0;});m=Math.max(-3,Math.min(3,m));
-  if(m>0)add(2,'pro',m*W.macro,`הרקע הכלכלי תומך בכיוון שלך: ${A.macro.drivers.filter(d=>d.impact===(L>0?'חיובי':'שלילי')).map(d=>d.n).join(', ')}.`);
-  else if(m<0)add(2,'con',m*W.macro,`הרקע הכלכלי נגדך: ${A.macro.drivers.filter(d=>d.impact===(L>0?'שלילי':'חיובי')).map(d=>d.n).join(', ')}.`);
-  else add(2,'neu',0,'הגורמים הכלכליים מאוזנים.');
- }else add(2,'neu',0,'אין ניתוח מאקרו עדכני לנכס הזה. השיקול הזה לא נספר.');
- const evH=opt.evH||24,evs=cmtEvents(a).filter(x=>x.ts>now-36e5&&x.ts<now+evH*36e5);
- if(evs.length){const ev=evs[0],dm=Math.round((ev.ts-now)/6e4),when=dm<0?'לפני '+(-dm)+' דק׳':dm<60?'בעוד '+dm+' דק׳':'בעוד '+Math.round(dm/60)+' שע׳';add(2,'con',-W.event,`אירוע בעל השפעה גבוהה: ${ev.e} (${when}). זה מגדיל את הסיכון לקפיצה מעל הסטופ.`);fix.push(`חכה עד אחרי "${ev.e}" ולסגירת נר 4 שעות אחריו.`);}else add(2,'pro',W.calm,`אין אירוע כלכלי גדול ב-${evH} השעות הקרובות.`);
- // סבב 3 · תרחישים
- if(A&&!opt.noAna){const me=A.scenarios.find(x=>x.n===(L>0?'שורי':'דובי')),op=A.scenarios.find(x=>x.n===(L>0?'דובי':'שורי'));const d=(me.p-op.p);
-  if(d>0)add(3,'pro',d*W.scen,`התרחיש בכיוון שלך (${me.n}, ${me.p}%) סביר יותר מההפוך (${op.p}%). יעד התרחיש: ${me.target}.`);
-  else if(d<0)add(3,'con',d*W.scen,`התרחיש בכיוון שלך (${me.n}, ${me.p}%) פחות סביר מההפוך (${op.n}, ${op.p}%).`);
-  else add(3,'neu',0,`התרחישים שקולים (${me.p}% מול ${op.p}%).`);
-  if(A.risk.verdict==='לחכות')add(3,'con',-W.morning,`פסק הדין של ניתוח הבוקר הוא "לחכות": ${A.risk.verdict_why.split('.')[0]}.`);
- }else add(3,'neu',0,'אין תרחישים עדכניים לנכס הזה.');
- // סבב 4 · סיכונים
- if(L>0?!(s<e&&e<t):!(s>e&&e>t)){veto.push('הסטופ או היעד בצד הלא נכון של הכניסה.');add(4,'con',-30,'הסטופ או היעד בצד הלא נכון של הכניסה. העסקה לא תקינה.');}
- if(rr<1){add(4,'con',-W.rrBad,`יחס סיכון/סיכוי ${rr.toFixed(2)}: אתה מסכן יותר ממה שאתה יכול להרוויח.`);veto.push('יחס סיכון/סיכוי מתחת ל-1.');}
- else if(rr<1.5)add(4,'con',-W.rrLow,`יחס סיכון/סיכוי ${rr.toFixed(2)}: נמוך. צריך אחוז הצלחה גבוה מאוד כדי להרוויח לאורך זמן.`);
- else if(rr<=5)add(4,'pro',rr>=2?W.rrGood:W.rrOk,`יחס סיכון/סיכוי ${rr.toFixed(2)}: ${rr>=2?'מצוין':'סביר'}.`);
- else add(4,'con',-W.rrFar,`יחס סיכון/סיכוי ${rr.toFixed(2)}: היעד שאפתני מאוד, הסיכוי להגיע אליו נמוך.`);
- if(rr<1.5&&rr>0){const nt=e+L*risk*2;fix.push(`ליחס של 1:2 היעד צריך להיות ${fmtP(nt)}${obs.length&&(L>0?obs[0]<nt:obs[0]>nt)?' (שים לב לרמה '+fmtP(obs[0])+' בדרך)':''}.`);}
- if(dA<.8){add(4,'con',-W.tight,`הסטופ צמוד מדי: ${dA.toFixed(1)} ATR ${aLab}. תנודה רגילה יכולה להוציא אותך.`);fix.push(`סטופ מינימלי מומלץ: ${fmtP(e-L*aR*1.2)} (1.2 ATR).`);}
- else if(dA<=4)add(4,'pro',W.okStop,`מרחק הסטופ ${dA.toFixed(1)} ATR ${aLab}: מאפשר למחיר לנשום.`);
- else add(4,'con',-W.wide,`הסטופ רחוק (${dA.toFixed(1)} ATR). הגודל חייב להיות קטן בהתאם.`);
- const dist=Math.abs(e-live)/atr;if(dist>3)add(4,'neu',0,`הכניסה רחוקה מהמחיר הנוכחי (${fmtP(live)}). זו פקודה ממתינה, והתנאים עשויים להשתנות עד שתתמלא.`);
- const rk=appData.risk||{};let rec=null,rp=null;if(rk.capital>0&&risk>0){rec=rk.capital*(rk.riskPct||1)/100/risk;if(q>0){rp=q*risk/rk.capital*100;if(rp>2){add(4,'con',-W.size,`בכמות שהזנת אתה מסכן ${rp.toFixed(1)}% מהחשבון. מעל 2% זה מסוכן.`);fix.push(`כמות מומלצת לפי הכללים שלך: ${rec.toFixed(rec<10?3:1)} יחידות.`);}else add(4,'pro',W.sizeOk,`בכמות שהזנת אתה מסכן ${rp.toFixed(1)}% מהחשבון. בטווח הבטוח.`);}}
- if(!opt.noRiskState){try{if(riskState().lvl==='stop'){veto.push('כללי ההגנה שלך אומרים לעצור היום.');add(4,'con',-W.stop,'כללי "הגנה על ההון" שלך במצב עצירה להיום.');}}catch(x){}}
- sc=Math.max(0,Math.min(100,Math.round(sc)));const v=veto.length?'לוותר':sc>=68?'לבצע':sc>=45?'לחכות':'לוותר';
- const pros=R.filter(x=>x.w>0).sort((x,y)=>y.w-x.w),cons=R.filter(x=>x.w<0).sort((x,y)=>x.w-y.w);
- const why=veto.length?'וטו: '+veto.join(' '):v==='לבצע'?`הטיעונים בעד חזקים יותר. החזק ביותר: ${pros[0]?pros[0].txt:''}`:v==='לחכות'?`העסקה לא גרועה, אבל לא בשלה. החסם העיקרי: ${cons[0]?cons[0].txt:''}`:`יותר מדי נגד. החסם העיקרי: ${cons[0]?cons[0].txt:''}`;
- return {t:now,a,dir:inp.dir,e,s,t2:t,q:q>0?q:null,live,score:sc,v,why,R,fix,rr,dA,rec,rp,veto:veto.length>0};}
-async function pvRun(){pvKeep();const a=PV.form.a;PV.err='';PV.busy=true;agRender();
+async function pvRun(){pvKeep();const a=PV.form.a,L=PV.dir==='long'?1:-1;PV.err='';PV.busy=true;agRender();
  try{
   if(!AG.d){try{AG.d=await hj('analyses.json?t='+Date.now());AG.t=Date.now();}catch(e){}}
-  const ctx=await cmtCtxFetch(a);if(!ctx)throw 'לא הצלחתי למשוך נרות חיים לנכס הזה. נסה שוב בעוד רגע.';
-  let e=pvNum('pvE');if(!(e>0))e=ctx.live;const s=pvNum('pvS'),t=pvNum('pvT'),q=pvNum('pvQ');
+  const [k1,k4]=await Promise.all([getKlines(a,'1h',500),getKlines(a,'4h',500)]);
+  if(!k1||!k4)throw 'לא הצלחתי למשוך נרות חיים לנכס הזה. נסה שוב בעוד רגע.';
+  const h1=analyze(k1.data),h4=analyze(k4.data),X4=mkX(k4.data,240),e200=gEMA(X4,200)[X4.n-1],live=h1.price;
+  let e=pvNum('pvE');if(!(e>0))e=live;const s=pvNum('pvS'),t=pvNum('pvT'),q=pvNum('pvQ');
   if(!(s>0)||!(t>0))throw 'צריך להזין סטופ ויעד.';
-  PV.cur=cmtCore({a,dir:PV.dir,e,s,t,q},ctx);PV.cur.why_in=PV.form.w||'';
+  const A=AG.d&&AG.d.assets&&AG.d.assets[a],R=[],veto=[],fix=[];let sc=50;
+  const add=(rd,side,w,txt)=>{R.push({rd,side,w,txt});sc+=w;};
+  const atr=h1.atr,atr4=h4.atr,risk=Math.abs(e-s),rew=Math.abs(t-e),rr=risk?rew/risk:0,dA=risk/atr;
+  const tw=v=>L>0?v==='עולה':v==='יורד',ta=v=>L>0?v==='יורד':v==='עולה';
+  // סבב 1 · אנליסט טכני
+  if(tw(h4.trend))add(1,'pro',14,`המגמה ב-4 שעות ${h4.trend}, בכיוון העסקה. אתה שוחה עם הזרם.`);else if(ta(h4.trend))add(1,'con',-14,`המגמה ב-4 שעות ${h4.trend}, נגד העסקה. זה מסחר נגד הזרם.`);else add(1,'neu',0,'ב-4 שעות המחיר מדשדש, בלי מגמה ברורה.');
+  if(tw(h1.trend))add(1,'pro',7,`גם בשעתי המגמה ${h1.trend}.`);else if(ta(h1.trend))add(1,'con',-7,`בשעתי המגמה ${h1.trend}, כלומר הטיימינג עוד לא שם.`);
+  if(e200){const ab=live>e200;if((L>0)===ab)add(1,'pro',9,`המחיר ${ab?'מעל':'מתחת'} לממוצע 200 ב-4 שעות (${fmtP(e200)}). הצד הנכון של המגמה הארוכה.`);else add(1,'con',-9,`המחיר ${ab?'מעל':'מתחת'} לממוצע 200 ב-4 שעות (${fmtP(e200)}). הצד הלא נכון של המגמה הארוכה.`);}
+  const r1=h1.rsi;if(L>0&&r1>70)add(1,'con',-8,`RSI שעתי ${r1.toFixed(0)}: קנוי-יתר. קנייה כאן היא רדיפה אחרי המחיר.`);else if(L<0&&r1<30)add(1,'con',-8,`RSI שעתי ${r1.toFixed(0)}: מכור-יתר. מכירה כאן היא רדיפה אחרי המחיר.`);else if((L>0&&r1<38)||(L<0&&r1>62))add(1,'pro',5,`RSI שעתי ${r1.toFixed(0)}: יש מקום לתנועה בכיוון שלך.`);else add(1,'neu',0,`RSI שעתי ${r1.toFixed(0)}: ניטרלי.`);
+  const lvAll=[...h1.res,...h1.sup,...h4.res,...h4.sup].map(x=>x.p).concat(pvAnaLevels(A));
+  const lo=Math.min(e,t),hi=Math.max(e,t),obs=[...new Set(lvAll.filter(v=>v>lo+atr*.3&&v<hi-atr*.3).map(v=>Math.round(v)))].sort((x,y)=>L>0?x-y:y-x);
+  if(obs.length){add(1,'con',-Math.min(12,obs.length*5),`יש ${obs.length>1?obs.length+' רמות':'רמה'} בדרך ליעד: ${obs.slice(0,3).map(fmtP).join(', ')}. המחיר עלול להיעצר שם.`);fix.push(`שקול לקחת חלק מהרווח ב-${fmtP(obs[0])}, הרמה הראשונה בדרך.`);}else add(1,'pro',6,'הדרך מהכניסה ליעד פנויה מרמות משמעותיות.');
+  const prot=lvAll.filter(v=>L>0?(v<e&&v>s+atr*.15):(v>e&&v<s-atr*.15));
+  if(prot.length)add(1,'pro',6,`הסטופ מוגן מאחורי רמה (${fmtP(L>0?Math.max(...prot):Math.min(...prot))}). כדי להגיע אליו המחיר צריך לשבור אותה קודם.`);else{add(1,'con',-5,'אין רמה שמגינה על הסטופ. הוא יושב "באוויר".');const cand=lvAll.filter(v=>L>0?v<e:v>e).sort((x,y)=>L>0?y-x:x-y)[0];if(cand)fix.push(`הזז את הסטופ אל מעבר לרמה ${fmtP(cand)}: ${fmtP(cand-L*atr*.4)}.`);}
+  const fibs=(h4.fib.lv||[]).concat(A&&A.technical.fib?A.technical.fib.levels.map(l=>+l[1]):[]);if(pvNear(fibs,e,atr4*.3))add(1,'pro',4,'הכניסה יושבת על רמת פיבונאצ׳י. יש לה היגיון טכני.');
+  // סבב 2 · אנליסט מאקרו
+  if(A){let m=0;A.macro.drivers.forEach(d=>{const w=d.impact==='חיובי'?L:d.impact==='שלילי'?-L:0;m+=w;});m=Math.max(-3,Math.min(3,m));
+   if(m>0)add(2,'pro',m*4,`הרקע הכלכלי תומך בכיוון שלך: ${A.macro.drivers.filter(d=>d.impact===(L>0?'חיובי':'שלילי')).map(d=>d.n).join(', ')}.`);
+   else if(m<0)add(2,'con',m*4,`הרקע הכלכלי נגדך: ${A.macro.drivers.filter(d=>d.impact===(L>0?'שלילי':'חיובי')).map(d=>d.n).join(', ')}.`);
+   else add(2,'neu',0,'הגורמים הכלכליים מאוזנים.');
+  }else add(2,'neu',0,'אין ניתוח מאקרו עדכני לנכס הזה. השיקול הזה לא נספר.');
+  const evs=((AG.d&&AG.d.events)||[]).filter(x=>{const d=new Date(x.t)-Date.now();return d>-36e5&&d<24*36e5&&x.imp==='גבוה';});
+  if(evs.length){add(2,'con',-10,`אירוע בעל השפעה גבוהה ב-24 השעות הקרובות: ${evs[0].e} (${agLeft(evs[0].t)||'עכשיו'}). זה מגדיל את הסיכון לקפיצה מעל הסטופ.`);fix.push(`חכה עד אחרי "${evs[0].e}" ולסגירת נר 4 שעות אחריו.`);}else add(2,'pro',3,'אין אירוע כלכלי גדול ב-24 השעות הקרובות.');
+  // סבב 3 · מנהל תרחישים
+  if(A){const me=A.scenarios.find(x=>x.n===(L>0?'שורי':'דובי')),op=A.scenarios.find(x=>x.n===(L>0?'דובי':'שורי'));const d=(me.p-op.p);
+   if(d>0)add(3,'pro',Math.round(d*.4),`התרחיש בכיוון שלך (${me.n}, ${me.p}%) סביר יותר מההפוך (${op.p}%). יעד התרחיש: ${me.target}.`);
+   else if(d<0)add(3,'con',Math.round(d*.4),`התרחיש בכיוון שלך (${me.n}, ${me.p}%) פחות סביר מההפוך (${op.n}, ${op.p}%).`);
+   else add(3,'neu',0,`התרחישים שקולים (${me.p}% מול ${op.p}%).`);
+   if(A.risk.verdict==='לחכות')add(3,'con',-4,`פסק הדין של ניתוח הבוקר הוא "לחכות": ${A.risk.verdict_why.split('.')[0]}.`);
+  }else add(3,'neu',0,'אין תרחישים עדכניים לנכס הזה.');
+  // סבב 4 · מנהל סיכונים
+  if(L>0?!(s<e&&e<t):!(s>e&&e>t)){veto.push('הסטופ או היעד בצד הלא נכון של הכניסה.');add(4,'con',-30,'הסטופ או היעד בצד הלא נכון של הכניסה. העסקה לא תקינה.');}
+  if(rr<1){add(4,'con',-22,`יחס סיכון/סיכוי ${rr.toFixed(2)}: אתה מסכן יותר ממה שאתה יכול להרוויח.`);veto.push('יחס סיכון/סיכוי מתחת ל-1.');}
+  else if(rr<1.5)add(4,'con',-9,`יחס סיכון/סיכוי ${rr.toFixed(2)}: נמוך. צריך אחוז הצלחה גבוה מאוד כדי להרוויח לאורך זמן.`);
+  else if(rr<=5)add(4,'pro',rr>=2?12:5,`יחס סיכון/סיכוי ${rr.toFixed(2)}: ${rr>=2?'מצוין':'סביר'}.`);
+  else add(4,'con',-3,`יחס סיכון/סיכוי ${rr.toFixed(2)}: היעד שאפתני מאוד, הסיכוי להגיע אליו נמוך.`);
+  if(rr<1.5&&rr>0){const nt=e+L*risk*2;fix.push(`ליחס של 1:2 היעד צריך להיות ${fmtP(nt)}${obs.length&&(L>0?obs[0]<nt:obs[0]>nt)?' (שים לב לרמה '+fmtP(obs[0])+' בדרך)':''}.`);}
+  if(dA<.8){add(4,'con',-12,`הסטופ צמוד מדי: ${dA.toFixed(1)} ATR שעתי. תנודה רגילה יכולה להוציא אותך.`);fix.push(`סטופ מינימלי מומלץ: ${fmtP(e-L*atr*1.2)} (1.2 ATR).`);}
+  else if(dA<=4)add(4,'pro',6,`מרחק הסטופ ${dA.toFixed(1)} ATR שעתי: מאפשר למחיר לנשום.`);
+  else add(4,'con',-5,`הסטופ רחוק (${dA.toFixed(1)} ATR). הגודל חייב להיות קטן בהתאם.`);
+  const dist=Math.abs(e-live)/atr;if(dist>3)add(4,'neu',0,`הכניסה רחוקה מהמחיר הנוכחי (${fmtP(live)}). זו פקודה ממתינה, והתנאים עשויים להשתנות עד שתתמלא.`);
+  const rk=appData.risk||{};let rec=null,rp=null;if(rk.capital>0&&risk>0){rec=rk.capital*(rk.riskPct||1)/100/risk;if(q>0){rp=q*risk/rk.capital*100;if(rp>2){add(4,'con',-15,`בכמות שהזנת אתה מסכן ${rp.toFixed(1)}% מהחשבון. מעל 2% זה מסוכן.`);fix.push(`כמות מומלצת לפי הכללים שלך: ${rec.toFixed(rec<10?3:1)} יחידות.`);}else add(4,'pro',4,`בכמות שהזנת אתה מסכן ${rp.toFixed(1)}% מהחשבון. בטווח הבטוח.`);}}
+  try{if(riskState().lvl==='stop'){veto.push('כללי ההגנה שלך אומרים לעצור היום.');add(4,'con',-20,'כללי "הגנה על ההון" שלך במצב עצירה להיום.');}}catch(x){}
+  sc=Math.max(0,Math.min(100,Math.round(sc)));const v=veto.length?'לוותר':sc>=68?'לבצע':sc>=45?'לחכות':'לוותר';
+  const pros=R.filter(x=>x.w>0).sort((x,y)=>y.w-x.w),cons=R.filter(x=>x.w<0).sort((x,y)=>x.w-y.w);
+  const why=veto.length?'וטו: '+veto.join(' '):v==='לבצע'?`הטיעונים בעד חזקים יותר. החזק ביותר: ${pros[0]?pros[0].txt:''}`:v==='לחכות'?`העסקה לא גרועה, אבל לא בשלה. החסם העיקרי: ${cons[0]?cons[0].txt:''}`:`יותר מדי נגד. החסם העיקרי: ${cons[0]?cons[0].txt:''}`;
+  PV.cur={t:Date.now(),a,dir:PV.dir,e,s,t2:t,q:q>0?q:null,live,score:sc,v,why,R,fix,rr,dA,rec,rp,why_in:PV.form.w||''};
   appData.posReviews=appData.posReviews||[];appData.posReviews.unshift(PV.cur);appData.posReviews=appData.posReviews.slice(0,50);saveData();
  }catch(err){PV.err=typeof err==='string'?err:'משהו השתבש בבדיקה. נסה שוב.';}
  PV.busy=false;agRender();}
@@ -2528,7 +2510,7 @@ function lsUsd(v){return v>=1e6?(v/1e6).toFixed(1)+'M$':(v/1e3).toFixed(0)+'K$';
 function lsBuild(asset){
   const s=SIG[asset];if(!s||!s.tfs||!s.tfs.H1)return null;const X=s.tfs.H1.X,lc=X.lc,n=X.n-1,px=X.C[n],at=gATR(X)[lc]||px*.003,vma=gVMA(X);
   const an=AN[asset]&&AN[asset].tf;if(!an||!an.H1)return null;
-  const all=r=>[...(an.H1?an.H1[r]:[]),...(an.H4?an.H4[r]:[])].map(x=>x.p).concat(typeof lsAiLv==='function'?lsAiLv(asset,r,px):[]);
+  const all=r=>[...(an.H1?an.H1[r]:[]),...(an.H4?an.H4[r]:[])].map(x=>x.p);
   const dd=(a,asc)=>{const o=[];a.sort((x,y)=>asc?x-y:y-x).forEach(v=>{if(!o.length||Math.abs(v-o[o.length-1])>.3*at)o.push(v);});return o;};
   const res=dd(all('res').filter(p=>p>=px-3*at),true),sup=dd(all('sup').filter(p=>p<=px+3*at),false);
   if(!res.length||!sup.length)return {list:[],px,at,msg:'אין מספיק רמות תמיכה והתנגדות קרובות.'};
@@ -2570,7 +2552,7 @@ function lsBuild(asset){
 function lsLog(asset,L){
   try{appData.scenSeen=appData.scenSeen||{};appData.scenLog=appData.scenLog||[];let ch=false;const now=Date.now();
     L.forEach(x=>{const seen=appData.scenSeen[x.key];if(!seen){if(x.st==='wait'||x.st==='near'||x.st==='armed'){appData.scenSeen[x.key]=now;ch=true;}return;}
-      if((x.st==='hit'||x.st==='failed')&&!appData.scenLog.some(l=>l.k===x.key&&l.t0===seen)&&x.t>=seen-36e5){appData.scenLog.unshift({cm:(appData.scenCm||{})[x.key]||null,k:x.key,a:asset,id:x.id,d:x.d,r:x.st==='hit'?1:0,t0:seen,t:now});ch=true;delete appData.scenSeen[x.key];}});
+      if((x.st==='hit'||x.st==='failed')&&!appData.scenLog.some(l=>l.k===x.key&&l.t0===seen)&&x.t>=seen-36e5){appData.scenLog.unshift({k:x.key,a:asset,id:x.id,d:x.d,r:x.st==='hit'?1:0,t0:seen,t:now});ch=true;delete appData.scenSeen[x.key];}});
     const ks=Object.keys(appData.scenSeen);if(ks.length>80){ks.sort((a,b)=>appData.scenSeen[a]-appData.scenSeen[b]).slice(0,ks.length-80).forEach(k=>delete appData.scenSeen[k]);ch=true;}
     if(appData.scenLog.length>200)appData.scenLog.length=200;
     if(ch){try{localStorage.setItem(MD_KEY,JSON.stringify(appData));}catch(e){}}}catch(e){}
@@ -2585,7 +2567,7 @@ function lsHTML(asset){
     const prog=x.st==='fired'||x.st==='hit'?`<div class="muted small">הופעל ב-${new Date(x.t).toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit'})} · מחיר עכשיו ${fmtP(B.px)}</div>`:`<div class="muted small">מרחק מהטריגר: ${Math.abs(x.dist).toFixed(1)} ATR${x.dist<0?' (כבר עבר)':''}</div>`;
     return `<div class="g-box" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><span class="badge ${pr}">${x.d>0?'לונג':'שורט'}</span> <b>${x.name}</b></div><div><span class="badge ${cls}">${lab}</span> <span class="badge b-pu">איכות ${x.q}</span></div></div>
     <div class="small" style="margin-top:6px"><b class="ac">מחכים ל:</b> ${esc(x.txt)}${x.kind==='brk'?' ועם נפח':''} · <b class="g">יעד:</b> ${fmtP(x.tgt)} · <b class="r">ביטול:</b> ${x.kind==='swp'&&x.st!=='fired'&&x.st!=='hit'&&x.st!=='failed'?'מתחת/מעל קצה הסוויפ (ייקבע כשיתרחש)':fmtP(x.inv)}</div>${prog}
-    ${(()=>{try{const r=cmtScen(asset,x,B.px);if(!r)return '';const k=Object.keys(CMTC.rev).find(z=>CMTC.rev[z]===r);return `<div class="cmt-chip" style="margin-top:6px" onclick="cmtScenOpen('${k}')"><span class="cmt-seal">${r.score}</span><span>הוועדה${x.st==='fired'?'':' (אם יופעל)'}: <b class="${r.v==='לבצע'?'g':r.v==='לוותר'?'r':''}">${r.v}</b></span><span class="muted small">פרוטוקול ›</span></div>`;}catch(e){return '';}})()}<div class="small" style="margin-top:4px">${x.E.map(([c,t])=>`<span class="${c==='g'?'g':c==='r'?'r':'muted'}">• ${esc(t)}</span>`).join(' &nbsp; ')}</div></div>`;}).join('');
+    <div class="small" style="margin-top:4px">${x.E.map(([c,t])=>`<span class="${c==='g'?'g':c==='r'?'r':'muted'}">• ${esc(t)}</span>`).join(' &nbsp; ')}</div></div>`;}).join('');
   return `<p class="doc" style="margin-bottom:8px">אלה התנאים שמחכים לראות בגרף, לא המלצות. כל תרחיש נבנה מהרמות של H1/H4 ומתעדכן לפי הנרות, ומקבל "איכות" לפי הטיית טיים-פריים גבוה, נפח ו (כשהגרף החי פתוח) קירות בספר הפקודות, CVD וליקווידציות. <span class="muted">CVD = הפרש בין קנייה אגרסיבית למכירה אגרסיבית. סוויפ = חציית רמה קצרה כדי לאסוף סטופים וחזרה.</span></p>${rows}
   <p class="muted small">מעקב אמיתי: תרחישים שהוצגו ואז הסתיימו (${L.length} סה״כ): ${hit(L)} הגיעו ליעד לפני הביטול. בנכס הזה: ${hit(mine)}. דגימה קטנה, אל תסיק ממנה מוקדם.</p>`;
 }
@@ -2603,69 +2585,220 @@ function exportReportData(){
 }
 function exportReportCopy(){const t=JSON.stringify(exportReportData());if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('הועתק. הדבק את זה בצ׳אט איתי.'),()=>toast('לא הצלחתי להעתיק. השתמש בהורדה.'));}else toast('הדפדפן לא מאפשר העתקה. השתמש בהורדה.');}
 function exportReportFile(){const b=new Blob([JSON.stringify(exportReportData(),null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='MultiDesk-report-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+/* ===== MultiDesk Pro | ועדת סקילים: שערים, יועצים, "מה השתנה" ===== */
+const TFMS={M15:9e5,H1:36e5,H4:144e5,Daily:864e5};
+const GRP={XAUUSD:'metals',XAGUSD:'metals',US500:'idx',NAS100:'idx',BTCUSD:'crypto',ETHUSD:'crypto'};
+const SKILLS=[
+ {id:'htf',n:'שער מגמה גבוהה',k:'gate',d:'חוסם איתות נגד הכיוון של H4 ו-Daily. לא נכנסים נגד הזרם.'},
+ {id:'evt',n:'חוסם אירועי מאקרו',k:'gate',d:'אין איתותים חדשים 20 דקות לפני ו-30 דקות אחרי אירוע בהשפעה גבוהה (ריבית, NFP).'},
+ {id:'dup',n:'מונע כפילויות בין נכסים קשורים',k:'gate',d:'זהב וכסף, S&P ונאסד״ק, ביטקוין ואית׳ריום נעים יחד. נשאר רק האיתות החזק מביניהם באותו כיוון.'},
+ {id:'typ',n:'איכות לפי סוגי תנאים',k:'gate',d:'דורש הסכמה של לפחות שני סוגי תנאים שונים (מגמה, מומנטום, נפח, פרייס אקשן...) ולא רק כמה שמות של אותו סוג.'},
+ {id:'cost',n:'סטופ ועלות',k:'advice',d:'מוודא שהסטופ מספיק רחוק ביחס לעלות המסחר, ומרחיב אותו כשהתנודתיות קופצת.'},
+ {id:'real',n:'ביטחון לפי תוצאות אמיתיות',k:'advice',d:'דעה מבוססת רק על העסקאות האמיתיות שנסגרו. נחלשת כשיש מעט עסקאות.'},
+ {id:'der',n:'נגזרות: Funding ו-Open Interest',k:'advice',d:'מזהה צד צפוף בשוק החוזים (ייעוץ בלבד, לא חוסם). זמין לביטקוין, אית׳ריום, זהב וכסף.'},
+ {id:'vix',n:'תנודתיות שוק (VIX או קירוב)',k:'advice',d:'מדד פחד כללי (ייעוץ בלבד, לא חוסם). אם אין מקור ל-VIX, מוצג קירוב מתנודתיות SPY ומסומן ככזה.'},
+ {id:'chg',n:'מה השתנה',k:'info',d:'משווה את המצב עכשיו למצב בביקור הקודם: איתותים, תרחישים והטיות.'}];
+const SKK={gate:['חוסם','b-hi'],advice:['יועץ','b-md'],info:['מידע','b-lo']};
+const skOn=id=>!(appData.skillOff&&appData.skillOff[id]);
+function skToggle(id){appData.skillOff=appData.skillOff||{};appData.skillOff[id]=skOn(id)?1:0;if(!appData.skillOff[id])delete appData.skillOff[id];saveData();toast(SKILLS.find(s=>s.id===id).n+': '+(skOn(id)?'פועל':'כבוי')+'. הרענון הבא יחיל את השינוי.');try{refreshAsset(true);}catch(e){}if(currentSector==='signals')renderSignalsUI();}
 
-/* ===== הוועדה ⇄ האיתותים: חותמת, חסימת אירועים, תרחישי לייב, ביקורת ===== */
-const TFMS={M15:9e5,H1:36e5,H4:144e5,Daily:864e5},CMT_EVH={M15:3,H1:8,H4:24,Daily:72};
-const CMTC={ctx:{},rev:{}};
-setTimeout(()=>{if(!AG.d)hj('analyses.json?t='+Date.now()).then(d=>{AG.d=d;AG.t=Date.now();}).catch(()=>{});},400);
-/* האם מותר להשתמש בניתוח הבוקר עבור רגע מסוים: רק אם הניתוח כבר היה קיים אז */
-function cmtAnaOk(t){return !!(AG.d&&AG.d.updated&&t>=+new Date(AG.d.updated)-36e5&&t<=+new Date(AG.d.updated)+30*36e5);}
-function cmtCtxAt(a,upto){const k=a+'|'+Math.floor(upto/36e5);const c=CMTC.ctx[k];if(c&&c.n===(SIG[a]&&SIG[a].tfs&&SIG[a].tfs.H1?SIG[a].tfs.H1.X.n:0))return c.v;
- const s=SIG[a];if(!s||!s.tfs||!s.tfs.H1||!s.tfs.H4)return null;const cut=r=>r.filter(k=>(k.tc?k.tc:k.t)<=upto);
- const r1=cut(s.tfs.H1.X.raw),r4=cut(s.tfs.H4.X.raw);if(r1.length<120||r4.length<210)return null;
- const h1=analyze(r1),h4=analyze(r4),X4=mkX(r4,240),v={h1,h4,e200:gEMA(X4,200)[X4.n-1],live:h1.price};
- const ks=Object.keys(CMTC.ctx);if(ks.length>60)delete CMTC.ctx[ks[0]];CMTC.ctx[k]={n:s.tfs.H1.X.n,v};return v;}
-/* בדיקת הוועדה לאיתות. היעד המייצג הוא TP2 (2.5R), כי האיתות יוצא בשלישים ב-1.5R, 2.5R ו-4R */
-function cmtFor(s){if(!s||!s.asset||!(s.e>0)||!(s.sl>0)||!s.tp)return null;const k=s.key+'|'+(SIG[s.asset]&&SIG[s.asset].tfs&&SIG[s.asset].tfs.H1?SIG[s.asset].tfs.H1.X.n:0)+'|'+(AG.t||0);
- if(CMTC.rev[k])return CMTC.rev[k];const upto=Math.min(Date.now(),(s.t||Date.now())+(TFMS[s.tf]||36e5));const ctx=cmtCtxAt(s.asset,upto);if(!ctx)return null;
- const r=cmtCore({a:s.asset,dir:s.d>0?'long':'short',e:s.e,s:s.sl,t:s.tp[1]},ctx,{at:upto,noAna:!cmtAnaOk(upto),noRiskState:true,atrRef:s.atr>0?s.atr:null,atrLab:'ב-'+s.tf,evH:CMT_EVH[s.tf]||24});r.src='signal';r.key=s.key;r.tf=s.tf;
- const ks=Object.keys(CMTC.rev);if(ks.length>300)delete CMTC.rev[ks[0]];CMTC.rev[k]=r;return r;}
-function cmtVb(v){return v==='לבצע'?'b-w':v==='לוותר'?'b-hi':'b-md';}
-function cmtChip(s){let r=null;try{r=s.cm?{score:s.cm.sc,v:s.cm.v}:cmtFor(s);}catch(e){}if(!r)return '';
- return `<div class="cmt-chip" onclick="event.stopPropagation();cmtOpen('${s.key}')"><span class="cmt-seal">${r.score}</span><span>הוועדה: <b class="${cmtVb(r.v)==='b-w'?'g':cmtVb(r.v)==='b-hi'?'r':''}">${esc(r.v)}</b></span><span class="muted small">פרוטוקול ›</span></div>`;}
-function cmtOpen(key){const s=SIGIDX[key]||(appData.signals||[]).find(z=>z.key===key);if(!s)return;const r=cmtFor(s);if(!r){toast('אין מספיק נתונים לפרוטוקול');return;}
- PV.cur=r;PV.err='';AG.view='pos';try{closeModal&&closeModal();}catch(e){}switchSector('agents',document.querySelector('[data-sec=agents]'));setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60);}
-/* חסימת אירועים במסנן האיכות */
-const _qGate0=qGate;qGate=function(asset,tf,c){try{const ev=evBlockAt(asset,c.t||0);if(ev){c.evb=ev.e;return false;}}catch(e){}return _qGate0(asset,tf,c);};
-/* הסתרת איתותים שהוועדה פוסלת (כבוי כברירת מחדל: קודם מודדים) */
-const _liveList0=liveList;liveList=function(asset,min,withWatch){const L=_liveList0(asset,min,withWatch);if(!appData.cmtHide)return L;return L.filter(s=>{try{const r=cmtFor(s);return !r||r.v!=='לוותר';}catch(e){return true;}});};
-/* באנר חסימה באיתותים */
-function cmtBanner(a){const now=Date.now(),ev=evBlockAt(a,now);if(ev)return `<div class="banner warn">⏸️ איתותים חדשים מושהים: <b>${esc(ev.e)}</b> ${ev.ts>now?'בעוד '+Math.round((ev.ts-now)/6e4)+' דק׳':'התרחש לפני '+Math.round((now-ev.ts)/6e4)+' דק׳'}. חוזרים שעה אחרי האירוע.</div>`;
- const nx=cmtEvents(a).find(e=>e.ts>now&&e.ts-now<6*36e5);return nx?`<div class="banner">🗓️ ${esc(nx.e)} בעוד ${Math.round((nx.ts-now)/6e4)} דק׳. איתותים יושהו מ-${new Date(nx.ts-EVWIN.pre).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jerusalem'})}.</div>`:'';}
-const _rsu0=renderSignalsUI;renderSignalsUI=function(){_rsu0.apply(this,arguments);try{const r=$('sigRoot');if(r){const b=cmtBanner(currentAsset);let d=$('cmtBan');if(!d){d=document.createElement('div');d.id='cmtBan';r.insertBefore(d,r.firstChild);}d.innerHTML=b;}}catch(e){}};
-/* רמות ניתוח הבוקר בתרחישי הלייב */
-function lsAiLv(a,r,px){if(!AG.d||!AG.d.assets||!AG.d.assets[a])return [];const L=pvAnaLevels(AG.d.assets[a]);return L.filter(v=>r==='res'?v>px:v<px);}
-/* בדיקת הוועדה לתרחיש לייב */
-function cmtScen(asset,x,px){if(x.st==='hit'||x.st==='failed')return null;if(x.kind==='swp'&&x.st!=='fired'&&x.st!=='armed')return null;
- const k='S|'+x.key+'|'+x.st+'|'+(SIG[asset]&&SIG[asset].tfs&&SIG[asset].tfs.H1?SIG[asset].tfs.H1.X.n:0);if(CMTC.rev[k])return CMTC.rev[k];
- const ctx=cmtCtxAt(asset,Date.now());if(!ctx)return null;const e=x.st==='fired'?px:x.lv;
- const r=cmtCore({a:asset,dir:x.d>0?'long':'short',e,s:x.inv,t:x.tgt},ctx,{noAna:!cmtAnaOk(Date.now()),noRiskState:true,evH:8});r.src='scen';r.name=x.name;CMTC.rev[k]=r;
- if(x.st==='fired'){appData.scenCm=appData.scenCm||{};if(!appData.scenCm[x.key]){appData.scenCm[x.key]={sc:r.score,v:r.v,t:Date.now()};const ks=Object.keys(appData.scenCm);if(ks.length>120)delete appData.scenCm[ks[0]];}}
- return r;}
-function cmtScenOpen(k){const r=CMTC.rev[k];if(!r)return;PV.cur=r;AG.view='pos';switchSector('agents',document.querySelector('[data-sec=agents]'));setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60);}
-/* ===== לשונית ביקורת איתותים ===== */
-function cmtStats(L){const g={};L.forEach(x=>{const k=x.v;const o=g[k]||(g[k]={n:0,w:0,R:0});o.n++;if(x.win)o.w++;o.R+=x.R||0;});return g;}
-/* מבחן מובהקות פשוט: האם "לבצע" באמת עדיף על השאר, או שזה רעש */
-function cmtSig(done){const A=done.filter(s=>s.cm.v==='לבצע').map(s=>s.R),B=done.filter(s=>s.cm.v!=='לבצע').map(s=>s.R);
- if(A.length<10||B.length<10)return {ok:false,msg:`צריך לפחות 10 סגורים בכל צד (יש ${A.length} "לבצע" ו-${B.length} אחרים).`};
- const m=x=>x.reduce((a,b)=>a+b,0)/x.length,v=x=>{const mm=m(x);return x.reduce((a,b)=>a+(b-mm)**2,0)/(x.length-1);},d=m(A)-m(B),se=Math.sqrt(v(A)/A.length+v(B)/B.length),t=se?d/se:0;
- return {ok:true,d,t,msg:Math.abs(t)>=2?(d>0?`✅ מובהק: "לבצע" עדיף ב-${d.toFixed(2)}R לעסקה (t=${t.toFixed(1)}). אפשר לשקול להפעיל את ההסתרה.`:`⚠️ מובהק בכיוון ההפוך: "לבצע" גרוע יותר (t=${t.toFixed(1)}). הוועדה מזיקה, לא להפעיל הסתרה.`):`⏳ עדיין לא מובהק: הפרש ${d>=0?'+':''}${d.toFixed(2)}R (t=${t.toFixed(1)}, צריך 2 ומעלה). זה יכול להיות רעש.`};}
-function revHtml(){const S=(appData.signals||[]).filter(s=>s.src==='live'&&s.cm),done=S.filter(s=>s.done||s.st!=='open');
- const sg=cmtStats(done.map(s=>({v:s.cm.v,win:s.R>0,R:s.R}))),SL=(appData.scenLog||[]).filter(l=>l.cm),sc=cmtStats(SL.map(l=>({v:l.cm.v,win:!!l.r,R:0})));
- const row=(g,v,showR)=>{const o=g[v];return `<div class="cmt-row"><span class="badge ${cmtVb(v)}">${v}</span><span><small>סגורים</small>${o?o.n:0}</span><span><small>הצלחה</small>${o&&o.n?Math.round(o.w/o.n*100)+'%':'—'}</span>${showR?`<span><small>תוחלת</small><b dir="ltr">${o&&o.n?(o.R/o.n>=0?'+':'')+(o.R/o.n).toFixed(2)+'R':'—'}</b></span>`:''}</div>`;};
- const nx=cmtEvents(currentAsset).filter(e=>e.ts>Date.now()-EVWIN.post).slice(0,4);
- let h=`<div class="lx-hero"><div class="lx-orn">◆ ◆ ◆</div><div class="lx-title">ביקורת איתותים</div><p>כל איתות חי ותרחיש לייב עוברים בוועדה. כאן בודקים אם פסקי הדין באמת מנבאים תוצאה.</p></div>
- <div class="card"><div class="card-header"><h3>הגדרות</h3></div>
- <label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" style="width:20px;height:20px" ${appData.cmtHide?'checked':''} onchange="appData.cmtHide=this.checked;saveData();agRender()"> <span>הסתר איתותים שהוועדה פוסלת ("לוותר")</span></label>
- <p class="muted small" style="margin-top:6px">מומלץ להשאיר כבוי עד שיש לפחות 30 איתותים סגורים בכל פסק דין, ורק אז להחליט לפי הטבלה למטה.</p>
- <div style="margin-top:10px"><b class="ac">חסימת אירועים (פעילה תמיד):</b> <span class="small">אין איתותים חדשים משעה לפני ועד שעה אחרי אירוע בעל השפעה גבוהה.</span></div>
- ${nx.length?`<div class="small" style="margin-top:6px">${nx.map(e=>`<div>• ${esc(e.e)} · ${new Date(e.ts).toLocaleString('he-IL',{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jerusalem'})}</div>`).join('')}</div>`:''}</div>
- <div class="card"><div class="card-header"><h3>איתותים: פסק דין מול תוצאה</h3><span class="muted small">${done.length} סגורים · ${S.length-done.length} פתוחים</span></div>
- ${['לבצע','לחכות','לוותר'].map(v=>row(sg,v,true)).join('')}
- <div class="g-box" style="margin-top:8px"><b class="ac">מבחן מובהקות:</b> <span class="small">${esc(cmtSig(done).msg)}</span></div><p class="muted small" style="margin-top:6px">t הוא מדד שאומר כמה ההפרש גדול ביחס לרעש. מתחת ל-2, הפרש כזה יכול לצאת במקרה. נספרים רק איתותים שנולדו אחרי החיבור לוועדה, עם הנתונים שהיו ידועים ברגע האיתות.</p></div>
- <div class="card"><div class="card-header"><h3>תרחישי לייב: פסק דין מול תוצאה</h3><span class="muted small">${SL.length} הסתיימו</span></div>
- ${['לבצע','לחכות','לוותר'].map(v=>row(sc,v,false)).join('')}</div>`;
- const rec=(appData.signals||[]).filter(s=>s.src==='live'&&s.cm).slice(0,15);
- h+=`<div class="card"><h3 style="margin-bottom:6px">איתותים אחרונים שעברו בוועדה</h3>${rec.length?rec.map(s=>`<div class="lx-row" onclick="cmtOpen('${s.key}')"><span>${esc(ASSET_PROFILES[s.asset]?ASSET_PROFILES[s.asset].short:s.asset)} ${s.d>0?'▲':'▼'} ${s.tf} · ${fmtT(s.t)}</span><span class="small"><span class="badge ${cmtVb(s.cm.v)}">${esc(s.cm.v)} ${s.cm.sc}</span> ${s.done||s.st!=='open'?`<b class="${s.R>0?'g':'r'}" dir="ltr">${s.R>=0?'+':''}${s.R}R</b>`:'<span class="muted">פתוח</span>'}</span></div>`).join(''):'<p class="muted small">עוד אין. איתותים חדשים יקבלו חותמת מרגע זה.</p>'}</div>`;
- return h;}
+/* ----- אירועים (עם מטמון) ----- */
+let _evc={t:0,v:[]};function skEvents(){if(Date.now()-_evc.t>6e4)_evc={t:Date.now(),v:allEvents()};return _evc.v;}
+function skNextEvent(asset,hrs){const cat=ASSET_PROFILES[asset].cat,now=Date.now();return skEvents().find(e=>e.aff[cat]==='high'&&e.ts>now-30*6e4&&e.ts<now+hrs*36e5);}
+
+/* ----- שערים ----- */
+function skHtf(asset,tf,c){const s=SIG[asset];if(!s||!s.tfs)return {ok:true,m:0,hb:[]};
+ const hb=TFORD.slice(TFORD.indexOf(tf)+1).map(k=>s.tfs[k]?s.tfs[k].bias:null).filter(v=>v!=null);
+ if(!hb.length){const b=s.tfs[tf]?s.tfs[tf].bias:0;return {ok:c.d*b>-0.34,m:c.d*b,hb:[b]};}
+ const al=hb.map(v=>v*c.d),m=al.reduce((a,b)=>a+b,0)/al.length;return {ok:m>=0.17&&Math.min(...al)>-0.5,m,hb};}
+function skEvt(asset,tf,c){const cat=ASSET_PROFILES[asset].cat,st=c.t+(TFMS[tf]||36e5),now=Date.now(),w=t=>t>=0&&t<=50*6e4;
+ const ev=skEvents().find(e=>e.aff[cat]==='high'&&(w(st-(e.ts-20*6e4))||((now-st)<90*6e4&&w(now-(e.ts-20*6e4)))));return ev?{ok:false,ev}:{ok:true};}
+function skTyp(c){const n=(c.cats||[]).length;return {ok:n>=2,n};}
+function skBase(asset,tf,c){if(c.score<68||tf==='M15')return false;if(c.parts&&c.parts.htf<0)return false;return !realBlock(asset,tf,c.d);}
+function skDup(asset,tf,c){const g=GRP[asset];if(!g)return false;const sT=c.t+(TFMS[tf]||36e5);
+ for(const a of Object.keys(GRP)){if(a===asset||GRP[a]!==g)continue;const s=SIG[a];if(!s||!s.tfs)continue;
+  for(const k of TFORD){const o=s.tfs[k];if(!o||!o.cl)continue;
+   for(const x of o.cl){if(x.d!==c.d||Math.abs(x.t+(TFMS[k]||36e5)-sT)>3*36e5)continue;
+    if(!skBase(a,k,x)||!skHtf(a,k,x).ok||!skTyp(x).ok)continue;
+    if(x.score>c.score||(x.score===c.score&&a<asset))return a;}}}
+ return false;}
+function skillGate(asset,tf,c){const why=[];
+ if(skOn('htf')&&!skHtf(asset,tf,c).ok)why.push('htf');
+ if(skOn('evt')&&!skEvt(asset,tf,c).ok)why.push('evt');
+ if(skOn('typ')&&!skTyp(c).ok)why.push('typ');
+ if(!why.length&&skOn('dup')&&skDup(asset,tf,c))why.push('dup');
+ return {ok:!why.length,why};}
+const WHYN={htf:'נגד מגמה גבוהה',evt:'סמוך לאירוע מאקרו',typ:'סוג תנאי יחיד',dup:'כפילות עם נכס קשור'};
+
+/* ----- נתוני יועצים: נגזרות ו-VIX ----- */
+const DER={},VX={t:0};
+async function skDerive(){const out=[];for(const a of Object.keys(ASSET_PROFILES)){const p=ASSET_PROFILES[a];if(!p.bm||(p.cat!=='crypto'&&p.cat!=='metals'))continue;out.push(a);}
+ await Promise.all(out.map(async a=>{const s=ASSET_PROFILES[a].bm;try{const pi=await hj('https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+s);if(!pi||!pi.lastFundingRate)throw 0;let oc=null;try{const oh=await hj('https://fapi.binance.com/futures/data/openInterestHist?symbol='+s+'&period=1h&limit=25');if(oh&&oh.length>1)oc=(+oh[oh.length-1].sumOpenInterestValue/+oh[0].sumOpenInterestValue-1)*100;}catch(e){}
+  DER[a]={t:Date.now(),fr:+pi.lastFundingRate,oi:oc};}catch(e){}if(!DER[a]||Date.now()-DER[a].t>6e5){try{const d=await altDeriv(a);if(d)DER[a]=d;}catch(e){}}}));}
+async function skVix(){if(Date.now()-VX.t<9e5&&VX.v!=null)return;
+ try{const j=await hj('https://cdn.cboe.com/api/global/delayed_quotes/quotes/_VIX.json');const v=j&&j.data&&+j.data.current_price;if(v>5&&v<100){Object.assign(VX,{t:Date.now(),v,src:'VIX (CBOE, מושהה)',lvl:v>=25?'high':v>=20?'mid':v<15?'low':'norm',approx:false});return;}}catch(e){}
+ try{const k=await hj('https://fapi.binance.com/fapi/v1/klines?symbol=SPYUSDT&interval=1h&limit=500');if(Array.isArray(k)&&k.length>200){const c=k.map(x=>+x[4]),r=[];for(let i=1;i<c.length;i++)r.push(Math.log(c[i]/c[i-1]));const sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/a.length);};
+  const rec=sd(r.slice(-120)),all=sd(r),ratio=rec/all;Object.assign(VX,{t:Date.now(),v:rec*Math.sqrt(8760)*100,ratio,src:'קירוב: תנודתיות ממומשת של SPY (לא VIX)',lvl:ratio>=1.5?'high':ratio>=1.2?'mid':ratio<.8?'low':'norm',approx:true});return;}}catch(e){}
+ VX.t=Date.now();VX.v=null;}
+const VXL={high:'גבוהה',mid:'מוגברת',norm:'רגילה',low:'נמוכה'};
+function skRefresh(){skDerive().catch(()=>{});skVix().catch(()=>{});}
+setTimeout(skRefresh,6000);setInterval(()=>{if(!document.hidden)skRefresh();},300000);
+
+/* ----- דעות הוועדה על איתות ----- */
+function skReal(s){const R=realFam(),fs=[...new Set((s.fams||[]).map(f=>f[0]))];let nn=0,es=[];fs.forEach(f=>{const r=R[f];if(r&&r.n>=3){nn+=r.n;es.push(r.sr/(r.n+6));}});
+ const e=es.length?es.reduce((a,b)=>a+b,0)/es.length:null;return {e,n:nn};}
+function committee(s){const V=[],cat=(ASSET_PROFILES[s.asset]||{}).cat,d=s.d;
+ {const hb=TFORD.slice(TFORD.indexOf(s.tf)+1).map(k=>s.bias&&s.bias[k]).filter(v=>v!=null),m=hb.length?hb.reduce((a,b)=>a+b,0)/hb.length*d:null;
+  V.push(['htf',m==null?0:m>=.5?1:m>=.17?0:-1,m==null?'אין טיים-פריים גבוה לבדיקה':m>=.5?'H4/Daily חזקים עם הכיוון':m>=.17?'H4/Daily מיושרים קלות עם הכיוון':'H4/Daily נגד או ניטרליים']);}
+ {const ev=skNextEvent(s.asset,6);V.push(['evt',ev?-1:0,ev?esc(ev.name)+' בעוד '+dur(ev.ts-Date.now()):'אין אירוע גדול ב-6 שעות הקרובות']);}
+ {const n=(s.cats||[]).length;V.push(['typ',n>=3?1:n===2?0:-1,n+' סוגי תנאים מסכימים']);}
+ {const ce=((typeof COSTP!=='undefined'&&COSTP[cat])||.001)*s.e/Math.max(s.risk,1e-9);V.push(['cost',ce<=.08?1:ce<=.15?0:-1,'עלות מסחר ≈ '+ce.toFixed(2)+'R מהסיכון']);}
+ {const r=skReal(s);V.push(['real',r.e==null||r.n<10?0:r.e>.12?1:r.e<-.12?-1:0,r.e==null||r.n<10?'מדגם קטן ('+r.n+' עסקאות אמיתיות), אין דעה':'תוחלת אמיתית '+(r.e>=0?'+':'')+r.e.toFixed(2)+'R לעסקה ('+r.n+')']);}
+ {const D=DER[s.asset];if(D&&Date.now()-D.t<6e5){const f=D.fr,crowdL=f>.0003,crowdS=f<-.0001;V.push(['der',crowdL?(d>0?-1:1):crowdS?(d<0?-1:1):0,'Funding '+(f*100).toFixed(3)+'%'+(crowdL?' (עומס לונגים)':crowdS?' (עומס שורטים)':' (מאוזן)')+(D.oi!=null?' · OI 24ש׳ '+(D.oi>=0?'+':'')+D.oi.toFixed(1)+'%':'')]);}}
+ if(VX.lvl&&VX.v!=null&&(cat==='indices'||cat==='crypto')){V.push(['vix',VX.lvl==='high'&&d>0?-1:0,'תנודתיות '+VXL[VX.lvl]+(VX.approx?' (קירוב)':'')]);}
+ const sum=V.reduce((a,v)=>a+v[1],0);return {V,sum,verdict:sum>=2?'הוועדה בעד':sum>=0?'הוועדה מסתייגת':'הוועדה נגד'};}
+function cmBadge(s){if(s.eng==='CEO')return '';try{const c=committee(s);return `<span class="badge ${c.sum>=2?'b-w':c.sum>=0?'b-md':'b-hi'}" title="${c.V.map(v=>(v[1]>0?'+ ':v[1]<0?'- ':'· ')+(SKILLS.find(k=>k.id===v[0])||{}).n).join('\n')}">ועדה ${c.sum>0?'+':''}${c.sum}</span>`;}catch(e){return '';}}
+
+/* ----- מה השתנה ----- */
+const CHG={prev:null,init:false};
+function chgSnapNow(){const seen={};appData.signals.filter(s=>s.src!=='backfill').slice(0,200).forEach(s=>{seen[s.key]=(s.done||s.st!=='open')?'c':'o';});const bias={},scen={};
+ Object.keys(SIG).forEach(a=>{const s=SIG[a];if(!s||!s.tfs)return;bias[a]={H4:s.tfs.H4?+s.tfs.H4.bias.toFixed(2):null,Daily:s.tfs.Daily?+s.tfs.Daily.bias.toFixed(2):null};try{const B=lsBuild(a);if(B&&B.list)B.list.forEach(x=>{scen[x.key]=x.st;});}catch(e){}});
+ return {t:Date.now(),seen,bias,scen,nsig:Object.keys(SIG).filter(a=>SIG[a]&&SIG[a].tfs).length};}
+function chgInit(){if(CHG.init)return;CHG.init=true;CHG.prev=appData.lastVisit||null;}
+function chgSave(){chgInit();const n=chgSnapNow();if(!n.nsig)return;appData.lastVisit=n;try{saveData();}catch(e){}}
+setInterval(()=>{if(!document.hidden)chgSave();},60000);document.addEventListener('visibilitychange',()=>{if(document.hidden)chgSave();});
+function chgDiff(){chgInit();const p=CHG.prev;if(!p)return {first:true};const now=chgSnapNow(),o={t:p.t,newS:[],closed:[],flips:[],scen:[]};
+ appData.signals.filter(s=>s.src!=='backfill').forEach(s=>{const was=p.seen[s.key],is=(s.done||s.st!=='open')?'c':'o';if(!was&&is==='o')o.newS.push(s);else if(!was&&is==='c')o.closed.push(s);else if(was==='o'&&is==='c')o.closed.push(s);});
+ Object.keys(now.bias).forEach(a=>{['H4','Daily'].forEach(k=>{const b0=p.bias&&p.bias[a]?p.bias[a][k]:null,b1=now.bias[a][k];if(b0!=null&&b1!=null&&Math.sign(b0)!==Math.sign(b1)&&Math.abs(b1-b0)>=.17)o.flips.push({a,k,b0,b1});});});
+ Object.keys(now.scen).forEach(k=>{const a=p.scen&&p.scen[k],b=now.scen[k];if(a&&a!==b&&(b==='fired'||b==='hit'||b==='failed'||b==='armed'))o.scen.push({k,a,b});});
+ o.past=skEvents().filter(e=>e.ts>p.t&&e.ts<Date.now()&&Object.values(e.aff).includes('high'));return o;}
+function chgHTML(){const o=chgDiff();if(o.first)return '<p class="muted small">זו הפעם הראשונה שנשמרת תמונת מצב. בביקור הבא תראה כאן מה השתנה.</p>';
+ const nm=a=>(ASSET_PROFILES[a]||{short:a}).short,L=[];
+ if(o.newS.length)L.push(`<b>${o.newS.length}</b> איתותים חדשים: ${o.newS.slice(0,4).map(s=>nm(s.asset)+' '+s.tf+' '+(s.d>0?'לונג':'שורט')).join(', ')}`);
+ if(o.closed.length){const r=o.closed.reduce((a,s)=>a+(+s.R||0),0);L.push(`<b>${o.closed.length}</b> איתותים נסגרו, סך הכול <b class="${r>=0?'g':'r'}" dir="ltr">${r>=0?'+':''}${r.toFixed(1)}R</b>`);}
+ o.flips.forEach(f=>L.push(`הטיית ${f.k} ב${nm(f.a)} התהפכה (${f.b0>0?'עולה':'יורדת'} ← ${f.b1>0?'עולה':'יורדת'})`));
+ if(o.scen.length)L.push(`<b>${o.scen.length}</b> תרחישי לייב השתנו: ${o.scen.slice(0,3).map(x=>{const q=x.k.split('|');return nm(q[0])+' '+(LSS[x.b]||[x.b])[0];}).join(', ')}`);
+ if(o.past.length)L.push('אירועי מאקרו שעברו: '+o.past.slice(0,2).map(e=>esc(e.name)).join(', '));
+ return `<div class="muted small" style="margin-bottom:6px">מאז ${ilTime(o.t)} (לפני ${dur(Date.now()-o.t)})</div>`+(L.length?'<ul class="doc" style="padding-right:18px">'+L.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p class="muted small">אין שינוי משמעותי.</p>')+`<button class="mini-btn" onclick="CHG.prev=chgSnapNow();appData.lastVisit=CHG.prev;saveData();renderSignalsUI();if(currentSector==='home')homePaint();">סמן כנקרא</button>`;}
+
+/* ----- כרטיס הוועדה ----- */
+function skStatus(id,asset){const s=SIG[asset];try{
+ if(id==='htf'){const o=s&&s.tfs;if(!o)return 'ממתין לנתונים';return ['H4','Daily'].map(k=>o[k]?k+' '+(o[k].bias>=0?'+':'')+o[k].bias.toFixed(2):'').filter(Boolean).join(' · ');}
+ if(id==='evt'){const e=skNextEvent(asset,48);return e?esc(e.name)+' בעוד '+dur(e.ts-Date.now()):'אין אירוע גדול ב-48 שעות';}
+ if(id==='dup'){const g=GRP[asset];return g?'קבוצה: '+Object.keys(GRP).filter(a=>GRP[a]===g).map(a=>ASSET_PROFILES[a].short).join(' + '):'לנכס אין קבוצה';}
+ if(id==='typ')return 'נדרשים לפחות 2 סוגי תנאים';
+ if(id==='cost')return 'עלות '+(((typeof COSTP!=='undefined'&&COSTP[ASSET_PROFILES[asset].cat])||.001)*100).toFixed(2)+'%, סטופ מינימלי פי 8 מהעלות';
+ if(id==='real'){const R=realFam(),n=Object.values(R).reduce((a,r)=>a+r.n,0);return 'מבוסס על '+n+' תוצאות משפחה אמיתיות';}
+ if(id==='der'){const D=DER[asset];return D&&Date.now()-D.t<6e5?'Funding '+(D.fr*100).toFixed(3)+'%'+(D.oi!=null?' · OI '+(D.oi>=0?'+':'')+D.oi.toFixed(1)+'%':''):'אין נתונים לנכס הזה (או שהחיבור ל-Binance Futures נכשל)';}
+ if(id==='vix')return VX.v!=null&&VX.lvl?'תנודתיות '+VXL[VX.lvl]+' · '+esc(VX.src):'אין מקור זמין כרגע';
+ if(id==='chg')return 'מאז הביקור הקודם';
+ }catch(e){}return '';}
+function skBlocked(asset){const now=Date.now(),out=[];allClusters(asset).forEach(({tf,c})=>{if(c.pre||c.res&&c.res.done&&0)return;if(c.t<now-24*36e5||!skBase(asset,tf,c)||c.ceo)return;const g=skillGate(asset,tf,c);if(!g.ok)out.push({tf,c,why:g.why});});return out.sort((a,b)=>b.c.t-a.c.t);}
+function skillsCard(asset){
+ const rows=SKILLS.map(k=>{const on=skOn(k.id),b=SKK[k.k];return `<tr><td><b>${k.n}</b> <span class="badge ${b[1]}">${b[0]}</span><div class="muted small">${k.d}</div></td><td class="small">${skStatus(k.id,asset)}</td><td>${k.k==='gate'?`<button class="mini-btn" onclick="skToggle('${k.id}')">${on?'פועל':'כבוי'}</button>`:'<span class="muted small">תמיד</span>'}</td></tr>`;}).join('');
+ let live=[];try{live=liveList(asset,SF.min,false);}catch(e){}
+ const vt=live.length?live.map(s=>{const c=committee(s);return `<div class="g-box" style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><span class="badge ${s.d>0?'b-w':'b-hi'}">${s.d>0?'לונג':'שורט'}</span> <b>${s.tf}</b> · ציון ${s.score}</div><span class="badge ${c.sum>=2?'b-w':c.sum>=0?'b-md':'b-hi'}">${c.verdict} (${c.sum>0?'+':''}${c.sum})</span></div><div class="small" style="margin-top:4px">${c.V.map(v=>`<span class="${v[1]>0?'g':v[1]<0?'r':'muted'}">${v[1]>0?'▲':v[1]<0?'▼':'●'} ${(SKILLS.find(k=>k.id===v[0])||{}).n}: ${v[2]}</span>`).join('<br>')}</div></div>`;}).join(''):'<p class="muted small">אין כרגע איתות חי שעבר את כל השערים. זה לגיטימי: "אין איתות" הוא תוצאה.</p>';
+ const bl=skBlocked(asset),bh=bl.length?'<ul class="doc" style="padding-right:18px">'+bl.slice(0,8).map(x=>`<li>${x.c.d>0?'לונג':'שורט'} ${x.tf} (${fmtT(x.c.t)}, ציון ${x.c.score}): ${x.why.map(w=>WHYN[w]).join(', ')}</li>`).join('')+'</ul>':'<p class="muted small">לא נחסם אף איתות ב-24 השעות האחרונות.</p>';
+ return `<div class="card"><div class="card-header"><h3>ועדת סקילים</h3><span class="muted small">חוקים שמסננים ומחוות דעה, לא מודל שפה</span></div>
+ <p class="doc" style="margin-bottom:8px">כל סקיל בודק היבט אחד באיתות. <b>חוסם</b> מוריד איתות לפני שהוא מופיע. <b>יועץ</b> רק נותן דעה (בעד, נגד או ניטרלי) ולא חוסם. אפשר לכבות כל חוסם. ההגדרות והספים הם הערכה שלי ולא הוכחה, והם יכוילו לפי הדוח האמיתי שלך.</p>
+ <div class="table-wrapper"><table style="min-width:0"><thead><tr><th>סקיל</th><th>מצב עכשיו (${esc(ASSET_PROFILES[asset].short)})</th><th>חוסם?</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <h4 style="margin:12px 0 6px">דעת הוועדה על האיתותים החיים</h4>${vt}
+ <h4 style="margin:12px 0 6px">נחסמו ב-24 השעות האחרונות</h4>${bh}
+ <h4 style="margin:12px 0 6px">מה השתנה</h4>${chgHTML()}${typeof srcCard==='function'?srcCard():''}</div>`;}
+/* ===== MultiDesk Pro | דוח ביצועים לפי תקופה + מרכז שליטה (בית) ===== */
+const RPT={per:'7d',bf:false};
+const RPP=[['24h','24 שעות',864e5],['3d','3 ימים',3*864e5],['7d','שבוע',7*864e5],['30d','חודש',30*864e5],['90d','3 חודשים',90*864e5],['all','הכל',0]];
+const rpAgg=L=>{const n=L.length,w=L.filter(s=>s.R>0).length,sr=L.reduce((a,s)=>a+s.R,0);return {n,w,sr,wr:n?w/n*100:0,avg:n?sr/n:0};};
+const rpHr=t=>+new Date(t).toLocaleString('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',hour12:false})%24;
+const rpWd=t=>new Date(t).toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem',weekday:'long'});
+function rpData(){const all=(appData.signals||[]).filter(s=>(s.done||s.st!=='open')&&isFinite(s.R)&&(RPT.bf||s.src!=='backfill')),p=RPP.find(x=>x[0]===RPT.per),now=Date.now();
+ const cur=p[2]?all.filter(s=>s.t>=now-p[2]):all,prev=p[2]?all.filter(s=>s.t<now-p[2]&&s.t>=now-2*p[2]):[];return {cur:cur.sort((a,b)=>a.t-b.t),prev,all};}
+function rpGroup(L,f){const o={};L.forEach(s=>{(Array.isArray(f(s))?f(s):[f(s)]).forEach(k=>{(o[k]=o[k]||[]).push(s);});});return Object.entries(o).map(([k,a])=>({k,...rpAgg(a)})).sort((x,y)=>y.avg-x.avg);}
+function rpTable(rows,minN){return `<div class="table-wrapper"><table style="min-width:0"><thead><tr><th></th><th>איתותים</th><th>הצלחה</th><th>נטו R</th><th>ממוצע</th></tr></thead><tbody>${rows.map(r=>`<tr${r.n<(minN||3)?' style="opacity:.55"':''}><td>${esc(r.k)}</td><td>${r.n}</td><td>${r.wr.toFixed(0)}%</td><td class="${r.sr>=0?'g':'r'}" dir="ltr">${r.sr>=0?'+':''}${r.sr.toFixed(1)}</td><td dir="ltr">${r.avg>=0?'+':''}${r.avg.toFixed(2)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">אין נתונים</td></tr>'}</tbody></table></div><div class="muted small">שורות עמומות: פחות מ-${minN||3} איתותים, לא מובהק.</div>`;}
+const lt=s=>'\u2066'+s+'\u2069';
+function rpRecs(L,tot){const R=[],nm=a=>(ASSET_PROFILES[a]||{short:a}).short,m=(rows,mn)=>rows.filter(r=>r.n>=mn);
+ if(tot.n<30){R.push(['m','יש רק '+tot.n+' איתותים סגורים בתקופה. כל מסקנה כאן היא רמז בלבד, לא הוכחה, ועם פחות מ-30 איתותים אפשר לטעות בקלות.']);}
+ const be=(()=>{const w=L.filter(s=>s.R>0);return w.length?1/(1+w.reduce((a,s)=>a+s.R,0)/w.length)*100:null;})();
+ if(be!=null&&tot.n>=8)R.push([tot.wr>=be?'g':'r','אחוז ההצלחה '+tot.wr.toFixed(0)+'% מול נקודת איזון של כ-'+be.toFixed(0)+'% לפי גודל הרווח הממוצע. '+(tot.wr>=be?'מעל האיזון.':'מתחת לאיזון, ולכן המערכת מפסידה בתקופה הזו.')]);
+ const dims=[['נכס',s=>nm(s.asset)],['טיים-פריים',s=>s.tf],['כיוון',s=>s.d>0?'לונג':'שורט'],['חלון שעות',s=>{const h=rpHr(s.t);return h<6?'לילה 00-06':h<12?'בוקר 06-12':h<18?'צהריים 12-18':'ערב 18-24';}],['דרגה',s=>s.grade]];
+ dims.forEach(([t,f])=>{const g=m(rpGroup(L,f),4);if(g.length<2)return;const b=g[0],w=g[g.length-1];if(w.avg<-.25)R.push(['r',`${t}: "${w.k}" מפסיד (${lt(w.avg.toFixed(2)+'R')} לאיתות, ${w.n} איתותים). שקול לצמצם או להשבית.`]);if(b.avg>.15&&b.k!==w.k)R.push(['g',`${t}: "${b.k}" הטוב ביותר (${lt((b.avg>=0?'+':'')+b.avg.toFixed(2)+'R')}, ${b.n} איתותים). שווה להתמקד בו.`]);});
+ const fam=m(rpGroup(L,s=>[...new Set((s.fams||[]).map(f=>f[0]))]),5);if(fam.length>=3){const w=fam.slice(-2).filter(x=>x.avg<-.3),b=fam.slice(0,2).filter(x=>x.avg>.1);if(w.length)R.push(['r','אסטרטגיות חלשות: '+w.map(x=>x.k+' ('+lt(x.avg.toFixed(2)+'R')+', '+x.n+')').join(', ')+'.']);if(b.length)R.push(['g','אסטרטגיות טובות: '+b.map(x=>x.k+' ('+lt('+'+x.avg.toFixed(2)+'R')+', '+x.n+')').join(', ')+'.']);}
+ const sh=L.filter(s=>s.d<0).length;if(L.length>=10&&(sh/L.length>.75||sh/L.length<.25))R.push(['r','הטיית כיוון: '+Math.round(sh/L.length*100)+'% מהאיתותים הם '+(sh/L.length>.5?'שורט':'לונג')+'. אם השוק נע בכיוון ההפוך, זה מסביר הפסדים.']);
+ const dup=Object.values(L.reduce((o,s)=>{const k=s.t+'|'+s.d;o[k]=(o[k]||0)+1;return o;},{})).filter(v=>v>1).length;if(dup>=2)R.push(['r',dup+' פעמים נפתחו איתותים כפולים באותו נר ובאותו כיוון (נכסים קשורים). זו אותה עסקה פעמיים.']);
+ const sc=m(rpGroup(L,s=>s.score>=80?'80 ומעלה':s.score>=70?'70-79':'מתחת ל-70'),4);if(sc.length>=2){const hi=sc.find(x=>x.k==='80 ומעלה'),lo=sc.find(x=>x.k==='מתחת ל-70');if(hi&&lo&&hi.avg<lo.avg)R.push(['r','ציון גבוה לא מנבא הצלחה בתקופה הזו (80+ ממוצע '+lt(hi.avg.toFixed(2)+'R')+' מול '+lt(lo.avg.toFixed(2)+'R')+'). הציון עדיין לא אמין.']);}
+ if(R.filter(r=>r[0]!=='m').length===0&&tot.n>=8)R.push(['m','אין כרגע דפוס חריג שמצדיק שינוי. כדאי להמשיך לצבור נתונים.']);return R;}
+function rpEq(L){if(L.length<2)return '';let e=0;const a=[0,...L.map(s=>e+=s.R)],mn=Math.min(...a),mx=Math.max(...a),r=(mx-mn)||1,pts=a.map((v,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(46-(v-mn)/r*42).toFixed(1)}`).join(' '),z=46-(0-mn)/r*42;
+ return `<svg viewBox="0 0 100 50" preserveAspectRatio="none" style="width:100%;height:90px"><line x1="0" x2="100" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" stroke="#334" stroke-dasharray="2 2" stroke-width=".6"/><polyline points="${pts}" fill="none" stroke="${e>=0?'#3ecf8e':'#f0616d'}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;}
+function rpText(){const D=rpData(),t=rpAgg(D.cur);return `דוח ${RPP.find(x=>x[0]===RPT.per)[1]}: ${t.n} איתותים, הצלחה ${t.wr.toFixed(0)}%, נטו ${t.sr.toFixed(1)}R. `+rpRecs(D.cur,t).map(r=>r[1]).join(' ');}
+function rpCopy(){const t=rpText();if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('הועתק'),()=>toast('לא הצלחתי להעתיק'));}
+function renderReport(){const box=$('rpCard');if(!box)return;const D=rpData(),L=D.cur,t=rpAgg(L),pv=rpAgg(D.prev),nm=a=>(ASSET_PROFILES[a]||{short:a}).short,hasP=RPT.per!=='all';
+ const btn=RPP.map(([k,l])=>`<button class="tf-btn ${RPT.per===k?'active':''}" onclick="RPT.per='${k}';renderReport()">${l}</button>`).join('');
+ const recs=rpRecs(L,t),det=(h,b)=>`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">${h}</summary>${b}</details>`;
+ const fam=rpGroup(L,s=>[...new Set((s.fams||[]).map(f=>f[0]))]).filter(r=>r.n>=3),best=L.slice().sort((a,b)=>b.R-a.R),sl=s=>`<li>${nm(s.asset)} ${s.tf} ${s.d>0?'לונג':'שורט'} · ${fmtT(s.t)} · <b class="${s.R>=0?'g':'r'}" dir="ltr">${s.R>=0?'+':''}${s.R.toFixed(2)}R</b>${s.eng==='CEO'?' · CEO':''} · ציון ${s.score}</li>`;
+ box.innerHTML=`<div class="card-header"><h3>דוח ביצועים לפי תקופה</h3><div><button class="mini-btn" onclick="rpCopy()">העתק סיכום</button> <button class="mini-btn" onclick="exportReportCopy()">העתק נתונים לשליחה</button> <button class="mini-btn" onclick="exportReportFile()">הורד</button></div></div>
+ <div class="tf-bar" style="margin-bottom:8px">${btn}<span class="muted small">|</span><button class="tf-btn ${RPT.bf?'active':''}" onclick="RPT.bf=!RPT.bf;renderReport()">${RPT.bf?'כולל היסטוריה מדומה (backfill)':'רק איתותים אמיתיים'}</button></div>
+ <div class="stats-grid"><div class="stat-card"><span>איתותים סגורים</span><h2>${t.n}</h2>${hasP?`<div class="muted small">קודם: ${pv.n}</div>`:''}</div><div class="stat-card"><span>הצלחה</span><h2>${t.n?t.wr.toFixed(0)+'%':'-'}</h2>${hasP&&pv.n?`<div class="muted small">קודם: ${pv.wr.toFixed(0)}%</div>`:''}</div><div class="stat-card"><span>נטו</span><h2 class="${t.sr>=0?'g':'r'}" dir="ltr">${t.n?(t.sr>=0?'+':'')+t.sr.toFixed(1)+'R':'-'}</h2>${hasP&&pv.n?`<div class="muted small" dir="ltr">קודם: ${pv.sr>=0?'+':''}${pv.sr.toFixed(1)}R</div>`:''}</div><div class="stat-card"><span>ממוצע לאיתות</span><h2 class="${t.avg>=0?'g':'r'}" dir="ltr">${t.n?(t.avg>=0?'+':'')+t.avg.toFixed(2)+'R':'-'}</h2></div></div>
+ ${rpEq(L)}
+ <h4 style="margin:10px 0 6px">מסקנות והמלצות (כמה שיש, לא חייבת להיות אחת)</h4><ul class="doc" style="padding-right:18px">${recs.map(r=>`<li class="${r[0]==='g'?'g':r[0]==='r'?'r':'muted'}">${esc(r[1])}</li>`).join('')}</ul>
+ ${det('לפי נכס',rpTable(rpGroup(L,s=>nm(s.asset)),3))}${det('לפי טיים-פריים',rpTable(rpGroup(L,s=>s.tf),3))}${det('לפי כיוון',rpTable(rpGroup(L,s=>s.d>0?'לונג':'שורט'),3))}${det('לפי שעות (שעון ישראל)',rpTable(rpGroup(L,s=>{const h=rpHr(s.t);return h<6?'לילה 00-06':h<12?'בוקר 06-12':h<18?'צהריים 12-18':'ערב 18-24';}),3))}${det('לפי יום בשבוע',rpTable(rpGroup(L,s=>rpWd(s.t)),3))}${det('לפי דרגה וציון',rpTable([...rpGroup(L,s=>'דרגה '+s.grade),...rpGroup(L,s=>s.score>=80?'ציון 80+':s.score>=70?'ציון 70-79':'ציון מתחת ל-70')],3))}${det('אסטרטגיות: הטובות והחלשות',rpTable([...fam.slice(0,6),...fam.slice(-6).filter(x=>!fam.slice(0,6).includes(x))],3)+'<div class="muted small">איתות נספר לכל המשפחות שהשתתפו בו, לכן הסכומים לא מצטברים לסך הכול.</div>')}
+ ${det('האיתותים הכי טובים והכי חלשים',`<div class="g-tab"><div class="g-box"><b class="g">הטובים</b><ul class="doc" style="padding-right:18px">${best.slice(0,5).map(sl).join('')||'<li class="muted">אין</li>'}</ul></div><div class="g-box"><b class="r">החלשים</b><ul class="doc" style="padding-right:18px">${best.slice(-5).reverse().map(sl).join('')||'<li class="muted">אין</li>'}</ul></div></div>`)}`;}
+
+/* ===== מרכז שליטה: רצועת "מה חשוב עכשיו" לדף הבית ===== */
+let _hb={t:0,v:[]};
+function homeScen(){if(Date.now()-_hb.t<15000)return _hb.v;const out=[];Object.keys(ASSET_PROFILES).forEach(a=>{try{const B=SIG[a]&&SIG[a].tfs?lsBuild(a):null;if(B&&B.list)B.list.forEach(x=>{if(['fired','armed','near'].includes(x.st))out.push({a,x});});}catch(e){}});
+ const o={fired:0,armed:1,near:2};out.sort((p,q)=>o[p.x.st]-o[q.x.st]);_hb={t:Date.now(),v:out};return out;}
+function homeBrief(){const now=Date.now(),cur=currentAsset,nm=a=>ASSET_PROFILES[a].short;
+ let ev=null;const cat=ASSET_PROFILES[cur].cat;ev=skEvents().find(e=>e.aff[cat]==='high'&&e.ts>now-30*6e4);
+ const sess=Object.values(SESS).map(s=>({s,st:sessionState(s,now)})).filter(x=>x.st.open).map(x=>x.s.short||x.s.name);
+ const evC=ev?(ev.ts-now<2*36e5&&ev.ts>now-30*6e4?'b-hi':ev.ts-now<24*36e5?'b-md':'b-lo'):'b-lo';
+ const vx=VX.v!=null&&VX.lvl?`<span class="badge ${VX.lvl==='high'?'b-hi':VX.lvl==='mid'?'b-md':'b-lo'}">תנודתיות ${VXL[VX.lvl]}${VX.approx?' (קירוב)':''}</span>`:'<span class="badge b-lo">אין מקור VIX</span>';
+ const open=appData.signals.filter(s=>!s.done&&s.st==='open').length;
+ const sc=homeScen().slice(0,4),bl=(()=>{let n=0;Object.keys(SIG).forEach(a=>{try{n+=skBlocked(a).length;}catch(e){}});return n;})();
+ const mine=appData.signals.filter(s=>s.src!=='backfill'&&(s.done||s.st!=='open')&&isFinite(s.R)).sort((a,b)=>a.t-b.t),last=mine.slice(-30);let e=0;const eq=[0,...last.map(s=>e+=s.R)];
+ return `<div class="brief"><div class="chips"><span class="badge ${evC}" title="האירוע הגדול הבא שמשפיע על הנכס הנבחר">${ev?'🔥 '+esc(ev.name)+' · '+(ev.ts>now?'בעוד '+dur(ev.ts-now):'לפני '+dur(ev.ts-now)):'אין אירוע גדול קרוב'}</span><span class="badge b-pu">${sess.length?'פתוחים: '+sess.join(', '):'אין סשן גדול פתוח'}</span>${vx}<span class="badge b-lo">${open} איתותים פתוחים</span><span class="badge ${bl?'b-md':'b-lo'}" title="איתותים שהוועדה חסמה ב-24 השעות האחרונות">הוועדה חסמה ${bl}</span></div></div>
+ <div class="two-col"><div class="card"><div class="card-header"><h3>מה מחכים לראות</h3><button class="mini-btn" onclick="switchSector('signals',document.querySelector('[data-sec=signals]'))">לכל התרחישים</button></div>${sc.length?sc.map(({a,x})=>`<div class="srow" onclick="selectAsset('${a}');switchSector('signals',document.querySelector('[data-sec=signals]'))"><span class="badge ${x.d>0?'b-w':'b-hi'}">${x.d>0?'לונג':'שורט'}</span><b>${esc(nm(a))}</b><span class="muted small">${esc(x.name)}</span><span class="badge ${LSS[x.st][1]}" style="margin-inline-start:auto">${LSS[x.st][0]}</span></div>`).join(''):'<p class="muted small">אין כרגע תרחיש קרוב או פעיל. התרחישים נבנים מהרמות של הנכסים שנטענו בסקטור האיתותים.</p>'}</div>
+ <div class="card"><div class="card-header"><h3>מה השתנה מאז הביקור הקודם</h3></div>${chgHTML()}</div></div>
+ <div class="card"><div class="card-header"><h3>עקומת ההון האמיתית שלך (30 איתותים אחרונים)</h3><button class="mini-btn" onclick="switchSector('performance',document.querySelector('[data-sec=performance]'))">לדוח המלא</button></div>${last.length>=2?`${spark(eq,e>=0)}<div class="muted small" dir="ltr">${e>=0?'+':''}${e.toFixed(1)}R · ${last.length} איתותים</div>`:'<p class="muted small">עדיין אין מספיק איתותים אמיתיים שנסגרו.</p>'}</div>`;}
+/* ===== MultiDesk Pro | מקורות חלופיים כשבינאנס לא נגיש (Bybit, OKX, Yahoo דרך פרוקסי) + בריאות מקורות ===== */
+const SRCH={};
+function srcMark(n,ok){SRCH[n]={ok,t:Date.now()};}
+/* מיפוי נכס לסימבולים בבורסות חלופיות. נכס שלא רשום כאן אין לו חלופה בבורסות קריפטו */
+const ALT={
+ BTCUSD:{bybit:'BTCUSDT',okx:'BTC-USDT-SWAP'},ETHUSD:{bybit:'ETHUSDT',okx:'ETH-USDT-SWAP'},
+ XAUUSD:{bybit:'XAUTUSDT',okx:'XAU-USDT-SWAP'},XAGUSD:{okx:'XAG-USDT-SWAP'},
+ EURUSD:{},US500:{},NAS100:{}};
+const ALTIV={'15m':{by:'15',ok:'15m',ms:9e5},'1h':{by:'60',ok:'1H',ms:36e5},'4h':{by:'240',ok:'4H',ms:144e5},'1d':{by:'D',ok:'1D',ms:864e5}};
+async function altBybit(a,iv,lim){const m=ALT[a]&&ALT[a].bybit,q=ALTIV[iv];if(!m||!q)return null;
+ const j=await hj(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${m}&interval=${q.by}&limit=${Math.min(lim,1000)}`);
+ const L=j&&j.result&&j.result.list;if(!Array.isArray(L)||L.length<261)return null;
+ return {src:{api:'alt',sym:m,label:'Bybit '+m+' (חלופה)'},data:L.slice().reverse().map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],tc:+k[0]+q.ms-1}))};}
+async function altOkx(a,iv,lim){const m=ALT[a]&&ALT[a].okx,q=ALTIV[iv];if(!m||!q)return null;
+ const B='https://www.okx.com/api/v5/market/';let rows=[];const j=await hj(`${B}candles?instId=${m}&bar=${q.ok}&limit=300`);
+ if(!j||!Array.isArray(j.data)||!j.data.length)return null;rows=j.data.slice();
+ for(let p=0;p<4&&rows.length<Math.min(lim,700);p++){try{const h=await hj(`${B}history-candles?instId=${m}&bar=${q.ok}&limit=100&after=${rows[rows.length-1][0]}`);if(!h||!h.data||!h.data.length)break;rows=rows.concat(h.data);}catch(e){break;}}
+ if(rows.length<261)return null;
+ return {src:{api:'alt',sym:m,label:'OKX '+m+' (חלופה)'},data:[...new Map(rows.map(k=>[k[0],k])).values()].reverse().filter(k=>k[8]==null||k[8]==='1').map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],tc:+k[0]+q.ms-1}))};}
+/* אינדקסים ויורו: Yahoo אינו שולח כותרות CORS, לכן רק דרך פרוקסי ציבורי. לא אמין, ומסומן ככזה */
+const YH_PX=['https://corsproxy.io/?','https://api.allorigins.win/raw?url='];
+async function altYahoo(a,iv,lim){const p=ASSET_PROFILES[a],q=ALTIV[iv];if(!p||!p.yh||!q||iv==='4h')return null;
+ const rg=iv==='15m'?'60d':iv==='1h'?'730d':'10y',yi=iv==='15m'?'15m':iv==='1h'?'60m':'1d',u=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(p.yh)}?range=${rg}&interval=${yi}`;
+ for(const px of YH_PX){try{const j=await hj(px+encodeURIComponent(u));const r=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!r||!r.timestamp)continue;const Q=r.indicators.quote[0],o=[];
+  r.timestamp.forEach((t,i)=>{if(Q.close[i]!=null&&Q.open[i]!=null)o.push({t:t*1000,o:Q.open[i],h:Q.high[i],l:Q.low[i],c:Q.close[i],v:Q.volume[i]||0,tc:t*1000+q.ms-1});});
+  if(o.length>=261)return {src:{api:'alt',sym:p.yh,label:'Yahoo '+p.yh+' (פרוקסי ציבורי, לא אמין)'},data:o.slice(-lim)};}catch(e){}}return null;}
+async function altKlines(asset,iv,lim){
+ for(const [n,f] of [['Bybit',altBybit],['OKX',altOkx],['Yahoo',altYahoo]]){try{const r=await f(asset,iv,lim);if(r){srcMark(n,true);return r;}srcMark(n,false);}catch(e){srcMark(n,false);}}
+ return null;}
+/* מחיר וסטטיסטיקה ל-24 שעות לדף הבית, כשהמקור הראשי נכשל */
+async function altTicker(a){const A=ALT[a]||{};
+ if(A.bybit){try{const j=await hj('https://api.bybit.com/v5/market/tickers?category=linear&symbol='+A.bybit),t=j&&j.result&&j.result.list&&j.result.list[0];if(t&&t.lastPrice){srcMark('Bybit',true);return {p:+t.lastPrice,ch:+t.price24hPcnt*100,hi:+t.highPrice24h,lo:+t.lowPrice24h,v:+t.turnover24h,t:Date.now(),lab:'Bybit (חלופה)'};}}catch(e){srcMark('Bybit',false);}}
+ if(A.okx){try{const j=await hj('https://www.okx.com/api/v5/market/ticker?instId='+A.okx),t=j&&j.data&&j.data[0];if(t&&t.last){srcMark('OKX',true);return {p:+t.last,ch:(+t.last/+t.open24h-1)*100,hi:+t.high24h,lo:+t.low24h,v:+t.volCcy24h,t:Date.now(),lab:'OKX (חלופה)'};}}catch(e){srcMark('OKX',false);}}
+ return null;}
+/* נגזרות חלופיות */
+async function altDeriv(a){const A=ALT[a]||{};
+ if(A.okx){try{const f=await hj('https://www.okx.com/api/v5/public/funding-rate?instId='+A.okx),r=f&&f.data&&f.data[0];if(r&&r.fundingRate!=null){srcMark('OKX',true);return {t:Date.now(),fr:+r.fundingRate,oi:null,alt:'OKX'};}}catch(e){}}
+ if(A.bybit){try{const j=await hj('https://api.bybit.com/v5/market/tickers?category=linear&symbol='+A.bybit),t=j&&j.result&&j.result.list&&j.result.list[0];if(t&&t.fundingRate!=null){srcMark('Bybit',true);return {t:Date.now(),fr:+t.fundingRate,oi:null,alt:'Bybit'};}}catch(e){}}
+ return null;}
+/* כרטיס בריאות מקורות */
+function srcCard(){const rows=Object.entries(SRCH);if(!rows.length)return '';
+ return `<h4 style="margin:12px 0 6px">מקורות נתונים חלופיים</h4><p class="muted small">כשבינאנס לא נגיש, המערכת מנסה אוטומטית את Bybit, אחר כך OKX, ולנכסים בלי בורסת קריפטו גם Yahoo דרך פרוקסי ציבורי. נתונים מחלופה לא כוללים נפח קנייה/מכירה אגרסיבי, ולכן אסטרטגיות Taker מנוטרלות שם.</p><div>${rows.map(([n,s])=>`<span class="badge ${s.ok?'b-w':'b-hi'}">${n}: ${s.ok?'עבד':'נכשל'} · ${new Date(s.t).toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit'})}</span> `).join('')}</div>`;}
 </script></body></html>
