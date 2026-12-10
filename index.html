@@ -277,6 +277,7 @@ body.sec-home #assetDnaCard{display:none}
 
  <div id="sector-home" class="sector active"><div id="homeRoot"></div></div>
  <div id="sector-news" class="sector">
+  <div id="mbNews"></div>
   <div class="card"><div class="card-header"><h3>המלצות חמות עכשיו</h3><span class="muted small" id="hotMeta"></span></div><div class="grid-auto" id="hotGrid"></div>
    <p class="muted small" style="margin-top:8px">נוצר אוטומטית מאירועים קרובים, סשנים וניתוח טכני חי. כלי לימוד והדמיה.</p></div>
   <div class="card"><div class="card-header"><h3>לוח סשנים חי (שעון ישראל)</h3></div><div class="grid-auto" id="sessBoard"></div></div>
@@ -769,7 +770,7 @@ function switchSector(id,btn){document.querySelectorAll('.sector').forEach(e=>e.
 function onShow(id){
  if(id==='agents'){agLoad();}
  if(id==='home')renderHome();
- if(id==='news'){loadNewsWidgets();renderSessBoard();}
+ if(id==='news'){loadNewsWidgets();renderSessBoard();mbPaint();}
  if(id==='analysis'){setTimeout(loadTradingViewChart,80);tvWidget('tvTA','technical-analysis',{symbol:ASSET_PROFILES[currentAsset].tv,interval:'1h',showIntervalTabs:true},430);renderAnalysis();mapStart();setTimeout(()=>{renderZones();renderWhy();renderScen();renderLS();},350);}
  if(id==='signals'){renderSignalsUI();}
  if(id==='lab'){renderLab();}
@@ -2187,6 +2188,7 @@ function homePaint(){const box=$('homeRoot');if(!box)return;const keys=Object.ke
  box.innerHTML=`<div class="hero"><div class="hero-bg"></div><div class="hero-l"><div class="eyebrow"><span class="live-dot"></span> MULTIDESK PRO · שוק חי</div><h1>${greet()}. ${mood}</h1><p>${[lead,fg].filter(Boolean).join(' · ')||'הנתונים נטענים מ-Binance בזמן אמת'}</p><div class="hero-cta"><button class="action-btn btn-accent" onclick="switchSector('signals',document.querySelector('[data-sec=signals]'))">פתח איתותים</button><button class="action-btn" onclick="switchSector('analysis',document.querySelector('[data-sec=analysis]'))">גרף חי</button><button class="action-btn" onclick="cmdOpen()">חיפוש מהיר · Ctrl K</button></div></div>
  <div class="hero-r">${HM.fg?gauge(HM.fg.v)+`<div class="gl2">${esc(HM.fg.l)}<span>מדד פחד וחמדנות</span></div>`:'<div class="muted small">אין מדד</div>'}</div></div>
  ${homeBrief()}
+ ${morningHTML(false)}
  <div class="sec-title"><h3>שוק עכשיו</h3><span class="muted small">${HM.t?'עודכן '+new Date(HM.t).toLocaleTimeString('he-IL'):''} · רענון כל 20 שניות</span></div><div class="tiles">${tiles}</div>
  <div class="two-col"><div class="card"><div class="card-header"><h3>איתותים פתוחים לפי ציון</h3><button class="mini-btn" onclick="switchSector('signals',document.querySelector('[data-sec=signals]'))">לכל האיתותים</button></div>${sg}</div>
  <div class="card"><div class="card-header"><h3>הביצועים החיים שלך</h3></div><div class="kv"><div><span>נסגרו</span>${st.n}</div><div><span>הצלחה</span>${st.n?st.wr.toFixed(0)+'%':'-'}</div><div><span>נטו</span><b class="${st.sr>=0?'g':'r'}">${st.n?(st.sr>=0?'+':'')+st.sr.toFixed(1)+'R':'-'}</b></div><div><span>PF</span>${st.n?st.pf.toFixed(2):'-'}</div></div><p class="muted small" style="margin-top:8px">נספרות רק עסקאות שנרשמו בזמן אמת, בלי backfill.</p></div></div>
@@ -2826,7 +2828,28 @@ function srcCard(){const rows=Object.entries(SRCH);if(!rows.length)return '';
 /* ===== הוועדה ⇄ האיתותים: חותמת, חסימת אירועים, תרחישי לייב, ביקורת ===== */
 const TFMS={M15:9e5,H1:36e5,H4:144e5,Daily:864e5},CMT_EVH={M15:3,H1:8,H4:24,Daily:72};
 const CMTC={ctx:{},rev:{}};
-setTimeout(()=>{if(!AG.d)hj('analyses.json?t='+Date.now()).then(d=>{AG.d=d;AG.t=Date.now();}).catch(()=>{});},400);
+setTimeout(()=>{if(!AG.d)hj('analyses.json?t='+Date.now()).then(d=>{AG.d=d;AG.t=Date.now();mbPaint();if(currentSector==='home')homePaint();}).catch(()=>{});},400);
+/* ===== ניתוח וחדשות הבוקר (מתוך analyses.json) בסקטור מרכז ובסקטור חדשות ===== */
+function mbVC(v){return v==='לבצע'?'b-w':v==='לוותר'?'b-hi':'b-md';}
+function mbT(t){try{return new Date(t).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+function mbOpen(a){AG.a=a;switchSector('agents',document.querySelector('[data-sec=agents]'));}
+function morningHTML(full){const d=AG.d;if(!d||!d.assets)return '';const now=Date.now(),up=d.updated?+new Date(d.updated):0,old=!up||now-up>30*36e5;
+ const A=['XAUUSD','BTCUSD'].filter(k=>d.assets[k]).map(k=>{const x=d.assets[k],r=x.risk||{},m=x.macro||{},t=x.technical||{};
+  return `<div class="card" style="margin:0"><div class="card-header"><h3>${esc(x.name||k)} · ${fmtP(+x.price)}</h3><span class="badge ${mbVC(r.verdict)}">${esc(r.verdict||'-')}</span></div>
+  <p class="muted small" style="margin-bottom:6px">מגמה: ${esc(t.trend||'')} · סיכון ${esc(r.risk_level||'')}</p>
+  <div class="doc"><p>${esc(full?(t.summary||''):(m.key||''))}</p>${full?`<p><b class="ac">מאקרו:</b> ${esc(m.key||'')}</p><p><b class="ac">התוכנית:</b> ${esc(r.plan||'')}</p>`:''}</div>
+  <div class="hero-cta" style="margin-top:8px"><button class="mini-btn" onclick="mbOpen('${k}')">לניתוח המלא בחדר הניתוחים</button></div></div>`;}).join('');
+ const ev=(d.events||[]).filter(e=>+new Date(e.t)>now-3*36e5).slice(0,full?8:3).map(e=>`<div class="srow" style="cursor:default"><span class="badge ${e.imp==='גבוה'?'b-hi':'b-md'}">${esc(e.imp||'')}</span><span class="muted small" style="min-width:92px">${esc(mbT(e.t))}</span><span class="small">${esc(e.e||'')}</span></div>`).join('');
+ const N=(Array.isArray(d.news)&&d.news.length?d.news:(d.sources||[]).map(x=>({h:x.t,u:x.u}))).slice(0,full?12:5);
+ const nw=N.map(x=>`<div class="srow" style="cursor:default"><span class="small">📰 ${x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener" style="color:inherit">${esc(x.h||'')}</a>`:esc(x.h||'')}</span>${x.s?`<span class="muted small" style="margin-inline-start:auto">${esc(x.s)}</span>`:''}</div>`).join('');
+ return `<div class="card" id="mbCard"><div class="card-header"><h3>☀️ ניתוח וחדשות הבוקר</h3><span class="muted small">עודכן ${esc(mbT(d.updated))}${old?' · <span class="badge b-hi">ישן, ממתין לעדכון</span>':''}</span></div>
+ <div class="two-col">${A}</div>
+ ${ev?`<h4 style="margin:12px 0 4px">אירועים קרובים</h4>${ev}`:''}
+ ${nw?`<h4 style="margin:12px 0 4px">חדשות הבוקר</h4>${nw}`:''}
+ ${full&&d.note?`<p class="muted small" style="margin-top:10px">${esc(d.note)}</p>`:''}
+ <p class="muted small" style="margin-top:8px">ניתוח לימודי על נתונים מהרשת. לא ייעוץ השקעות.</p></div>`;}
+function mbPaint(){const b=$('mbNews');if(!b)return;if(!AG.d){b.innerHTML='';hj('analyses.json?t='+Date.now()).then(d=>{AG.d=d;AG.t=Date.now();if($('mbNews'))$('mbNews').innerHTML=morningHTML(true);if(currentSector==='home')homePaint();}).catch(()=>{});return;}b.innerHTML=morningHTML(true);}
+
 /* האם מותר להשתמש בניתוח הבוקר עבור רגע מסוים: רק אם הניתוח כבר היה קיים אז */
 function cmtAnaOk(t){return !!(AG.d&&AG.d.updated&&t>=+new Date(AG.d.updated)-36e5&&t<=+new Date(AG.d.updated)+30*36e5);}
 function cmtCtxAt(a,upto){const k=a+'|'+Math.floor(upto/36e5);const c=CMTC.ctx[k];if(c&&c.n===(SIG[a]&&SIG[a].tfs&&SIG[a].tfs.H1?SIG[a].tfs.H1.X.n:0))return c.v;

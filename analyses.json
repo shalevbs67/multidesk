@@ -330,76 +330,123 @@
   ],
   "sources": [
     {
-      "t": "FXStreet – Gold rebounds above $3,800 despite Fed rate hike",
+      "t": "FXStreet – הזהב חוזר מעל 3,800 למרות העלאת הריבית",
       "u": "https://www.fxstreet.com/news/gold-rebounds-above-3-800-despite-fed-rate-hike-us-cpi-inflation-data-in-focus-202612092322"
     },
     {
-      "t": "Invezz – Gold slides 1.3% as Fed hikes and signals more in 2027",
+      "t": "Invezz – הזהב יורד 1.3% כשהפד מעלה ריבית ומאותת על עוד ב-2027",
       "u": "https://invezz.com/ng/news/2026/12/09/gold-price-today-gold-slides-13percent-as-fed-hikes-and-signals-more-in-2027/"
     },
     {
-      "t": "Mitrade – Gold whipsaws after Fed rate hike",
+      "t": "Mitrade – תנודות חדות בזהב אחרי העלאת הריבית",
       "u": "https://www.mitrade.com/insights/commodity-analysis/gold/gold-whipsaws-after-fed-rate-hike"
     },
     {
-      "t": "COINOTAG – Gold pulls back from $3,822.83",
+      "t": "COINOTAG – הזהב נסוג מ-3,822.83",
       "u": "https://en.coinotag.com/gold-xau-retreats-from-382283-high-profit-taking-fed-decision"
     },
     {
-      "t": "FXStreet – XAU/USD defends 21-day SMA",
+      "t": "FXStreet – הזהב מגן על הממוצע הנע של 21 יום",
       "u": "https://www.fxstreet.com/analysis/gold-price-forecast-xau-usd-defends-key-21-day-sma-as-focus-shifts-to-fed-meeting-202612080301"
     },
     {
-      "t": "KuCoin – Fed hikes to 4.25%, 2027 outlook 4.6%",
+      "t": "KuCoin – הפד מעלה ל-4.25%, תחזית 2027: 4.6%",
       "u": "https://www.kucoin.com/news/flash/fed-hikes-rates-to-4-25-2027-rate-outlook-raised-to-4-6"
     },
     {
-      "t": "Yahoo Finance – Fed meeting live updates",
+      "t": "Yahoo Finance – עדכונים חיים מישיבת הפד",
       "u": "https://finance.yahoo.com/economy/live/fed-meeting-live-updates-federal-reserve-meets-for-final-interest-rate-decision-of-2026-with-dot-plot-in-focus-153511028.html"
     },
     {
-      "t": "Kitco/Reuters – Stocks and yields fall; Fed hikes, signals more",
+      "t": "Kitco/Reuters – מניות ותשואות יורדות; הפד מעלה ומאותת על עוד",
       "u": "http://www.kitco.com/news/off-the-wire/2026-12-09/us-stocks-and-yields-fall-fed-hikes-signals-more-rate-increases"
     },
     {
-      "t": "TyrianTrade – DXY above 105 after Fed",
+      "t": "TyrianTrade – מדד הדולר מעל 105 אחרי הפד",
       "u": "https://tyriantrade.com/social/home/post/29af60ca-d388-44f6-803b-f1e6041c19c8"
     },
     {
-      "t": "FXStreet – Bitcoin holds steady as Fed hikes",
+      "t": "FXStreet – ביטקוין יציב אחרי העלאת הריבית",
       "u": "https://www.fxstreet.com/cryptocurrencies/news/bitcoin-crypto-market-hold-steady-as-fed-delivers-widely-expected-rate-hike-202612100145"
     },
     {
-      "t": "EDAILY – Bitcoin recovers to $50,000",
+      "t": "EDAILY – ביטקוין חוזר ל-50,000",
       "u": "https://en.edaily.co.kr/news/eda202612105130/"
     },
     {
-      "t": "TokenPost – BTC below $50K, liquidations top $471M",
+      "t": "TokenPost – ביטקוין מתחת ל-50,000, חיסולים מעל 471 מיליון $",
       "u": "https://www.tokenpost.com/news/investing/71660"
     },
     {
-      "t": "TradingNews – BTC $50,177, $418M ETF inflow, 51,000/53,200",
+      "t": "TradingNews – ביטקוין 50,177, כניסה של 418 מיליון $ ל-ETF, רמות 51,000/53,200",
       "u": "https://www.tradingnews.com/news/bitcoin-btc-usd-holds-50177-into-fed-hike-close-above-51000-opens-53200-usd-target"
     },
     {
-      "t": "Hokanews – Fear & Greed falls to 6",
+      "t": "Hokanews – מדד פחד וחמדנות יורד ל-6",
       "u": "https://www.hokanews.com/2026/12/crypto-fear-greed-index-falls-to-6.html"
     },
     {
-      "t": "Morningstar – CPI seen down 0.1% m/m",
+      "t": "Morningstar – צפי ל-CPI: ירידה של 0.1% בחודש",
       "u": "https://www.morningstar.com/news/dow-jones/202612046105/consumer-price-index-seen-down-01-over-month-data-week-ahead"
     },
     {
-      "t": "Continuum – November CPI preview",
+      "t": "Continuum – תצוגה מקדימה ל-CPI של נובמבר",
       "u": "https://continuumeconomics.com/a/709c624a/preview-due-december-10-us-november-cpi-gasoline-to-slip-but-core-rate-to-remain-firm"
     },
     {
-      "t": "Retail sales – Dec 16 release",
+      "t": "מכירות קמעונאיות – פרסום ב-16 בדצמבר",
       "u": "https://forexfundamentals.com/economic-calendar/us-retail-sales/2026-12-16"
     },
     {
-      "t": "BLS – CPI schedule",
+      "t": "BLS – לוח פרסומי ה-CPI",
       "u": "https://www.bls.gov/schedule/news_release/cpi.htm"
+    }
+  ],
+  "news": [
+    {
+      "h": "הפד העלה את הריבית ב-0.25% ל-4.25% והעלה את תחזית הריבית ל-2027 ל-4.6%",
+      "s": "KuCoin",
+      "u": "https://www.kucoin.com/news/flash/fed-hikes-rates-to-4-25-2027-rate-outlook-raised-to-4-6"
+    },
+    {
+      "h": "מניות ותשואות האג\"ח בארה\"ב ירדו אחרי שהפד העלה ריבית ואותת על העלאות נוספות",
+      "s": "Kitco / Reuters",
+      "u": "http://www.kitco.com/news/off-the-wire/2026-12-09/us-stocks-and-yields-fall-fed-hikes-signals-more-rate-increases"
+    },
+    {
+      "h": "מדד הדולר עלה מעל 105, הרמה הגבוהה מאז מרץ 2025, אחרי העלאת הריבית",
+      "s": "TyrianTrade",
+      "u": "https://tyriantrade.com/social/home/post/29af60ca-d388-44f6-803b-f1e6041c19c8"
+    },
+    {
+      "h": "הזהב ירד בכ-1.3% מיד אחרי ההחלטה",
+      "s": "Invezz",
+      "u": "https://invezz.com/ng/news/2026/12/09/gold-price-today-gold-slides-13percent-as-fed-hikes-and-signals-more-in-2027/"
+    },
+    {
+      "h": "הזהב חזר מעל 3,800 דולר למרות העלאת הריבית; הפוקוס עובר ל-CPI",
+      "s": "FXStreet",
+      "u": "https://www.fxstreet.com/news/gold-rebounds-above-3-800-despite-fed-rate-hike-us-cpi-inflation-data-in-focus-202612092322"
+    },
+    {
+      "h": "ביטקוין ושוק הקריפטו יציבים אחרי העלאת הריבית הצפויה",
+      "s": "FXStreet",
+      "u": "https://www.fxstreet.com/cryptocurrencies/news/bitcoin-crypto-market-hold-steady-as-fed-delivers-widely-expected-rate-hike-202612100145"
+    },
+    {
+      "h": "ביטקוין ירד מתחת ל-50,000 אחרי הפד; חיסולי פוזיציות בשוק הקריפטו עברו 471 מיליון $",
+      "s": "TokenPost",
+      "u": "https://www.tokenpost.com/news/investing/71660"
+    },
+    {
+      "h": "ביטקוין חזר ל-50,000 הבוקר; החשש מ'איום קוונטי' נרגע",
+      "s": "EDAILY",
+      "u": "https://en.edaily.co.kr/news/eda202612105130/"
+    },
+    {
+      "h": "תחזית ל-CPI של נובמבר: ירידה של 0.1% בחודש, הליבה צפויה להישאר יציבה-גבוהה",
+      "s": "Morningstar / Continuum",
+      "u": "https://www.morningstar.com/news/dow-jones/202612046105/consumer-price-index-seen-down-01-over-month-data-week-ahead"
     }
   ]
 }
