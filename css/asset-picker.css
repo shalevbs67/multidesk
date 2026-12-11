@@ -1,0 +1,15 @@
+/* בורר נכסים */
+.ap{position:relative;flex:1 1 100%;z-index:60}
+.ap-btn{width:100%;display:flex;align-items:center;gap:10px;background:#111720;border:1px solid var(--border);border-radius:10px;padding:8px 12px;color:var(--text-main);cursor:pointer;text-align:right}
+.ap-btn:hover,.ap.open .ap-btn{border-color:var(--accent)}
+.ap-mono{width:30px;height:30px;border-radius:8px;background:rgba(91,141,239,.15);color:var(--accent-light);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.72rem;flex-shrink:0;letter-spacing:.02em}
+.ap-t{display:flex;flex-direction:column;line-height:1.25;min-width:0}.ap-t b{font-size:.92rem}.ap-t span{font-size:.72rem;color:var(--text-muted)}
+.ap-px{margin-inline-start:auto;font-weight:700;font-size:.92rem}.ap-car{color:var(--text-muted);font-size:.8rem}
+.ap-pop{display:none;position:absolute;inset-inline:0;top:calc(100% + 6px);background:#0f151d;border:1px solid var(--border);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.55);padding:10px;max-height:62vh;overflow-y:auto}
+.ap.open .ap-pop{display:block}
+.ap-q{width:100%;background:#0a0e14;border:1px solid var(--border);color:var(--text-main);padding:9px 11px;margin-bottom:8px;font-size:.88rem}
+.ap-g{font-size:.68rem;color:var(--text-muted);font-weight:700;letter-spacing:.06em;margin:8px 4px 4px}
+.ap-row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;cursor:pointer}
+.ap-row:hover{background:rgba(91,141,239,.1)}.ap-row.sel{background:rgba(91,141,239,.16)}
+.ap-row .ap-px{font-weight:600;font-size:.84rem}
+@media(min-width:900px){.ap{flex:0 1 380px}.topbar{align-items:center}}

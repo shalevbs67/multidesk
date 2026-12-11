@@ -1,0 +1,23 @@
+/* ===== עיצוב מקצועי v2 ===== */
+body{background:radial-gradient(1200px 500px at 85% -10%,rgba(91,141,239,.09),transparent 60%),var(--bg-dark);font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Heebo,Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.005em;line-height:1.5}
+*{font-family:inherit}
+.sidebar{background:#080b10}
+.logo{color:var(--text-main);letter-spacing:.02em}
+.nav-btn{font-weight:600;font-size:.9rem;padding:10px 13px;border-radius:8px}
+.nav-btn.active{background:rgba(91,141,239,.12);color:var(--accent-light);border-right:3px solid var(--accent)}
+.card{border-radius:12px;box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px rgba(0,0,0,.25);padding:18px 20px}
+.card h3{color:var(--text-main);font-weight:700;font-size:1.02rem;letter-spacing:.01em}
+.card h3::before{content:"";display:inline-block;width:3px;height:14px;background:var(--accent);border-radius:2px;margin-inline-end:9px;vertical-align:-2px}
+.card h4{color:var(--text-main)}
+h4.ac{color:var(--accent-light);font-size:.92rem;font-weight:700;letter-spacing:.01em}
+.action-btn{border-radius:8px;background:#141b26;font-weight:600}
+.action-btn:hover{border-color:var(--accent)}
+.btn-accent{background:var(--accent);color:#fff;border:none}
+.chip{border-radius:6px;background:#111720}
+.badge{border-radius:6px}
+.tf-btn{border-radius:7px}
+.tf-btn.active{background:rgba(91,141,239,.16);color:var(--accent-light);border-color:var(--accent)}
+.dna-card{border-radius:10px;background:#0f151d}
+table th{font-size:.74rem;letter-spacing:.04em;color:var(--text-muted);font-weight:700}
+input,select,textarea{border-radius:8px}
+details>summary{list-style:none}details>summary::-webkit-details-marker{display:none}details>summary::before{content:"+";display:inline-block;width:16px;color:var(--accent)}details[open]>summary::before{content:"−"}

@@ -1,0 +1,23 @@
+/* סביבת עבודה · יומן עבודה: שאלות פתיחת יום, שעון סשנים, מדריך */
+/* ===== MultiDesk Pro v5 | חלק 7: יומן, ביצועים, פרסום, הגנה, גיבוי ===== */
+const ago=ts=>'לפני '+dur(Date.now()-ts);
+let guideSel=null;
+/* ===== יומן עבודה ===== */
+function renderChecklist(){const c=$('checklistContainer');if(!c)return;const n=appData.checklist.filter(Boolean).length;
+ c.innerHTML=CHECK_Q.map((q,i)=>`<label class="checklist-item"><input type="checkbox" ${appData.checklist[i]?'checked':''} onchange="appData.checklist[${i}]=this.checked;saveData()"><span style="${appData.checklist[i]?'text-decoration:line-through;opacity:.6':''}">${esc(q)}</span></label>`).join('');
+ $('chkProg').textContent=n+'/8'+(n===8?' 🎉':'');$('chkBar').style.width=(n/8*100)+'%';}
+function renderSessClock(){const e=$('sessClock');if(!e)return;const d0=ilDayStart(),d1=d0+864e5,now=Date.now(),pc=t=>Math.max(0,Math.min(100,(t-d0)/864e5*100));let h='';
+ Object.values(SESS).forEach(s=>{let segs='',lab=[];for(let k=-1;k<=1;k++){const p=tzParts(d0+864e5/2+k*864e5,s.tz),dt=new Date(Date.UTC(+p.year,p.month-1,+p.day));if(!s.days.includes(dt.getUTCDay()))continue;const o=localToUtc(+p.year,+p.month,+p.day,s.open[0],s.open[1],s.tz),c=localToUtc(+p.year,+p.month,+p.day,s.close[0],s.close[1],s.tz);if(c<=d0||o>=d1)continue;segs+=`<i style="left:${pc(o)}%;width:${pc(c)-pc(o)}%;background:${s.col}"></i>`;lab.push(ilTime(Math.max(o,d0)).slice(-5)+' ← '+ilTime(Math.min(c,d1)).slice(-5));}
+  h+=`<div style="margin-bottom:6px"><div class="small"><b>${s.emoji} ${s.name}</b> <span class="muted">${lab.join(' ; ')||'סגור היום'}</span></div><div class="tl">${segs}<b style="left:${pc(now)}%"></b></div></div>`;});
+ const lo=sessionState(SESS.london,now).open,ny=sessionState(SESS.ny,now).open;
+ e.innerHTML=h+`<div style="display:flex;justify-content:space-between" class="muted small"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div><p class="small" style="margin-top:8px">${lo&&ny?'🔥 <b class="g">חפיפת לונדון–ניו יורק פעילה</b>: נזילות ותנודתיות בשיא.':'חפיפת לונדון–ניו יורק היא חלון הנזילות החזק של היום. הקו הלבן = עכשיו.'}</p>`;}
+function renderGuideBox(){const e=$('guideBox');if(!e)return;if(guideSel==null)guideSel=Math.max(0,GUIDE.findIndex(g=>g.a===currentAsset));const g=GUIDE[guideSel],p=ASSET_PROFILES[g.a]||{emoji:'📘',name:g.a};
+ const w=g.w&&g.w[0]?(()=>{const [tz,h1,m1,h2,m2]=g.w[0],n=new Date(),pp=tzParts(Date.now(),tz),o=localToUtc(+pp.year,+pp.month,+pp.day,h1,m1,tz),c=localToUtc(+pp.year,+pp.month,+pp.day,h2,m2,tz);return `${ilTime(o).slice(-5)}–${ilTime(c).slice(-5)} (שעון ישראל, היום)`;})():'';
+ const box=(t,col,a)=>`<div class="g-box"><b style="color:${col}">${t}</b><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+ e.innerHTML=`<div class="card"><div class="card-header"><h3>מדריך נכסים</h3><span class="muted small">בחר נכס ללימוד מעמיק</span></div><div class="tf-bar" style="margin-bottom:14px">${GUIDE.map((x,i)=>{const q=ASSET_PROFILES[x.a]||{};return `<button class="tf-btn ${i===guideSel?'active':''}" onclick="guideSel=${i};renderGuideBox()">${q.emoji||''} ${q.short||x.a}</button>`;}).join('')}</div>
+ <h3 style="color:var(--text-main);margin-bottom:6px">${p.emoji} ${p.name}</h3><p class="doc" style="margin-bottom:12px">${esc(g.what)}</p>
+ ${w?`<div class="banner warn" style="font-weight:600">⏰ חלון הפעילות המרכזי: ${w}</div>`:''}
+ <div class="g-tab">${box('⚙️ מה מזיז את המחיר','#5b8def',g.drv)}${box('🔗 קורלציות','#5aa9e6',g.cor)}${box('🎭 אופי תנועה','#9b8cff',g.beh)}${box('🪤 מלכודות נפוצות','#f0616d',g.trap)}${box('🌱 למתחילים','#3ecf8e',g.beg)}${box('🎯 למקצוענים','#8fb2ff',g.pro)}</div>
+ <div class="banner" style="background:rgba(168,153,207,.12);border:1px solid var(--purple);margin-top:12px;font-weight:500">💡 <b>הידעת?</b> ${esc(g.fact)}</div>
+ ${ASSET_PROFILES[g.a]?`<a class="mini-btn" target="_blank" rel="noopener" href="${ASSET_PROFILES[g.a].ideas}">↗ רעיונות ניתוח חיים ב-TradingView</a> <button class="mini-btn" onclick="selectAsset('${g.a}')">📊 עבור לנכס בגרף</button>`:''}</div>
+ <div class="card"><h3 style="margin-bottom:8px">השוואה מהירה בין נכסים</h3><div class="table-wrapper"><table style="min-width:560px"><thead><tr><th>נכס</th><th>סוג שוק</th><th>המניע המרכזי</th><th>אופי</th><th>כלל סיכון</th></tr></thead><tbody>${Object.keys(ASSET_PROFILES).map(k=>{const q=ASSET_PROFILES[k],gg=GUIDE.find(x=>x.a===k);return `<tr class="click" onclick="guideSel=${GUIDE.findIndex(x=>x.a===k)};renderGuideBox()"><td><b>${q.emoji} ${q.short}</b></td><td>${esc(q.catName)}</td><td>${gg?esc(gg.drv[0]):''}</td><td class="small">${esc(q.behavior)}</td><td class="small">${esc(q.risk)}</td></tr>`;}).join('')}</tbody></table></div></div>`;}

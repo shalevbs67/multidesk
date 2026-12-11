@@ -1,0 +1,21 @@
+/* ===== מרכז שליטה ===== */
+body.sec-home #assetDnaCard{display:none}
+.nav-btn{display:flex;align-items:center;gap:10px}.nav-btn svg{opacity:.75;flex-shrink:0}.nav-btn.active svg{opacity:1;color:var(--accent-light)}
+.nb{display:none;margin-inline-start:auto;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#fff;font-size:.68rem;font-style:normal;font-weight:700;align-items:center;justify-content:center;padding:0 5px}
+.eyebrow{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-light);font-weight:700;display:flex;align-items:center;gap:8px}
+.sec-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:2px 2px 14px;padding-bottom:12px;border-bottom:1px solid var(--border)}.sec-sub{font-size:1.25rem;font-weight:700;margin-top:3px}.sec-chip{font-size:.78rem;color:var(--text-muted);background:#0c1118;border:1px solid var(--border);padding:5px 11px;border-radius:20px}.sec-chip:empty{display:none}
+.hero{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:30px 32px;border-radius:18px;border:1px solid #25304a;background:linear-gradient(135deg,#101830,#0c1220 55%,#0e1428);margin-bottom:18px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(500px 260px at 15% 0%,rgba(107,140,255,.28),transparent 70%),radial-gradient(420px 240px at 95% 100%,rgba(139,107,255,.22),transparent 70%);pointer-events:none}
+.hero-l,.hero-r{position:relative}.hero h1{font-size:clamp(1.5rem,3.2vw,2.3rem);font-weight:800;line-height:1.2;margin:10px 0 8px;letter-spacing:-.01em;background:linear-gradient(90deg,#fff,#b9c7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:#aab6cc;font-size:.98rem}.hero-cta{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.hero-r{text-align:center;min-width:150px}.gauge{width:170px}.gl2{font-weight:700;margin-top:-4px}.gl2 span{display:block;font-size:.7rem;color:var(--text-muted);font-weight:500;letter-spacing:.06em}
+.sec-title{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 10px}.sec-title h3{font-size:1.02rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:linear-gradient(180deg,#10161f,#0c1118);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;transition:.2s}.tile:hover{transform:translateY(-3px);border-color:rgba(107,140,255,.55);box-shadow:0 14px 30px rgba(0,0,0,.45)}.tile.off{opacity:.55}
+.tile-h{display:flex;align-items:center;gap:9px}.tile-h b{display:block;font-size:.9rem}.tile-h span{font-size:.68rem;color:var(--text-muted)}.tile-ch{margin-inline-start:auto;font-weight:800;font-size:.8rem;padding:3px 8px;border-radius:7px}.tile-ch.up{background:rgba(62,207,142,.14);color:#3ecf8e}.tile-ch.dn{background:rgba(240,97,109,.14);color:#f0616d}
+.tile-p{font-size:1.45rem;font-weight:800;margin:10px 0 6px;letter-spacing:-.01em}.spk{width:100%;height:34px;display:block}.tile-f{font-size:.68rem;color:var(--text-muted);margin-top:6px}
+.srow{display:flex;align-items:center;gap:8px;padding:10px 6px;border-bottom:1px solid #141b26;cursor:pointer}.srow:hover{background:rgba(107,140,255,.07)}
+.cmd{display:none;position:fixed;inset:0;background:rgba(3,5,9,.7);backdrop-filter:blur(6px);z-index:300;align-items:flex-start;justify-content:center;padding-top:12vh}.cmd.open{display:flex}
+.cmd-box{width:min(620px,92vw);background:#0e131b;border:1px solid #25304a;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.7);overflow:hidden}.cmd-box input{width:100%;border:none;border-bottom:1px solid var(--border);border-radius:0;background:transparent;padding:16px 18px;font-size:1rem;color:var(--text-main)}
+#cmdL{max-height:50vh;overflow-y:auto}.cmd-r{display:flex;justify-content:space-between;padding:11px 18px;cursor:pointer}.cmd-r span{color:var(--text-muted);font-size:.75rem}.cmd-r.sel,.cmd-r:hover{background:rgba(107,140,255,.14)}
+@media(max-width:700px){.hero{flex-direction:column;align-items:flex-start;padding:20px}.hero-r{align-self:center}}
