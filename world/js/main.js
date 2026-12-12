@@ -14,6 +14,10 @@ import { histStep, snapshot, evalPreds, lessons, trades, tradeStatus, H as HIST,
 import { evoStep, evoState } from './evo.js';
 import { audio } from './audio.js';
 import * as D from './draw.js';
+import './panels.js';
+import { decay, heat, status as roomStatus, state as CST, supervisorPlan, supervise, needCouncil, delegates, openCouncil, councilReport, closeCouncil, closeRound, round } from './council.js';
+import { answer as chatAnswer } from './chat.js';
+import { tour } from './tour.js';
 
 const errors = [];
 addEventListener('error', e => errors.push(String(e.message || e)));
@@ -48,7 +52,7 @@ function setupQuality() {
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     composer = new THREE.EffectComposer(renderer, rt);
     composer.addPass(new THREE.RenderPass(scene, camera));
-    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.14, 0.4, 0.92); composer.addPass(bloom);
+    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.45, 0.86); composer.addPass(bloom);
     composer.addPass(new THREE.OutputPass());
   } else composer = null;
   resize(); renderer.shadowMap.needsUpdate = true;
@@ -105,7 +109,7 @@ function buildHolo() {
   const g = W.holo; while (g.children.length > 1) g.remove(g.children[1]);
   const s = market[S.focus]; if (!s || !s.k1h) return;
   const K = s.k1h.slice(-48), hi = Math.max(...K.map(k => k.h)), lo = Math.min(...K.map(k => k.l)), Y = p => 0.25 + (p - lo) / (hi - lo || 1) * 1.6;
-  const up = new THREE.MeshBasicMaterial({ color: '#3fae84', transparent: true, opacity: 0.9, toneMapped: false }), dn = new THREE.MeshBasicMaterial({ color: '#d9645f', transparent: true, opacity: 0.9, toneMapped: false });
+  const up = new THREE.MeshBasicMaterial({ color: '#22d39a', transparent: true, opacity: 0.9, toneMapped: false }), dn = new THREE.MeshBasicMaterial({ color: '#ff4d6a', transparent: true, opacity: 0.9, toneMapped: false });
   const row = new THREE.Group(); g.add(row);
   K.forEach((k, i) => {
     const m = k.c >= k.o ? up : dn, x = -0.95 + i / 47 * 1.9;
@@ -119,22 +123,54 @@ function buildHolo() {
 let visible = new Set(['lobby']);
 const talk = new Talk(() => S.focus, room => visible.has(room));
 const walkers = [];
+// נקודת עמידה ליד שולחן של חדר (לנציגי המועצה ולמפקח): על מעגל סביב השולחן
+function tableSpot(room, k = Math.random()) { const tb = W.tables[room]; if (!tb) return null; const a = k * Math.PI * 2; return [tb.x + Math.cos(a) * 2.75, tb.z + Math.sin(a) * 2.75]; }
 talk.onWalk = w => {
-  const r = agRec(w.from), t = agRec(w.to); if (!r || !t) { talk.busy.delete(w.from); return; }
-  const [sx, sz] = r.stand, tgt = [t.stand[0] + (Math.random() - 0.5) * 0.6, t.stand[1] + (Math.random() - 0.5) * 0.6];
+  const r = agRec(w.from), t = w.to ? agRec(w.to) : null; if (!r || (!t && !w.spot) || r.walking) { talk.busy.delete(w.from); return false; }
+  const [sx, sz] = r.stand, tgt = w.spot || [t.stand[0] + (Math.random() - 0.5) * 0.6, t.stand[1] + (Math.random() - 0.5) * 0.6];
   const wp = r.group.localToWorld(r.home.pos.clone()); scene.attach(r.person); r.person.position.set(wp.x, 0, wp.z);
-  setPose(r.person, 'stand'); r.walking = { w, phase: 'go', path: [[sx, sz], ...route(sx, sz, tgt[0], tgt[1])], wait: 0, face: t };
-  walkers.push(r); r.state.typing = false;
+  setPose(r.person, 'stand'); r.walking = { w, phase: 'go', path: [[sx, sz], ...route(sx, sz, tgt[0], tgt[1])], wait: 0, face: t || { headPos: tablePos(w.toRoom) } };
+  walkers.push(r); r.state.typing = false; return true;
 };
+const tablePos = room => { const tb = W.tables[room] || { x: 0, z: 0 }; return new THREE.Vector3(tb.x, 1.2, tb.z); };
+// הגעה של נציג למועצה או של המפקח לחדר
+talk.onArrive = w => {
+  if (w.kind === 'council') { councilReport(talk, w.from); const S2 = CST.council; if (S2 && S2.came.length >= S2.ids.length) finishCouncil(); }
+  else if (w.kind === 'supervise') supervise(talk, w.toRoom);
+};
+function finishCouncil() {
+  if (!CST.council) return; closeCouncil(talk);
+  walkers.filter(r => r.walking && r.walking.w.kind === 'council').forEach((r, i) => { r.walking.wait = Math.min(r.walking.wait, 8 + i * 1.5); });
+}
+// כינוס: נציגים פנויים הולכים לאולם. ידני (כפתור) או אוטומטי (מחלוקת / אירוע קרוב)
+function convene(c) {
+  if (CST.council || !c) return false;
+  const ids = delegates(c.asset).filter(id => !talk.busy.has(id) && !(agRec(id) || {}).walking);
+  openCouncil(talk, c, ids); CST.council.deadline = Date.now() + 70000;
+  ids.forEach((id, i) => { talk.busy.add(id); const ok = talk.onWalk({ kind: 'council', from: id, asset: c.asset, fromRoom: agentById(id).room, toRoom: 'council', spot: tableSpot('council', (i + 0.5) / Math.max(5, ids.length) * 0.75 + 0.6) }); if (ok === false) talk.busy.delete(id); });
+  if (!ids.length) finishCouncil();
+  alertMsg('council', '🏛️ המועצה מתכנסת', `${byId(c.asset).name}: ${c.why}`, 'info');
+  return true;
+}
+// המפקח: סבב של עד 3 חדרים עם הגיוון הנמוך ביותר, ואז חזרה לאולם
+function supervisorTour() {
+  const r = agRec('super'); if (!r || r.walking || talk.busy.has('super') || talk.paused) return false;
+  const plan = supervisorPlan(3); if (!plan.length) return false;
+  talk.busy.add('super');
+  return talk.onWalk({ kind: 'supervise', from: 'super', fromRoom: 'council', toRoom: plan[0], chain: plan.slice(1), spot: tableSpot(plan[0]) });
+}
 function stepWalker(r, dt) {
   const k = r.walking, p = r.person.position;
-  if (k.phase === 'talk') { k.wait -= dt; const d = k.face.headPos.clone().sub(p); r.person.rotation.y = Math.atan2(-d.x, -d.z); r.headPos.set(p.x, 1.6, p.z); if (k.wait <= 0) { k.phase = 'back'; k.path = route(p.x, p.z, r.stand[0], r.stand[1]); k.path.push([r.home.wx, r.home.wz]); } return; }
+  if (k.phase === 'talk') { k.wait -= dt; const d = k.face.headPos.clone().sub(p); r.person.rotation.y = Math.atan2(-d.x, -d.z); r.headPos.set(p.x, 1.6, p.z); if (k.wait <= 0) {
+      const nx = k.w.chain && k.w.chain.shift(), sp = nx && tableSpot(nx);
+      if (sp) { k.w.toRoom = nx; k.face = { headPos: tablePos(nx) }; k.phase = 'go'; k.path = route(p.x, p.z, sp[0], sp[1]); return; }
+      k.phase = 'back'; k.path = route(p.x, p.z, r.stand[0], r.stand[1]); k.path.push([r.home.wx, r.home.wz]); } return; }
   const tg = k.path[0];
   if (!tg) {
-    if (k.phase === 'go') { k.phase = 'talk'; k.wait = 16; r.state.walk = 0; talk.arrive(k.w); return; }
+    if (k.phase === 'go') { k.phase = 'talk'; k.wait = k.w.kind === 'council' ? 75 : k.w.kind === 'supervise' ? 9 : 16; r.state.walk = 0; talk.arrive(k.w); return; }
     // חזרה לכיסא
     r.group.attach(r.person); r.person.position.copy(r.home.pos); r.person.rotation.set(0, r.home.rot, 0); setPose(r.person, 'sit'); r.state.walk = 0; r.state.typing = true;
-    r.headPos.copy(r.homeHead); r.walking = null; walkers.splice(walkers.indexOf(r), 1); talk.back(k.w); return;
+    r.headPos.copy(r.homeHead); r.walking = null; walkers.splice(walkers.indexOf(r), 1); talk.back(k.w); if (k.w.kind === 'council' || k.w.kind === 'supervise') talk.busy.delete(k.w.from); return;
   }
   const dx = tg[0] - p.x, dz = tg[1] - p.z, d = Math.hypot(dx, dz), sp = 1.35;
   if (d < 0.08) { k.path.shift(); return; }
@@ -156,7 +192,7 @@ onTalk(m => {
     const pr = player.room(); if (pr && pr.id === m.room) { audio.speak(m.text, r.ag.g); }
   }
   if (PREF('mdw.feed')) {
-    const ag = agentById(m.who); if (!ag) return;
+    const ag = m.who === 'you' ? { name: 'אתה', color: '#ffffff' } : agentById(m.who); if (!ag) return;
     const el = document.createElement('div'); el.className = 'm' + (m.kind === 'lesson' ? ' lesson' : '') + (m.reinf ? ' reinf' : ''); el.style.setProperty('--c', ag.color);
     el.innerHTML = `<b>${ag.name}</b><small>${(roomById(m.room) || {}).name || ''}${m.reinf ? ' · ＋ חיזוק' : ''}${m.dq != null && m.dq < 85 ? ' · נתונים ' + m.dq : ''}</small><br>${m.text.replace(/[<>&]/g, '')}`; el.onclick = () => ui.feed();
     lfeed.prepend(el); while (lfeed.children.length > 5) lfeed.lastChild.remove();
@@ -169,7 +205,7 @@ const alerts = {}; const toasts = document.getElementById('toasts');
 function alertMsg(room, title, text, kind = 'info') {
   alerts[room] = { kind, t: Date.now() };
   if (!PREF('mdw.alerts')) return;
-  const r = roomById(room), el = document.createElement('div'); el.className = 'toast'; el.style.setProperty('--c', kind === 'warn' ? '#cc8a6c' : kind === 'good' ? '#3fae84' : r.color);
+  const r = roomById(room), el = document.createElement('div'); el.className = 'toast'; el.style.setProperty('--c', kind === 'warn' ? '#ff7a3d' : kind === 'good' ? '#22d39a' : r.color);
   el.innerHTML = `<b>${title}</b>${String(text).replace(/[<>&]/g, '').slice(0, 160)}`; el.onclick = () => { el.remove(); ui.close(); player.gotoRoom(room); };
   toasts.prepend(el); while (toasts.children.length > 3) toasts.lastChild.remove(); setTimeout(() => el.remove(), 9000);
   audio.beep(kind);
@@ -192,7 +228,7 @@ function lampUpdate(t) {
   if (cand) alerts.memory = alerts.memory || { kind: 'good', t: Date.now() };
   for (const d of (W.doorLamps || [])) {
     const a = alerts[d.there]; const on = a && Date.now() - a.t < 10 * 6e4 || (d.there === 'memory' && cand);
-    d.mesh.material.color.set(on ? (a && a.kind === 'warn' ? '#d06a52' : a && a.kind === 'good' ? '#56c28f' : '#6ea8d8') : '#2a1414');
+    d.mesh.material.color.set(on ? (a && a.kind === 'warn' ? '#d06a52' : a && a.kind === 'good' ? '#56c28f' : '#3aa0ff') : '#2a1414');
     if (on) d.mesh.material.color.multiplyScalar(0.6 + 0.4 * Math.abs(Math.sin(t * 3)));
   }
 }
@@ -221,6 +257,12 @@ const ui = new UI(S, {
   goto: id => { ui.close(); player.gotoRoom(id); },
   walk: from => talk.maybeWalk(from),
   talk, W, audio, toggleCine: () => toggleCine(), specsChanged: () => Object.keys(W.byKind || {}).filter(k => /spec$|Spec$/i.test(k)).forEach(k => W.byKind[k].dirty = true), feedSeen: () => { feedSeen = feed.length; feedN.textContent = '0'; },
+  gotoAgent: id => gotoAgent(id),
+  inject: (room, text, asset, o) => { const rs = talk.inject(room, text, asset, o); if (talk.paused) setPaused(false); return rs; },
+  investigate: n => { const r = talk.investigate(n, S.focus); CST.invest[r.room] = Date.now() + 90000; if (talk.paused) setPaused(false); return r; },
+  curRoom: () => (player.room() || {}).id,
+  tour: () => tour(),
+  learned: () => W.byKind.cork && (W.byKind.cork.dirty = true),
   onReplay: info => { S.replayInfo = info; W.surfaces.forEach(s => s.dirty = true); buildHolo(); },
 });
 
@@ -231,12 +273,38 @@ function setFocus(id) {
   W.agents.forEach(r => { if (r.screen.p) drawScreen(r); });
 }
 
+// קפיצה עד סוכן: המצלמה עוברת לנקודה מול הסוכן ומסתכלת עליו, והכרטיס שלו נפתח
+function gotoAgent(id) {
+  const r = agRec(id); if (!r) return;
+  if (cine) toggleCine(); ui.close();
+  let x, z, hp = r.headPos;
+  if (r.walking) { x = r.person.position.x + 1.4; z = r.person.position.z; }
+  else { const s = r.seat, tb = W.tables[r.room] || { x: s.x, z: s.z }; const dx = s.x - tb.x, dz = s.z - tb.z, d = Math.hypot(dx, dz) || 1; x = s.x + dx / d * 1.35; z = s.z + dz / d * 1.35; }
+  const rr = roomAt(x, z); if (!rr || rr.id !== (roomAt(r.seat.x, r.seat.z) || {}).id) { x = r.stand[0]; z = r.stand[1]; }
+  player.path = []; player.seated = false; player.pos.set(x, 1.65, z); player.lookAt(hp.x, hp.y - 0.25, hp.z);
+  ripple({ x: hp.x, z: hp.z }); const rm = roomAt(x, z); if (rm && rm !== curRoom) setRoom(rm);
+  setTimeout(() => ui.card(id), 250);
+}
+// השהיה: השיחות נעצרות (הסריקה והלמידה ממשיכות)
+const pauseBtn = document.getElementById('pauseBtn');
+function setPaused(p) { talk.setPaused(p); CST.paused = p; pauseBtn.textContent = p ? '▶' : '⏸'; pauseBtn.classList.toggle('on', p); pauseBtn.title = p ? 'המשך את השיחות' : 'עצור את השיחות'; }
+pauseBtn.onclick = () => setPaused(!talk.paused);
+document.getElementById('injBtn').onclick = () => ui.inject();
+document.getElementById('chatBtn').onclick = () => ui.chat();
+document.getElementById('councilBtn').onclick = () => { if (CST.council) { ui.close(); player.gotoRoom('council'); return; } if (!market[S.focus] || !market[S.focus].rep1h) return ui.toast('אין נתונים על הנכס הזה'); convene({ asset: S.focus, why: 'כינוס לבקשתך' }); ui.close(); player.gotoRoom('council'); };
+document.getElementById('reportBtn').onclick = () => ui.report();
+document.getElementById('sumBtn').onclick = () => ui.summary();
+document.getElementById('consBtn').onclick = () => ui.consensus();
+document.getElementById('corkBtn').onclick = () => ui.cork();
+document.getElementById('searchBtn').onclick = () => ui.search();
+
 // HUD
 const assetsEl = document.getElementById('assets');
 assetsEl.innerHTML = ASSETS.map(a => `<button data-id="${a.id}" style="--c:${a.color}"><b>${a.name}</b><span class="px">…</span></button>`).join('');
 assetsEl.onclick = e => { const b = e.target.closest('button'); if (b) setFocus(b.dataset.id); };
 const roomsEl = document.getElementById('rooms');
-roomsEl.innerHTML = ROOMS.map(r => `<button data-id="${r.id}" style="--c:${r.color}">${r.name}</button>`).join('');
+roomsEl.innerHTML = ROOMS.map(r => `<button data-id="${r.id}" style="--c:${r.color}">${r.name}<span class="st"></span></button>`).join('');
+function roomsStatus() { roomsEl.querySelectorAll('button').forEach(b => { const st = roomStatus(b.dataset.id); b.querySelector('.st').textContent = st.icon; b.title = st.label; b.classList.toggle('hot', heat(b.dataset.id) > 0.55); }); }
 roomsEl.onclick = e => { const b = e.target.closest('button'); if (b) { ui.close(); if (cine) toggleCine(); player.gotoRoom(b.dataset.id); } };
 document.getElementById('qBtn').onclick = () => { quality = quality === 'high' ? 'medium' : quality === 'medium' ? 'low' : 'high'; localStorage.setItem('mdw.q', quality); setupQuality(); };
 document.getElementById('helpBtn').onclick = () => ui.help();
@@ -263,10 +331,14 @@ const toM = (x, z) => [mox + (MX1 - x) * msc, moz + (z - MZ0) * msc];
 function drawMini() {
   const c = mctx; c.clearRect(0, 0, 240, 240); const pr = player.room();
   for (const r of ROOMS) { const [x1, y1] = toM(r.x2, r.z1), [x2, y2] = toM(r.x1, r.z2); c.fillStyle = r.color + (pr && pr.id === r.id ? '55' : '22'); c.fillRect(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2); c.strokeStyle = r.color + '99'; c.strokeRect(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2); const a = alerts[r.id]; if (a && Date.now() - a.t < 6e5) { c.fillStyle = a.kind === 'warn' ? '#d06a52' : '#56c28f'; c.beginPath(); c.arc(x2 - 6, y1 + 6, 3.5, 0, 7); c.fill(); } }
-  for (const r of walkers) { const [x, y] = toM(r.person.position.x, r.person.position.z); c.fillStyle = r.ag.color; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
+  // מפת חום: שכבה חמה לפי אנרגיית הדיון, וסמל מצב
+  for (const r of ROOMS) { const h = heat(r.id), [x1, y1] = toM(r.x2, r.z1), [x2, y2] = toM(r.x1, r.z2); if (h > 0.04) { c.fillStyle = `rgba(255,${Math.round(190 - 150 * h)},60,${(0.12 + h * 0.5).toFixed(2)})`; c.fillRect(x1 + 2, y1 + 2, x2 - x1 - 4, y2 - y1 - 4); } c.font = '11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(roomStatus(r.id).icon, (x1 + x2) / 2, (y1 + y2) / 2); }
+  // רק מיקום חי, בלי שובל: סוכנים בדרך, והמפקח בטבעת סגולה
+  for (const r of walkers) { const [x, y] = toM(r.person.position.x, r.person.position.z); c.fillStyle = r.ag.color; c.beginPath(); c.arc(x, y, 3.2, 0, 7); c.fill(); if (r.ag.id === 'super') { c.strokeStyle = '#9d7bff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 6, 0, 7); c.stroke(); } }
   const [px, py] = toM(player.pos.x, player.pos.z); c.save(); c.translate(px, py); c.rotate(player.yaw); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -7); c.lineTo(5, 5); c.lineTo(-5, 5); c.closePath(); c.fill(); c.restore();
 }
-mini.onclick = e => { const b = mini.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 240, y = (e.clientY - b.top) / b.height * 240, wx = MX1 - (x - mox) / msc, wz = MZ0 + (y - moz) / msc, r = roomAt(wx, wz); if (r) { ui.close(); if (cine) toggleCine(); player.gotoRoom(r.id); } };
+// לחיצה על המפה פותחת חיפוש (סוכן, חדר, נכס, לוח). בחירה בסוכן לוקחת את המצלמה עד אליו
+mini.onclick = () => ui.search();
 
 // ---------- לחיצות ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -288,7 +360,7 @@ player.onTap = (x, y) => {
   const h = pick(x, y); if (!h) return;
   const a = h.object.userData.action;
   if (!a && h.object.userData.floor) { if (h.distance < 30) { ui.close(); player.routeTo(h.point.x, h.point.z); ripple(h.point); } return; }
-  if (a.type === 'agent') { const r = agRec(a.id); if (r) player.lookAt(r.headPos.x, r.headPos.y - 0.3, r.headPos.z); ui.agent(a.id); }
+  if (a.type === 'agent') { const r = agRec(a.id); if (r) player.lookAt(r.headPos.x, r.headPos.y - 0.3, r.headPos.z); ui.card(a.id, x, y); }
   else if (a.type === 'surface') { const sf = W.byKind[a.id]; if (sf) ui.surface(sf); }
   else if (a.type === 'table') ui.table(a.room || 'trade');
   else if (a.type === 'cork') ui.cork();
@@ -303,7 +375,7 @@ canvas.addEventListener('pointermove', e => {
   const h = pick(e.clientX, e.clientY), a = h && h.object.userData.action, t = label(a);
   canvas.style.cursor = a ? 'pointer' : 'grab'; tip.hidden = !t; if (t) { tip.textContent = t; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; }
 });
-const rip = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.24, 40), new THREE.MeshBasicMaterial({ color: '#6ea8d8', transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); rip.rotation.x = -Math.PI / 2; scene.add(rip);
+const rip = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.24, 40), new THREE.MeshBasicMaterial({ color: '#3aa0ff', transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); rip.rotation.x = -Math.PI / 2; scene.add(rip);
 function ripple(p) { rip.position.set(p.x, 0.02, p.z); rip.material.opacity = 0.9; rip.scale.setScalar(1); }
 
 // ---------- מצלמה קולנועית: עוקבת אחרי מי שמדבר עכשיו ----------
@@ -356,7 +428,7 @@ function setRoom(r) {
 
 // ---------- לולאה ----------
 const _v = new THREE.Vector3(), fps = { n: 0, t: 0, v: 0 };
-const clock = new THREE.Timer(); const acc = { scan: 0, surf: 0, tick: 0, hud: 0, ticker: 0, learn: 0, slow: 0, evo: 0, shadow: 0, dyn: 0, mini: 0, rel: 0 }; let sfI = 0, frameN = 0, evoI = 0, surfRound = 0;
+const clock = new THREE.Timer(); const acc = { scan: 0, surf: 0, tick: 0, hud: 0, ticker: 0, learn: 0, slow: 0, evo: 0, shadow: 0, dyn: 0, mini: 0, rel: 0, stat: 0, sup: 0, cou: 0 }; let sfI = 0, frameN = 0, evoI = 0, surfRound = 0;
 function frame() {
   clock.update(); const rdt = Math.min(0.5, clock.getDelta()), dt = Math.min(0.05, rdt), t = clock.getElapsed(); frameN++;
   fps.n++; fps.t += rdt; if (fps.t > 2) { fps.v = fps.n / fps.t; fps.n = 0; fps.t = 0; }
@@ -391,11 +463,15 @@ function frame() {
   if (acc.ticker > 2) { acc.ticker = 0; if (visible.has('lobby')) { const tk = W.surfaces.find(s => s.id === 'ticker'); if (tk) tk.render(); } const st = W.byKind.strip; if (st && st.alive) st.render(); }
   if (acc.tick > 2.5) { acc.tick = 0; tickNext(); }
   if (acc.hud > 1) { acc.hud = 0; hudPrices(); }
-  if (acc.mini > 0.25) { acc.mini = 0; drawMini(); lampUpdate(t); }
+  if (acc.mini > 0.25) { acc.mini = 0; decay(0.25 * 4); drawMini(); lampUpdate(t); }
+  if (acc.stat > 1.5) { acc.stat = 0; roomsStatus(); if (CST.council && Date.now() > CST.council.deadline) finishCouncil(); }
   // למידה ברקע: דיוק היסטורי (כמה צעדים קטנים), אבולוציה, תחזיות
   if (acc.learn > 0.15) { acc.learn = 0; if (window.__world.ready) histStep(); }
   if (acc.evo > 2.5) { acc.evo = 0; if (window.__world.ready) { const a = ASSETS[(++evoI) % ASSETS.length].id; evoStep(a); if (a === S.focus && visible.has('evo')) ['evoBoard', 'evoLog', 'evoCurve', 'evoHall'].forEach(k => W.byKind[k] && (W.byKind[k].dirty = true)); } }
   if (acc.slow > 20) { acc.slow = 0; if (window.__world.ready) { snapshot(); evalPreds(); checkAlerts(); } S.rot++; }
+  // המפקח יוצא לסבב, ובדיקה אם צריך לכנס את המועצה
+  if (acc.sup > 75) { acc.sup = 0; if (window.__world.ready && !talk.paused) supervisorTour(); }
+  if (acc.cou > 30) { acc.cou = 0; if (window.__world.ready && !talk.paused) convene(needCouncil(S.focus)); }
   // צללים: לא בכל פריים
   if (sun.castShadow && acc.shadow > (quality === 'high' ? 0.1 : 0.4)) { acc.shadow = 0; renderer.shadowMap.needsUpdate = true; }
   // רזולוציה דינמית: אם הקצב יורד מתחת ל-30, מורידים קצת; כשהוא גבוה, מחזירים
@@ -409,6 +485,8 @@ function frame() {
 let changed = new Set();
 onMarket(id => { changed.add(id); if (id === S.focus) { W.surfaces.forEach(s => { if (s.id !== 'cork') s.dirty = true; }); } });
 setInterval(() => { if (changed.has(S.focus)) buildHolo(); changed.clear(); S.rot++; }, 30000);
+// סוף סבב כל 10 דקות: הדוח נשמר, והודעה קופצת פותחת אותו
+setInterval(() => { if (talk.paused) return; const r = closeRound(); if (r.msgs) { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<b>📊 דוח סבב ${r.n} מוכן</b>${r.msgs} הודעות${r.council.length ? `, ${r.council.length} מועצות` : ''}. לחץ לפתיחה`; el.onclick = () => { el.remove(); ui.report(); }; toasts.prepend(el); setTimeout(() => el.remove(), 12000); } }, 600000);
 // נורות מעל הדלתות: לכל דלת, לאיזה חדר היא מובילה
 W.doorLamps = []; for (const list of Object.values(W.lamps || {})) list.forEach(l => { l.material = l.material.clone(); W.doorLamps.push({ mesh: l, there: l.userData.there }); });
 setupQuality();
@@ -423,8 +501,8 @@ loadAll().then(() => {
   document.getElementById('loading').classList.add('gone');
   window.__world.ready = true;
   ASSETS.forEach(a => { for (let i = 0; i < 4; i++) evoStep(a.id); });
-  if (!localStorage.getItem('mdw.seenHelp')) { localStorage.setItem('mdw.seenHelp', '1'); ui.help(); }
+  if (!localStorage.getItem('mdw.tour') && !localStorage.getItem('mdw.seenHelp')) { localStorage.setItem('mdw.seenHelp', '1'); setTimeout(() => tour(), 600); }
 }).catch(e => { errors.push('load: ' + e.message); prog.textContent = 'שגיאה בטעינה: ' + e.message; });
 document.getElementById('enterBtn').onclick = () => document.getElementById('loading').classList.add('gone');
 
-window.__world = { fps, ready: false, S, W, ui, player, market, errors, setFocus, morning: () => morning, roomAt, talk, feed, walkers, hist: HIST, evoState, visible: () => visible, alerts, toggleCine, quality: () => quality, dyn: () => dyn, PRICE_LENSES };
+window.__world = { fps, ready: false, S, W, ui, player, market, errors, setFocus, morning: () => morning, roomAt, talk, feed, walkers, hist: HIST, evoState, visible: () => visible, alerts, toggleCine, quality: () => quality, dyn: () => dyn, PRICE_LENSES, convene, supervisorTour, gotoAgent, setPaused, council: CST, chatAnswer, round };

@@ -9,22 +9,22 @@ const noErrors = (errors, where) => assert.deepStrictEqual(errors.filter(e => !/
 
 async function openWorld() {
   const app = await openApp({ query: 'world/index.html' });
-  await app.page.evaluate(() => { localStorage.setItem('mdw.q', 'low'); localStorage.setItem('mdw.seenHelp', '1'); });
+  await app.page.evaluate(() => { localStorage.setItem('mdw.q', 'low'); localStorage.setItem('mdw.seenHelp', '1'); localStorage.setItem('mdw.tour', '1'); });
   await app.page.reload({ waitUntil: 'load' });
   await app.page.waitForFunction(() => window.__world && window.__world.ready, null, { timeout: 60000 });
   return app;
 }
 
-test('המתחם עולה: נתונים לתשעת הנכסים (כולל נפט, יורו/דולר, דולר/שקל), 12 חדרים, 74 סוכנים (6+ בכל חדר), מסכים ולוחות, בלי שגיאות', async () => {
+test('המתחם עולה: נתונים לתשעת הנכסים (כולל נפט, יורו/דולר, דולר/שקל), 13 חדרים, 76 סוכנים (6+ בכל חדר רגיל, 2 קבועים באולם המועצה), מסכים ולוחות, בלי שגיאות', async () => {
   const { page, errors, close } = await openWorld();
   try {
     const info = await page.evaluate(() => { const w = window.__world, per = {}; w.W.agents.forEach(r => per[r.room] = (per[r.room] || 0) + 1); return { assets: Object.values(w.market).map(s => [s.id, s.src, !!s.rep1h]), agents: w.W.agents.length, per, rooms: Object.keys(w.W.roomGroups).length, surfaces: w.W.surfaces.length, errs: w.errors }; });
     assert.strictEqual(info.assets.length, 9);
     for (const id of ['OIL', 'EUR', 'ILS']) assert.ok(info.assets.some(a => a[0] === id), 'חסר ' + id);
     for (const [id, src, ok] of info.assets) { assert.ok(ok, `אין ניתוח ל-${id} (${src})`); assert.notStrictEqual(src, 'אין מקור', id); }
-    assert.strictEqual(info.agents, 74);
-    assert.strictEqual(info.rooms, 12);
-    for (const [room, n] of Object.entries(info.per)) assert.ok(n >= 6, `בחדר ${room} רק ${n} סוכנים`);
+    assert.strictEqual(info.agents, 76);
+    assert.strictEqual(info.rooms, 13);
+    for (const [room, n] of Object.entries(info.per)) assert.ok(room === 'council' ? n === 2 : n >= 6, `בחדר ${room} רק ${n} סוכנים`);
     assert.strictEqual(info.per.trade, 14);
     assert.ok(info.surfaces >= 60, 'מעט מדי מסכים: ' + info.surfaces);
     assert.deepStrictEqual(info.errs, []);
@@ -40,7 +40,7 @@ test('כל מחשב של סוכן, כל מסך וכל לוח נפתחים', asyn
       for (const r of w.W.agents) { w.ui.agent(r.ag.id); out.push([r.ag.id, document.querySelector('#pbody .stance b').textContent.length]); }
       for (const [id, sf] of Object.entries(w.W.byKind)) { w.ui.surface(sf); out.push([id, document.querySelector('#sfCv') ? 1 : 0]); }
       for (const room of Object.keys(w.W.tables)) { w.ui.table(room); out.push(['table ' + room, document.querySelectorAll('#pbody .who input:checked').length]); }
-      for (const k of ['feed', 'map', 'settings', 'evo', 'memory', 'trade', 'perf', 'publish', 'replay', 'help']) { w.ui[k]({}); out.push([k, document.getElementById('pbody').textContent.length]); }
+      for (const k of ['feed', 'map', 'settings', 'evo', 'memory', 'trade', 'perf', 'publish', 'replay', 'help', 'cork', 'chat', 'inject', 'report', 'summary', 'consensus', 'search']) { w.ui[k]({}); out.push([k, document.getElementById('pbody').textContent.length]); }
       w.ui.close();
       return { out, errs: w.errors };
     });
@@ -83,7 +83,7 @@ test('לוח המודעות: הערה נשמרת, הסוכנים מצטטים א
       document.getElementById('nT').value = 'ביטקוין: לשים לב לרמה 50,000'; document.getElementById('nA').value = 'BTC'; document.getElementById('nAdd').click();
       w.ui.startDebate('BTC', ['scanner', 'risk']); const d = w.ui.debate; d.skip();
       const cited = d.msgs.some(m => m.kind === 'note' && /50,000/.test(m.text));
-      w.ui.cork(); document.querySelector('.notes button').click();
+      w.ui.cork(); document.querySelector('.nt [data-a="arch"]').click();
       return { cited, left: JSON.parse(localStorage.getItem('mdw.notes')).length, arch: JSON.parse(localStorage.getItem('mdw.notes.archive') || '[]').length };
     });
     assert.ok(r.cited, 'הסורקת לא ציטטה את ההערה');
@@ -109,7 +109,7 @@ test('שיחות ולמידה: הסוכנים מדברים בכל חדר, לקח
       const target = w.W.agents.find(a => a.ag.id === walk.to);
       return { rooms: rooms.length, out, n: w.feed.length, bad: bad.slice(0, 5), lessons: L.length, approved: L2.filter(l => l.status === 'approved').length, kept: L2.length === L.length, walk: !!walk, walking: w.walkers.length, lastRoom: last && w.roomAt(last[0], last[1]).id, toRoom: target && target.room, parent: rec && rec.person.parent.type };
     });
-    assert.strictEqual(r.rooms, 11);
+    assert.strictEqual(r.rooms, 12);
     for (const [room, n] of Object.entries(r.out)) assert.ok(n >= 2, `אין שיחה בחדר ${room}`);
     assert.ok(r.n >= 30, 'מעט הודעות: ' + r.n);
     assert.deepStrictEqual(r.bad, [], 'טקסט פגום');
@@ -250,5 +250,73 @@ test('מנוע החשיבה: איכות נתונים, מוניטין, משטר, 
     assert.deepStrictEqual(r.bad, []);
     assert.deepStrictEqual(r.errs, []);
     noErrors(errors, 'מנוע החשיבה');
+  } finally { await close(); }
+});
+
+test('מועצה, מפקח, הזרקה, צ׳אט פרטי, לוח מודעות עם תמונה ולמידה, חיפוש וקפיצה לסוכן, מסננים, השהיה', async () => {
+  const { page, errors, close } = await openWorld();
+  try {
+    const r = await page.evaluate(async () => {
+      const w = window.__world, t = w.talk, C = await import('./js/council.js'), K = await import('./js/knowledge.js'), A = await import('./js/agents.js');
+      const flush = (room, n = 30) => { for (let k = 0; k < n; k++) { t.rooms[room].t = 0; t.update(0.01); } };
+      const out = {};
+      // מועצה: כינוס, דיווח של כל נציג, החלטה נשמרת
+      w.convene({ asset: 'BTC', why: 'בדיקה' }); const ids = w.council.council ? w.council.council.ids.slice() : [];
+      ids.forEach(id => t.onArrive({ kind: 'council', from: id })); flush('council');
+      out.council = { ids: ids.length, open: !!w.council.council, log: C.councilLog().length, msgs: w.feed.filter(m => m.kind === 'council').length };
+      // המפקח: אחרי שיחה בחדר המסחר, ביקור מוסיף הודעת פיקוח
+      for (let k = 0; k < 12; k++) { t.converse('trade'); flush('trade', 8); }
+      C.supervise(t, 'trade'); flush('trade');
+      out.sup = w.feed.filter(m => m.kind === 'supervise').map(m => m.text);
+      out.status = w.roomsStatus ? 1 : C.status('trade').icon; out.heat = C.heat('trade');
+      // הזרקת תרחיש: כל עונה מזווית אחרת
+      const before = w.feed.length; t.inject('risk', 'מה אם ביטקוין יורד 3%?', 'BTC'); flush('risk');
+      const inj = w.feed.slice(before).filter(m => m.room === 'risk');
+      out.inj = { user: inj.some(m => m.kind === 'user'), answers: inj.filter(m => m.kind === 'answer').map(m => m.text) };
+      // צ׳אט פרטי: בדיקות לפני תשובה, ושמירה
+      const ch = w.chatAnswer('exit', 'XAU', 'איפה הסטופ?'); w.ui.chat('exit'); document.querySelector('#pbody .qs .chip').click();
+      out.chat = { checks: ch.checks.length, stop: /סטופ/.test(ch.text), log: document.querySelectorAll('#chLog .msg').length, saved: (JSON.parse(localStorage.getItem('mdw.chat')) || {}).exit.length };
+      // לוח מודעות: פריט לבדיקה עם תמונה, דיון, למידה, שימוש בצ׳אט
+      const p = Math.round(w.market.XAU.price * 0.99);
+      const n = K.addNote(`זהב: לבדוק אם ${p} מחזיק`, 'XAU', { type: 'check', desc: 'צילום גרף שעה', img: 'pending' });
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48; const blob = await new Promise(res => cv.toBlob(res));
+      await K.putImage('n' + n.id, await K.shrinkImage(blob)); K.updateNote(n.id, { img: 'ok' }); const back = await K.getImage('n' + n.id);
+      K.addNote('תמונה שלא נשמרה', null, { img: 'failed', desc: 'תיאור' });
+      w.ui.cork(); const flag = document.querySelector('#pbody .imgflag') && [...document.querySelectorAll('#pbody .imgflag')].map(x => x.textContent).join('|');
+      const inv = w.ui.h.investigate(K.notes().find(x => x.id === n.id)); flush(inv.room);
+      w.ui.cork(); const lb = document.querySelector(`.nt[data-id="${n.id}"] [data-a="learn"]`); lb && lb.click();
+      const L = K.learned(), ch2 = w.chatAnswer('scanner', 'XAU', 'מה דעתך?'), lt = t.learnedTurn('trade', A.agentsIn('trade'), 'XAU');
+      K.archiveNote(K.notes()[0].id);
+      out.board = { img: !!back, flag, concl: inv.concl.length, status: K.notes().find(x => x.id === n.id).status, learned: L.length, inChat: /מה שלמדנו מהלוח/.test(ch2.text), lt, arch: JSON.parse(localStorage.getItem('mdw.notes.archive') || '[]').length };
+      // מסננים
+      w.ui.feed({ asset: 'BTC' }); const fn = document.querySelector('#fN').textContent; document.querySelector('#fKind').value = 'user'; document.querySelector('#fKind').dispatchEvent(new Event('input'));
+      out.filter = { fn, users: document.querySelectorAll('#fList .m').length, allBtc: [...document.querySelectorAll('#fList .m small')].every(x => x.textContent.includes('ביטקוין')) };
+      // חיפוש וקפיצה לסוכן
+      w.ui.search('מבנה'); const hits = document.querySelectorAll('#sRes .hit').length; const ag = [...document.querySelectorAll('#sRes .hit')].find(b => b.textContent.includes('שירה')); ag.click();
+      await new Promise(res => setTimeout(res, 500));
+      const rec = w.W.agents.find(x => x.ag.id === 'smc'); out.jump = { hits, dist: Math.hypot(w.player.pos.x - rec.headPos.x, w.player.pos.z - rec.headPos.z), card: !document.getElementById('card').hidden, room: w.roomAt(w.player.pos.x, w.player.pos.z).id };
+      // השהיה
+      w.setPaused(true); const f0 = w.feed.length; t.rooms.news.t = 0; t.converse('news'); t.update(5); const f1 = w.feed.length; w.setPaused(false);
+      out.pause = f1 === f0;
+      // דוחות וסיכום
+      w.ui.report(); out.report = document.getElementById('ptitle').textContent; out.sum = C.summarize('split', '', 30).length; out.sumFree = C.summarize(null, 'מחלוקת על ביטקוין').length;
+      w.ui.consensus(); out.cons = document.querySelectorAll('#pbody .cons').length;
+      out.bad = w.feed.map(m => m.text).filter(x => /undefined|NaN|\[object/.test(x));
+      out.errs = w.errors; return out;
+    });
+    assert.ok(r.council.ids >= 1 && !r.council.open && r.council.log >= 1 && r.council.msgs >= r.council.ids + 2, 'מועצה: ' + JSON.stringify(r.council));
+    assert.ok(r.sup.length >= 1 && /גיוון|מגוון|מוקדם/.test(r.sup[0]), 'מפקח: ' + r.sup);
+    assert.ok(r.heat > 0, 'אין אנרגיית דיון');
+    assert.ok(r.inj.user && r.inj.answers.length >= 2 && new Set(r.inj.answers).size === r.inj.answers.length && /תרחיש/.test(r.inj.answers[0]), 'הזרקה: ' + JSON.stringify(r.inj));
+    assert.ok(r.chat.checks === 5 && r.chat.stop && r.chat.log === 2 && r.chat.saved === 2, 'צ׳אט: ' + JSON.stringify(r.chat));
+    assert.ok(r.board.img && /אין ניתוח תמונה אוטומטי/.test(r.board.flag) && /לא נשמרה/.test(r.board.flag), 'תמונה: ' + JSON.stringify(r.board));
+    assert.ok(r.board.concl >= 1 && r.board.status === 'discussed' && r.board.learned >= 1 && r.board.inChat && r.board.lt && r.board.arch >= 1, 'לוח: ' + JSON.stringify(r.board));
+    assert.ok(r.filter.allBtc && r.filter.users >= 1, 'מסננים: ' + JSON.stringify(r.filter));
+    assert.ok(r.jump.hits >= 1 && r.jump.dist < 2.2 && r.jump.card && r.jump.room === 'trade', 'קפיצה לסוכן: ' + JSON.stringify(r.jump));
+    assert.ok(r.pause, 'השהיה לא עצרה שיחות');
+    assert.ok(/דוח סבב/.test(r.report) && r.sum >= 1 && r.sumFree >= 1 && r.cons === 9);
+    assert.deepStrictEqual(r.bad, []);
+    assert.deepStrictEqual(r.errs, []);
+    noErrors(errors, 'כלי השליטה');
   } finally { await close(); }
 });

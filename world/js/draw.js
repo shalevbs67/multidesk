@@ -5,7 +5,7 @@ import { ASSETS, market, byId, morning } from './data.js';
 
 export const FONT = '"Heebo","Rubik","Assistant","Segoe UI","Arial Hebrew",Arial,sans-serif';
 export const HAND = '"Gveret Levin","Segoe Print","Comic Sans MS","Arial Hebrew",' + FONT;
-const C = { bg: '#0e131a', grid: 'rgba(200,215,235,.07)', up: '#3fae84', dn: '#d9645f', txt: '#e4e9f0', dim: '#8a95a5', e7: '#d4a64a', e13: '#d49455', e50: '#6ea8d8', e200: '#9a8cc4', vw: '#c27a95' };
+const C = { bg: '#0a1020', grid: 'rgba(130,170,255,.07)', up: '#22d39a', dn: '#ff4d6a', txt: '#e4e9f0', dim: '#8a95a5', e7: '#ffc23d', e13: '#ff8f3d', e50: '#3aa0ff', e200: '#9d7bff', vw: '#ff6fb0' };
 
 export function txt(ctx, s, x, y, { size = 20, color = C.txt, align = 'right', weight = 500, font = FONT, base = 'alphabetic', max } = {}) {
   ctx.font = `${weight} ${size}px ${font}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = base; ctx.direction = 'rtl';
@@ -46,9 +46,9 @@ export function chart(ctx, x, y, w, h, k, o = {}) {
   const cw = (w - right) / n, Y = p => y + (hi - p) / (hi - lo) * h, X = i => x + i * cw + cw / 2;
   if (!board) { ctx.strokeStyle = C.grid; ctx.lineWidth = 1; for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(x, y + h * i / 6); ctx.lineTo(x + w, y + h * i / 6); ctx.stroke(); } }
   // FVG
-  (o.gaps || []).forEach(g => { ctx.fillStyle = g.dir === 'up' ? 'rgba(63,174,132,.14)' : 'rgba(217,100,95,.14)'; const gx = X(Math.max(0, g.i - off)); ctx.fillRect(gx, Y(g.top), x + w - right - gx, Y(g.bot) - Y(g.top)); });
+  (o.gaps || []).forEach(g => { ctx.fillStyle = g.dir === 'up' ? 'rgba(34,211,154,.14)' : 'rgba(255,77,106,.14)'; const gx = X(Math.max(0, g.i - off)); ctx.fillRect(gx, Y(g.top), x + w - right - gx, Y(g.bot) - Y(g.top)); });
   // תוכנית
-  if (o.plan) { const p = o.plan, x0 = x + (w - right) * 0.72, x1 = x + w - right + 8; ctx.fillStyle = 'rgba(217,100,95,.18)'; ctx.fillRect(x0, Math.min(Y(p.entry), Y(p.stop)), x1 - x0, Math.abs(Y(p.stop) - Y(p.entry))); ctx.fillStyle = 'rgba(63,174,132,.16)'; ctx.fillRect(x0, Math.min(Y(p.entry), Y(p.tps[2])), x1 - x0, Math.abs(Y(p.tps[2]) - Y(p.entry))); }
+  if (o.plan) { const p = o.plan, x0 = x + (w - right) * 0.72, x1 = x + w - right + 8; ctx.fillStyle = 'rgba(255,77,106,.18)'; ctx.fillRect(x0, Math.min(Y(p.entry), Y(p.stop)), x1 - x0, Math.abs(Y(p.stop) - Y(p.entry))); ctx.fillStyle = 'rgba(34,211,154,.16)'; ctx.fillRect(x0, Math.min(Y(p.entry), Y(p.tps[2])), x1 - x0, Math.abs(Y(p.tps[2]) - Y(p.entry))); }
   // רמות
   (o.levels || []).forEach((l, i) => {
     const yy = Y(l.p); if (yy < y - 2 || yy > y + h + 2) return;
@@ -81,9 +81,9 @@ export function chart(ctx, x, y, w, h, k, o = {}) {
     if (board) {
       marker(ctx, a.cone.map((c, i) => [x0 + i * step, P(c.p90)]), '#2a9d8f', 3, 3); marker(ctx, a.cone.map((c, i) => [x0 + i * step, P(c.p10)]), '#e63946', 3, 4); marker(ctx, a.cone.map((c, i) => [x0 + i * step, P(c.p50)]), '#1d3557', 3, 5);
     } else {
-      ctx.fillStyle = 'rgba(110,168,216,.16)'; ctx.beginPath(); a.cone.forEach((c, i) => i ? ctx.lineTo(x0 + i * step, P(c.p90)) : ctx.moveTo(x0, P(c.p90))); for (let i = a.horizon; i >= 0; i--) ctx.lineTo(x0 + i * step, P(a.cone[i].p10)); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(58,160,255,.16)'; ctx.beginPath(); a.cone.forEach((c, i) => i ? ctx.lineTo(x0 + i * step, P(c.p90)) : ctx.moveTo(x0, P(c.p90))); for (let i = a.horizon; i >= 0; i--) ctx.lineTo(x0 + i * step, P(a.cone[i].p10)); ctx.closePath(); ctx.fill();
       a.paths.forEach(pp => { ctx.strokeStyle = 'rgba(200,220,255,.12)'; ctx.lineWidth = 1; ctx.beginPath(); pp.forEach((v, i) => i ? ctx.lineTo(x0 + i * step, P(v)) : ctx.moveTo(x0, P(v))); ctx.stroke(); });
-      ctx.strokeStyle = '#6ea8d8'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.beginPath(); a.cone.forEach((c, i) => i ? ctx.lineTo(x0 + i * step, P(c.p50)) : ctx.moveTo(x0, P(c.p50))); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = '#3aa0ff'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.beginPath(); a.cone.forEach((c, i) => i ? ctx.lineTo(x0 + i * step, P(c.p50)) : ctx.moveTo(x0, P(c.p50))); ctx.stroke(); ctx.setLineDash([]);
     }
     txt(ctx, 'עתיד: 80% מהמקרים', x0 + fw / 2, P(a.cone[a.horizon].p90) - 8, { align: 'center', size: board ? 20 : 14, color: board ? '#2a9d8f' : '#9fdcff', font: board ? HAND : FONT });
   }
@@ -95,13 +95,20 @@ export function chart(ctx, x, y, w, h, k, o = {}) {
 }
 
 // סולם הצבעים (גם ב-css/world.css): רקע עמוק → משטח → משטח מוגבה, גבולות עדינים, הדגשה אחת מדודה
-export const T = { bg0: '#0b0f15', bg1: '#10151c', bg2: '#151b24', bg3: '#1b2330', line: 'rgba(200,215,235,.09)', line2: 'rgba(200,215,235,.16)', txt: '#e4e9f0', muted: '#8a95a5', acc: '#6ea8d8', up: '#3fae84', dn: '#d9645f', warn: '#d4a64a' };
+export const T = { bg0: '#070b16', bg1: '#0c1222', bg2: '#121a2e', bg3: '#1a2440', line: 'rgba(130,170,255,.09)', line2: 'rgba(130,170,255,.16)', txt: '#e4e9f0', muted: '#8a95a5', acc: '#3aa0ff', up: '#22d39a', dn: '#ff4d6a', warn: '#ffc23d' };
+// צבע עם שקיפות: '#rrggbb' + אלפא
+export const al = (c, a) => /^#[0-9a-f]{6}$/i.test(c) ? c + Math.round(a * 255).toString(16).padStart(2, '0') : c;
 function header(ctx, w, title, sub, color = T.acc) {
-  ctx.fillStyle = T.bg2; ctx.fillRect(0, 0, w, 64); ctx.fillStyle = T.line2; ctx.fillRect(0, 63, w, 1);
-  ctx.fillStyle = color; ctx.fillRect(w - 24 - Math.min(160, w * 0.12), 60, Math.min(160, w * 0.12), 3);
-  txt(ctx, title, w - 24, 41, { size: 27, weight: 700, color: T.txt }); if (sub) txt(ctx, sub, 20, 40, { size: 17, color: T.muted, align: 'left' });
+  const g = ctx.createLinearGradient(w, 0, 0, 0); g.addColorStop(0, al(color, 0.42)); g.addColorStop(0.55, al(color, 0.12)); g.addColorStop(1, T.bg2);
+  ctx.fillStyle = T.bg2; ctx.fillRect(0, 0, w, 64); ctx.fillStyle = g; ctx.fillRect(0, 0, w, 64);
+  const u = ctx.createLinearGradient(w, 0, 0, 0); u.addColorStop(0, color); u.addColorStop(1, al(color, 0)); ctx.fillStyle = u; ctx.fillRect(0, 61, w, 3);
+  txt(ctx, title, w - 24, 41, { size: 27, weight: 800, color: '#fff' }); if (sub) txt(ctx, sub, 20, 40, { size: 17, color: '#c3cee3', align: 'left' });
 }
-function bg(ctx, w, h) { const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, T.bg1); g.addColorStop(1, T.bg0); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = T.line; ctx.lineWidth = 2; ctx.strokeRect(1, 1, w - 2, h - 2); }
+function bg(ctx, w, h, color = T.acc) {
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, T.bg1); g.addColorStop(1, T.bg0); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const r = ctx.createRadialGradient(w, h, 0, w, h, Math.max(w, h) * 0.7); r.addColorStop(0, al(color, 0.10)); r.addColorStop(1, al(color, 0)); ctx.fillStyle = r; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = T.line2; ctx.lineWidth = 2; ctx.strokeRect(1, 1, w - 2, h - 2);
+}
 const age = s => s && s.updated ? (s.live ? 'לייב · ' : 'באיחור · ') + s.src : (s ? s.src || 'טוען…' : 'טוען…');
 
 export function levelsOf(rep, which = ['sr', 'fib', 'prev', 'psy']) {
@@ -130,12 +137,12 @@ export function tiles(ctx, w, h, sel) {
   const cols = 3, rows = Math.ceil(ASSETS.length / 3), tw = (w - 30) / cols, th = (h - 84) / rows;
   ASSETS.forEach((a, i) => {
     const s = market[a.id], cx = w - 10 - (i % cols) * tw - tw, cy = 74 + Math.floor(i / cols) * th;
-    ctx.fillStyle = a.id === sel ? 'rgba(110,168,216,.16)' : 'rgba(255,255,255,.04)'; rr(ctx, cx + 6, cy + 6, tw - 12, th - 12, 14); ctx.fill();
+    ctx.fillStyle = a.id === sel ? 'rgba(58,160,255,.16)' : 'rgba(255,255,255,.04)'; rr(ctx, cx + 6, cy + 6, tw - 12, th - 12, 14); ctx.fill();
     ctx.fillStyle = a.color; ctx.fillRect(cx + tw - 12, cy + 14, 5, th - 28);
     txt(ctx, a.name, cx + tw - 26, cy + 42, { size: 24, weight: 700 }); txt(ctx, s && s.price ? fmt(s.price) : (s ? s.src || '…' : '…'), cx + tw - 26, cy + 84, { size: 34, weight: 800 });
     if (s && s.chg != null) txt(ctx, (s.chg >= 0 ? '▲ +' : '▼ ') + s.chg.toFixed(2) + '%', cx + tw - 26, cy + 114, { size: 18, weight: 700, color: s.chg >= 0 ? C.up : C.dn });
     if (s && s.k5) { const K = s.k5.slice(-60), hi = Math.max(...K.map(q => q.c)), lo = Math.min(...K.map(q => q.c)); ctx.strokeStyle = s.chg >= 0 ? C.up : C.dn; ctx.lineWidth = 2.4; ctx.beginPath(); K.forEach((q, j) => { const px = cx + 20 + j / 59 * (tw * 0.42), py = cy + th - 24 - (q.c - lo) / (hi - lo || 1) * (th * 0.5); j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke(); }
-    txt(ctx, s && s.live ? '● לייב' : '○ באיחור', cx + 22, cy + 36, { size: 14, align: 'left', color: s && s.live ? C.up : '#cf9f5c' });
+    txt(ctx, s && s.live ? '● לייב' : '○ באיחור', cx + 22, cy + 36, { size: 14, align: 'left', color: s && s.live ? C.up : '#ff9a3c' });
   });
 }
 
@@ -143,8 +150,8 @@ export function tiles(ctx, w, h, sel) {
 export function agentScreen(ctx, w, h, ag, v, log = []) {
   bg(ctx, w, h); const a = byId(v.asset), s = market[v.asset];
   header(ctx, w, `${ag.name} · ${ag.role}`, a ? a.name + ' · ' + age(s) : '', ag.color);
-  const st = v.stance === 'long' ? ['לונג', C.up] : v.stance === 'short' ? ['שורט', C.dn] : ['ניטרלי', '#d4a64a'];
-  ctx.fillStyle = st[1]; rr(ctx, 20, 76, 150, 42, 21); ctx.fill(); txt(ctx, `${st[0]} ${v.conf}%`, 95, 104, { align: 'center', size: 20, weight: 800, color: '#0b0f15' });
+  const st = v.stance === 'long' ? ['לונג', C.up] : v.stance === 'short' ? ['שורט', C.dn] : ['ניטרלי', '#ffc23d'];
+  ctx.fillStyle = st[1]; rr(ctx, 20, 76, 150, 42, 21); ctx.fill(); txt(ctx, `${st[0]} ${v.conf}%`, 95, 104, { align: 'center', size: 20, weight: 800, color: '#070b16' });
   wrap(ctx, v.headline, w - 24, 104, w - 210, 28, { size: 21, weight: 700, lines: 2 });
   const top = 150, chH = h * 0.5, sideW = w * 0.3;
   if (s && s.rep1h) {
@@ -263,19 +270,21 @@ export function cork(ctx, w, h, list) {
 }
 
 // שלט מואר מעל דלת
-export function sign(ctx, w, h, title, sub, color = '#6ea8d8') {
-  ctx.fillStyle = T.bg1; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = T.line2; ctx.lineWidth = 2; ctx.strokeRect(1, 1, w - 2, h - 2);
-  ctx.fillStyle = color; ctx.fillRect(w * 0.5 - 40, h * 0.66, 80, 3);
-  txt(ctx, title, w / 2, h * 0.54, { size: h * 0.32, weight: 700, align: 'center', color: T.txt });
-  if (sub) txt(ctx, sub, w / 2, h * 0.88, { size: h * 0.14, align: 'center', color: T.muted });
+export function sign(ctx, w, h, title, sub, color = T.acc) {
+  const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, al(color, 0.55)); g.addColorStop(0.5, T.bg2); g.addColorStop(1, al(color, 0.35));
+  ctx.fillStyle = T.bg0; ctx.fillRect(0, 0, w, h); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.strokeRect(3, 3, w - 6, h - 6);
+  ctx.shadowColor = color; ctx.shadowBlur = 18; txt(ctx, title, w / 2, h * 0.54, { size: h * 0.32, weight: 800, align: 'center', color: '#fff' }); ctx.shadowBlur = 0;
+  ctx.fillStyle = color; ctx.fillRect(w * 0.5 - 60, h * 0.66, 120, 4);
+  if (sub) txt(ctx, sub, w / 2, h * 0.88, { size: h * 0.14, align: 'center', color: '#d6def0' });
 }
 
 // מודעה/פוסטר
-export function poster(ctx, w, h, title, lines, color) {
-  ctx.fillStyle = T.bg1; ctx.fillRect(0, 0, w, h); ctx.fillStyle = color; ctx.fillRect(0, 0, w, 6); ctx.strokeStyle = T.line2; ctx.lineWidth = 2; ctx.strokeRect(1, 1, w - 2, h - 2);
-  txt(ctx, title, w - 30, 74, { size: 40, weight: 700, color: T.txt });
-  ctx.fillStyle = T.line2; ctx.fillRect(30, 98, w - 60, 1);
-  let y = 140; for (const l of lines) { y += 34 * wrap(ctx, l, w - 30, y, w - 60, 34, { size: 23, color: '#c4ccd6', lines: 3 }) + 14; }
+export function poster(ctx, w, h, title, lines, color = T.acc) {
+  bg(ctx, w, h, color); const g = ctx.createLinearGradient(w, 0, 0, 120); g.addColorStop(0, al(color, 0.75)); g.addColorStop(1, al(color, 0.15));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, 112); ctx.fillStyle = color; ctx.fillRect(0, 108, w, 4);
+  txt(ctx, title, w - 30, 74, { size: 42, weight: 800, color: '#fff' });
+  let y = 160; for (const l of lines) { y += 34 * wrap(ctx, l, w - 30, y, w - 60, 34, { size: 23, color: '#d6def0', lines: 3 }) + 14; }
 }
 
 // תג שם מעל דמות

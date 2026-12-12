@@ -8,22 +8,23 @@ import { feed, ASKS } from './talk.js';
 import { lessons, setLesson, trades, openTrade, closeTrade, updateTrade, tradeStatus, league, verdictStats, H as HIST } from './learn.js';
 import { evoState, evoBest, FAMS } from './evo.js';
 import { Debate, agentName } from './debate.js';
-import { notes, addNote, archiveNote, FACTS } from './knowledge.js';
+import { FACTS } from './knowledge.js';
 import { fmt } from './ta.js';
 import * as D from './draw.js';
 
 const $ = s => document.querySelector(s);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const stCls = s => s === 'long' ? 'long' : s === 'short' ? 'short' : 'neu';
-const KIND = { reinforce: '＋ חיזוק', request: 'מבקש חיזוק', split: 'פיצול חקירה', synth: 'סיכום משוקלל', torch: 'העברת לפיד', memory: 'זיכרון אפיזודי', caution: 'כלל זהירות', regime: 'משטר שוק', remote: 'מרחוק', lesson: 'מה לומדים', share: 'משתף', add: 'מוסיף', critique: 'ביקורת בונה', conclude: 'מסקנה', delegate: 'מעביר למומחה', ask: 'שאלה', report: 'דיווח', open: 'פתיחה', argue: 'טיעון', support: 'חיזוק', challenge: 'התנגדות', reply: 'תשובה', concede: 'שינוי עמדה', evidence: 'ראיה מהעבר', constraint: 'תנאי סיכון', note: 'מהלוח שלך', question: 'שאלה', answer: 'תשובה', vote: 'הצבעה', summary: 'סיכום', system: '' };
+export const KIND = { user: 'ממך', council: 'מועצה', supervise: 'המפקח', investigate: 'בדיקת פריט מהלוח', learned: 'נלמד מהלוח', reinforce: '＋ חיזוק', request: 'מבקש חיזוק', split: 'פיצול חקירה', synth: 'סיכום משוקלל', torch: 'העברת לפיד', memory: 'זיכרון אפיזודי', caution: 'כלל זהירות', regime: 'משטר שוק', remote: 'מרחוק', lesson: 'מה לומדים', share: 'משתף', add: 'מוסיף', critique: 'ביקורת בונה', conclude: 'מסקנה', delegate: 'מעביר למומחה', ask: 'שאלה', report: 'דיווח', open: 'פתיחה', argue: 'טיעון', support: 'חיזוק', challenge: 'התנגדות', reply: 'תשובה', concede: 'שינוי עמדה', evidence: 'ראיה מהעבר', constraint: 'תנאי סיכון', note: 'מהלוח שלך', question: 'שאלה', answer: 'תשובה', vote: 'הצבעה', summary: 'סיכום', system: '' };
 
 export class UI {
   constructor(S, hooks) {
     this.S = S; this.h = hooks; this.panel = $('#panel'); this.body = $('#pbody'); this.title = $('#ptitle'); this.live = null; this.debate = null;
     $('#pclose').onclick = () => this.close();
-    addEventListener('keydown', e => { if (e.key === 'Escape') this.close(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') { this.close(); const cd = $('#card'); if (cd) cd.hidden = true; } });
   }
   open(title, html, cls = '') {
+    const cd = $('#card'); if (cd) cd.hidden = true;
     this.panel.className = 'panel ' + cls; this.panel.hidden = false; this.title.textContent = title; this.body.innerHTML = html; this.live = null;
     document.body.classList.add('panel-open'); this.body.scrollTop = 0;
   }
@@ -139,7 +140,7 @@ export class UI {
       if (m.kind === 'vote') html = `<div class="msg sys"><b>הצבעה</b><div class="votes">${(m.votes || []).map(v => `<span class="pill ${stCls(v.stance)}">${agentName(v.id)}: ${stanceHe(v.stance)} ${v.conf}%${v.w && Math.abs(v.w - 1) > 0.05 ? ' ×' + v.w.toFixed(2) : ''}${v.changed ? ' ↺' : ''}</span>`).join('')}</div></div>`;
       else if (m.kind === 'summary') { const r = m.result; html = `<div class="msg summary"><div class="vd ${r.v === 'לבצע' ? 'go' : r.v === 'לחכות' ? 'wait' : 'no'}">${r.v}</div><p>${esc(m.text)}</p><div class="bar"><i class="l" style="width:${r.L / (r.L + r.S + r.N || 1) * 100}%"></i><i class="n" style="width:${r.N / (r.L + r.S + r.N || 1) * 100}%"></i><i class="s" style="width:${r.S / (r.L + r.S + r.N || 1) * 100}%"></i></div></div>`; }
       else if (m.who === 'system') html = `<div class="msg sys">${esc(m.text)}</div>`;
-      else if (m.kind === 'lesson') { const g = agentById(m.who) || { name: '', color: '#d4a64a' }; html = `<div class="msg k-lesson" style="--c:#d4a64a"><div class="who"><b>${g.name}</b><em>מה לומדים</em></div><p>${esc(m.text)}</p></div>`; }
+      else if (m.kind === 'lesson') { const g = agentById(m.who) || { name: '', color: '#ffc23d' }; html = `<div class="msg k-lesson" style="--c:#ffc23d"><div class="who"><b>${g.name}</b><em>מה לומדים</em></div><p>${esc(m.text)}</p></div>`; }
       else { const g = m.who === 'you' ? { name: 'אתה', color: '#fff', short: '' } : agentById(m.who); html = `<div class="msg ${m.who === 'you' ? 'me' : ''} k-${m.kind}" style="--c:${g.color}"><div class="who"><b>${g.name}</b>${g.short ? `<small>${g.short}</small>` : ''}${KIND[m.kind] ? `<em>${KIND[m.kind]}</em>` : ''}${m.to ? `<small>→ ${agentName(m.to)}</small>` : ''}${m.stance ? `<span class="pill ${stCls(m.stance)}">${stanceHe(m.stance)} ${m.conf}%</span>` : ''}${m.stanceChange ? `<span class="pill neu">עבר ל${stanceHe(m.stanceChange)}</span>` : ''}</div><p>${esc(m.text)}</p></div>`; }
       feed.insertAdjacentHTML('beforeend', html); feed.scrollTop = feed.scrollHeight;
     });
@@ -179,35 +180,14 @@ export class UI {
     return T[id] ? `<p class="explain">${T[id]}</p>` : '';
   }
 
-  cork() {
-    const list = notes();
-    this.open('לוח מודעות · הערות לסוכנים', `
-      <p>הערה שתכתוב כאן נשמרת בדפדפן שלך. הסוכנים קוראים אותה: אם יש בה מחיר, הם יבדקו כמה הוא רחוק מהמחיר הנוכחי, ויזכירו אותה בדיונים על אותו נכס.</p>
-      <div class="row"><textarea id="nT" rows="3" placeholder="למשל: זהב: לשים לב ל-3,760, שם קו המגמה היורד"></textarea></div>
-      <div class="row"><span>נכס</span><select id="nA"><option value="">כללי</option>${ASSETS.map(a => `<option value="${a.id}">${a.name}</option>`).join('')}</select><button class="b" id="nAdd">הצמד ללוח</button></div>
-      <ul class="notes">${list.map(n => `<li><p>${esc(n.text)}</p><small>${n.asset ? byId(n.asset).name + ' · ' : ''}${new Date(n.t).toLocaleString('he-IL')}</small><button class="b sm" data-id="${n.id}">הסר (לארכיון)</button></li>`).join('') || '<li class="muted">אין עדיין הערות</li>'}</ul>
-      <h4 class="sec">מה הסוכנים כבר יודעים (מהמידע שאספת)</h4><ul class="facts">${FACTS.map(f => `<li>${esc(f.text)}</li>`).join('')}</ul>`);
-    $('#nAdd').onclick = () => { const t = $('#nT').value.trim(); if (!t) return; addNote(t, $('#nA').value || null); this.h.notesChanged(); this.cork(); };
-    this.body.querySelectorAll('.notes button').forEach(b => b.onclick = () => { archiveNote(+b.dataset.id); this.h.notesChanged(); this.cork(); });
-  }
   poster(a) { this.open(a.title, `<ul class="facts">${a.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`); }
 
   toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<b>${esc(t)}</b>`; document.getElementById('toasts').prepend(el); setTimeout(() => el.remove(), 4000); }
 
-  // ---------- שיחות חיות ----------
-  feed(o = {}) {
-    this.h.feedSeen && this.h.feedSeen();
-    const room = o.room || '', kinds = o.kinds;
-    this.open('שיחות חיות', `<p>מה הסוכנים אומרים זה לזה עכשיו, בכל החדרים. צהוב = מסקנה או לקח.</p>
-      <div class="row"><span>חדר</span><select id="fRoom"><option value="">כל המתחם</option>${ROOMS.filter(r => agentsIn(r.id).length).map(r => `<option value="${r.id}"${r.id === room ? ' selected' : ''}>${r.name}</option>`).join('')}</select><label><input type="checkbox" id="fLes"${kinds ? ' checked' : ''}> רק מסקנות ולקחים</label></div>
-      <div class="feedlist" id="fList"></div>`, 'wide');
-    const draw = () => { const R = $('#fRoom').value, L = $('#fLes').checked; $('#fList').innerHTML = feed.filter(m => (!R || m.room === R) && (!L || ['lesson', 'conclude'].includes(m.kind))).slice(-80).reverse().map(m => { const g = agentById(m.who); if (!g) return ''; return `<div class="m" style="--c:${m.kind === 'lesson' ? '#d4a64a' : g.color}"><b>${g.name}</b><small>${g.short} · ${(roomById(m.room) || {}).name}${m.to ? ' → ' + agentName(m.to) : ''} · ${new Date(m.t).toLocaleTimeString('he-IL')}${KIND[m.kind] ? ' · ' + KIND[m.kind] : ''}</small>${m.reinf ? '<span class="pill long">＋ חיזוק</span>' : ''}${m.dq != null ? `<span class="pill dq ${m.dq >= 85 ? 'hi' : m.dq >= 65 ? 'mid' : 'lo'}">נתונים ${m.dq}</span>` : ''}${m.rep != null ? `<span class="pill">מוניטין ${m.rep}</span>` : ''}<div>${esc(m.text)}</div></div>`; }).join('') || '<p class="muted">עוד אין שיחות. הן מתחילות כמה שניות אחרי הכניסה.</p>'; };
-    draw(); this.live = { go: draw, every: 2000, t: 0 };
-    $('#fRoom').onchange = draw; $('#fLes').onchange = draw;
-  }
   map() {
-    this.open('מפת המתחם', `<p>לחץ על חדר כדי ללכת אליו. הנקודות הצבעוניות: סוכנים שבדרך לחדר אחר.</p><div class="who">${ROOMS.map(r => `<label style="--c:${r.color}" data-room="${r.id}"><b>${r.name}</b><small>${r.sub} · ${agentsIn(r.id).length} סוכנים</small></label>`).join('')}</div>`);
+    this.open('מפת המתחם', `<div class="row"><button class="b big" id="mapS">🔎 חיפוש סוכן, חדר, נכס או לוח</button></div><p>לחץ על חדר כדי ללכת אליו. הסמל הוא המצב של החדר עכשיו.</p><div class="who">${ROOMS.map(r => `<label style="--c:${r.color}" data-room="${r.id}"><b>${r.name}</b><small>${r.sub} · ${agentsIn(r.id).length} סוכנים</small></label>`).join('')}</div>`);
     this.body.querySelectorAll('[data-room]').forEach(el => el.onclick = () => this.h.goto(el.dataset.room));
+    $('#mapS').onclick = () => this.search();
   }
   settings() {
     const A = this.h.audio, on = k => localStorage.getItem(k) !== '0';
@@ -334,22 +314,5 @@ export class UI {
     show();
   }
 
-  help() {
-    this.open('איך משחקים', `
-      <ul class="facts">
-        <li><b>הסתכלות:</b> גרירה עם האצבע או העכבר.</li>
-        <li><b>הליכה:</b> הקשה על הרצפה, הג׳ויסטיק בפינה (מגע), או WASD / חיצים במקלדת. Shift = ריצה.</li>
-        <li><b>💲 מפרט חוזים:</b> כמה שווה 0.01 לוט בכל נכס ב-MT5, כמה כסף זז על כל תנועה, מרווח, וכמה לוטים לסכן 1%. הלוח תלוי בלובי ובכל חדר. מעדכנים לפי הברוקר שלך.</li>
-        <li><b>מעבר בין חדרים:</b> הכפתורים למטה, או הקשה על השלט מעל דלת.</li>
-        <li><b>מחשב של סוכן:</b> הקשה על הסוכן או על המחשב שלו פותחת את המסך שלו: מה הוא מנתח, על מה הוא מסתכל, הטיעון, החיזוק, מה הוא רואה אחרת ויומן הסריקה החי.</li>
-        <li><b>דיון:</b> הקשה על השולחן בכל חדר. אפשר לשאול כל סוכן, לחבר שניים לוויכוח, או להשוות ביניהם. ההצבעה משוקללת לפי דיוק בעבר.</li>
-        <li><b>שיחות חיות:</b> הסוכנים מדברים כל הזמן: מחזקים, מבקרים בצורה בונה ומסיקים מסקנות. 💬 למעלה מציג הכל. לפעמים סוכן קם והולך לשאול מומחה בחדר אחר.</li>
-        <li><b>לקחים:</b> מסקנה שמגובה בנתונים מגיעה לחדר הזיכרון ומחכה לאישור שלך.</li>
-        <li><b>12 חדרים:</b> מסחר, חדשות, מכונת הזמן, סיכונים, איתותים, אבולוציה, זיכרון, הגנה על ההון, אקדמיה, ביצועים, זירה, ולובי. 🗺️ מפה, 🎬 מצלמה קולנועית, ⚙️ צליל וקול.</li>
-        <li><b>לוחות ומסכים:</b> הקשה פותחת אותם בגדול. בחירת נכס בראש המסך משנה את כל המסכים במתחם.</li>
-        <li><b>לוח מודעות (לובי):</b> הערות שלך שהסוכנים קוראים ומזכירים.</li>
-      </ul>
-      <p class="muted">הנתונים: Binance / Bybit לקריפטו, לזהב ולכסף, ו-Yahoo דרך פרוקסי למדדים. אם אין מקור חי, קובץ הנרות באתר (מתעדכן אוטומטית, באיחור). אין מקור = "אין מקור".</p>`);
-  }
 }
 void fmt; void market; void FAMS; void ASKS;

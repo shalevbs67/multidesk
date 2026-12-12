@@ -6,24 +6,25 @@ import { sign, poster } from './draw.js';
 
 export const WALL_H = 4.2;
 export const ROOMS = [
-  { id: 'lobby', name: 'לובי', sub: 'מרכז המתחם', x1: -7, x2: 7, z1: -7, z2: 7, color: '#6ea8d8', floor: 'stone', kind: 'lobby' },
-  { id: 'trade', name: 'חדר המסחר', sub: '14 סוכנים, הגרף והדיונים', x1: -11, x2: 11, z1: -25, z2: -7, color: '#6ea8d8', floor: 'wood', kind: 'trade' },
-  { id: 'news', name: 'חדר החדשות', sub: 'אירועים, מאקרו, סשנים', x1: 7, x2: 19, z1: -7, z2: 7, color: '#cf9f5c', floor: 'carpetBlue', kind: 'round' },
-  { id: 'lab', name: 'מכונת הזמן', sub: 'אנלוגים, בדיקות עבר ושחזור', x1: -19, x2: -7, z1: -7, z2: 7, color: '#5fa39b', floor: 'tiles', kind: 'round' },
-  { id: 'risk', name: 'חדר הסיכונים', sub: 'תנודתיות, גודל, עלויות', x1: -7, x2: 7, z1: 7, z2: 19, color: '#c97a76', floor: 'carpetRed', kind: 'round' },
-  { id: 'signals', name: 'חדר האיתותים', sub: 'איתותים, תרחישים, טריגרים', x1: 11, x2: 23, z1: -19, z2: -7, color: '#3fae84', floor: 'tiles', kind: 'round' },
-  { id: 'evo', name: 'מעבדת האבולוציה', sub: 'אסטרטגיות שמשתפרות', x1: -23, x2: -11, z1: -19, z2: -7, color: '#9a8cc4', floor: 'tiles', kind: 'round' },
-  { id: 'memory', name: 'חדר הזיכרון', sub: 'לקחים ומסקנות', x1: -19, x2: -7, z1: 7, z2: 19, color: '#d4a64a', floor: 'wood', kind: 'round' },
-  { id: 'protect', name: 'הגנה על ההון', sub: 'עסקה חיה במעקב', x1: 7, x2: 19, z1: 7, z2: 19, color: '#cc8a6c', floor: 'carpetRed', kind: 'round' },
-  { id: 'academy', name: 'האקדמיה', sub: 'מושגים עם דוגמה חיה', x1: -7, x2: 7, z1: 19, z2: 31, color: '#86b3cc', floor: 'wood', kind: 'round' },
-  { id: 'perf', name: 'ביצועים ודיוק', sub: 'מי צודק, משקלים, כיול', x1: 7, x2: 19, z1: 19, z2: 31, color: '#9fb880', floor: 'carpetBlue', kind: 'round' },
-  { id: 'arena', name: 'זירה ופרסום', sub: 'ליגת סוכנים, שיתוף', x1: -19, x2: -7, z1: 19, z2: 31, color: '#c08ba0', floor: 'carpetBlue', kind: 'round' },
+  { id: 'lobby', name: 'לובי', sub: 'מרכז המתחם', x1: -7, x2: 7, z1: -7, z2: 7, color: '#3aa0ff', floor: 'stone', kind: 'lobby' },
+  { id: 'trade', name: 'חדר המסחר', sub: '14 סוכנים, הגרף והדיונים', x1: -11, x2: 11, z1: -25, z2: -7, color: '#5b7cff', floor: 'wood', kind: 'trade' },
+  { id: 'news', name: 'חדר החדשות', sub: 'אירועים, מאקרו, סשנים', x1: 7, x2: 19, z1: -7, z2: 7, color: '#ff9a3c', floor: 'carpetBlue', kind: 'round' },
+  { id: 'lab', name: 'מכונת הזמן', sub: 'אנלוגים, בדיקות עבר ושחזור', x1: -19, x2: -7, z1: -7, z2: 7, color: '#19d3c5', floor: 'tiles', kind: 'round' },
+  { id: 'risk', name: 'חדר הסיכונים', sub: 'תנודתיות, גודל, עלויות', x1: -7, x2: 7, z1: 7, z2: 19, color: '#ff6b5b', floor: 'carpetRed', kind: 'round' },
+  { id: 'signals', name: 'חדר האיתותים', sub: 'איתותים, תרחישים, טריגרים', x1: 11, x2: 23, z1: -19, z2: -7, color: '#22d39a', floor: 'tiles', kind: 'round' },
+  { id: 'evo', name: 'מעבדת האבולוציה', sub: 'אסטרטגיות שמשתפרות', x1: -23, x2: -11, z1: -19, z2: -7, color: '#9d7bff', floor: 'tiles', kind: 'round' },
+  { id: 'memory', name: 'חדר הזיכרון', sub: 'לקחים ומסקנות', x1: -19, x2: -7, z1: 7, z2: 19, color: '#ffc23d', floor: 'wood', kind: 'round' },
+  { id: 'protect', name: 'הגנה על ההון', sub: 'עסקה חיה במעקב', x1: 7, x2: 19, z1: 7, z2: 19, color: '#ff7a3d', floor: 'carpetRed', kind: 'round' },
+  { id: 'academy', name: 'האקדמיה', sub: 'מושגים עם דוגמה חיה', x1: -7, x2: 7, z1: 19, z2: 31, color: '#4fd0ff', floor: 'wood', kind: 'round' },
+  { id: 'perf', name: 'ביצועים ודיוק', sub: 'מי צודק, משקלים, כיול', x1: 7, x2: 19, z1: 19, z2: 31, color: '#a6e34f', floor: 'carpetBlue', kind: 'round' },
+  { id: 'arena', name: 'זירה ופרסום', sub: 'ליגת סוכנים, שיתוף', x1: -19, x2: -7, z1: 19, z2: 31, color: '#ff5ec4', floor: 'carpetBlue', kind: 'round' },
+  { id: 'council', name: 'אולם המועצה', sub: 'סיכום רוחבי ברגעי הכרעה', x1: 19, x2: 31, z1: -7, z2: 7, color: '#ffd166', floor: 'carpetRed', kind: 'round' },
 ];
 export const DOORS = [
   ['lobby', 'trade', 0, -7], ['lobby', 'news', 7, 0], ['lobby', 'lab', -7, 0], ['lobby', 'risk', 0, 7],
   ['trade', 'signals', 11, -13], ['news', 'signals', 15, -7], ['trade', 'evo', -11, -13], ['lab', 'evo', -15, -7],
   ['risk', 'memory', -7, 13], ['lab', 'memory', -13, 7], ['risk', 'protect', 7, 13], ['news', 'protect', 13, 7],
-  ['risk', 'academy', 0, 19], ['academy', 'perf', 7, 25], ['protect', 'perf', 13, 19], ['academy', 'arena', -7, 25], ['memory', 'arena', -13, 19],
+  ['risk', 'academy', 0, 19], ['academy', 'perf', 7, 25], ['protect', 'perf', 13, 19], ['academy', 'arena', -7, 25], ['memory', 'arena', -13, 19], ['news', 'council', 19, 0],
 ].map(([a, b, x, z]) => ({ a, b, x, z }));
 export const roomById = id => ROOMS.find(r => r.id === id);
 export const roomAt = (x, z) => ROOMS.find(r => x > r.x1 && x < r.x2 && z > r.z1 && z < r.z2) || null;
@@ -105,12 +106,12 @@ const FLOORS = {
     x.strokeStyle = 'rgba(80,90,100,.35)'; x.lineWidth = 3; x.strokeRect(0, 0, w, h); x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke();
   }),
   tiles: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#1d2430'; x.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#262f3d' : '#222a37'; x.fillRect(i * 128 + 2, j * 128 + 2, 124, 124); } noise(x, w, h, 3000, 0.08, true); }),
-  carpetBlue: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#1c222d'; x.fillRect(0, 0, w, h); noise(x, w, h, 30000, 0.12, true); noise(x, w, h, 20000, 0.2); }),
-  carpetRed: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#29232a'; x.fillRect(0, 0, w, h); noise(x, w, h, 30000, 0.1, true); noise(x, w, h, 20000, 0.2); for (let i = 0; i < 512; i += 64) { x.fillStyle = 'rgba(255,200,150,.04)'; x.fillRect(i, 0, 4, h); } }),
+  carpetBlue: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#16224a'; x.fillRect(0, 0, w, h); noise(x, w, h, 30000, 0.12, true); noise(x, w, h, 20000, 0.2); }),
+  carpetRed: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#3a1a32'; x.fillRect(0, 0, w, h); noise(x, w, h, 30000, 0.1, true); noise(x, w, h, 20000, 0.2); for (let i = 0; i < 512; i += 64) { x.fillStyle = 'rgba(255,200,150,.04)'; x.fillRect(i, 0, 4, h); } }),
 };
 const FLOOR_CACHE = {};
 const floorTex = k => { if (!FLOOR_CACHE[k]) { const t = FLOORS[k](); t.wrapS = t.wrapT = THREE.RepeatWrapping; FLOOR_CACHE[k] = t; } return FLOOR_CACHE[k]; };
-const wallTex = (base = '#272b32') => canvasTex(512, 512, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); noise(x, w, h, 12000, 0.05); noise(x, w, h, 6000, 0.025, true); for (let i = 0; i < w; i += 128) { x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(i, 0, 2, h); } }, [3, 1]);
+const wallTex = (base = '#232b42') => canvasTex(512, 512, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); noise(x, w, h, 12000, 0.05); noise(x, w, h, 6000, 0.025, true); for (let i = 0; i < w; i += 128) { x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(i, 0, 2, h); } }, [3, 1]);
 
 // ---------- Surface: מסך או לוח. ה-canvas נוצר רק כשהחדר נראה, ומשתחרר כשמתרחקים (חיסכון בזיכרון) ----------
 const BLANK = new THREE.MeshBasicMaterial({ color: '#0a0f1a' });
@@ -132,7 +133,7 @@ export class Surface {
     this.canvas = document.createElement('canvas'); this.canvas.width = this.pxW; this.canvas.height = this.pxH; this.ctx = this.canvas.getContext('2d');
     this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
     const m = this.emissive ? new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: false }) : new THREE.MeshStandardMaterial({ map: this.tex, roughness: 0.62, metalness: 0 });
-    if (this.emissive) m.color.setScalar(0.92); else m.color.setScalar(0.82);
+    if (this.emissive) m.color.setScalar(0.92); else m.color.setScalar(0.9);
     this.mesh.material = m; this.alive = true; this.dirty = true;
   }
   release() { if (!this.alive || this.keep) return; this.tex.dispose(); this.mesh.material.dispose(); this.mesh.material = BLANK; this.canvas = this.ctx = this.tex = null; this.alive = false; }
@@ -153,7 +154,7 @@ export function buildWorld(scene) {
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({ color: '#0d1118', roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; statics.add(ground);
 
-  const panelM = new THREE.MeshBasicMaterial({ color: '#9ea4ad', toneMapped: false }), ceilM = new THREE.MeshStandardMaterial({ color: '#1b202b', roughness: 0.95 });
+  const panelM = new THREE.MeshBasicMaterial({ color: '#c9dcff', toneMapped: false }), ceilM = new THREE.MeshStandardMaterial({ color: '#1b202b', roughness: 0.95 });
   for (const r of ROOMS) {
     const w = r.x2 - r.x1, d = r.z2 - r.z1, [cx, cz] = center(r), G = W.roomGroups[r.id];
     const ft = floorTex(r.floor).clone(); ft.needsUpdate = true; const sc = r.floor === 'stone' ? 3.5 : r.floor === 'wood' ? 4.5 : 2; ft.repeat.set(w / sc, d / sc);
@@ -164,7 +165,7 @@ export function buildWorld(scene) {
     const geos = [];
     for (let ix = 1; ix < Math.round(w / 4); ix++) for (let iz = 1; iz < Math.round(d / 4); iz++) { const p = new THREE.PlaneGeometry(0.9, 0.9); p.rotateX(Math.PI / 2); p.translate(r.x1 + ix * w / Math.round(w / 4), WALL_H - 0.01, r.z1 + iz * d / Math.round(d / 4)); geos.push(p); }
     if (geos.length) statics.add(new THREE.Mesh(mergeSimple(geos), panelM));
-    const strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(r.color).multiplyScalar(0.55), toneMapped: false }), sg = [];
+    const strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(r.color), toneMapped: false }), sg = [];
     [[cx, r.z1 + 0.06, w, 0], [cx, r.z2 - 0.06, w, 0], [r.x1 + 0.06, cz, d, 1], [r.x2 - 0.06, cz, d, 1]].forEach(([x, z, len, rot]) => { const b = new THREE.BoxGeometry(rot ? 0.04 : len, 0.04, rot ? len : 0.04); b.translate(x, WALL_H - 0.08, z); sg.push(b); });
     G.add(new THREE.Mesh(mergeSimple(sg), strip));
   }
@@ -216,9 +217,9 @@ export function buildWorld(scene) {
     walnut: new THREE.MeshStandardMaterial({ color: '#3b2516', roughness: 0.32, metalness: 0.05 }),
     steel: new THREE.MeshStandardMaterial({ color: '#8b95a5', roughness: 0.3, metalness: 0.85 }),
     black: new THREE.MeshStandardMaterial({ color: '#12151c', roughness: 0.5, metalness: 0.3 }),
-    leaf: new THREE.MeshStandardMaterial({ color: '#3f5d43', roughness: 0.75 }),
+    leaf: new THREE.MeshStandardMaterial({ color: '#2f8a4e', roughness: 0.75 }),
     pot: new THREE.MeshStandardMaterial({ color: '#7d8088', roughness: 0.8 }),
-    sofa: new THREE.MeshStandardMaterial({ color: '#2a2f38', roughness: 0.95 }),
+    sofa: new THREE.MeshStandardMaterial({ color: '#283a6e', roughness: 0.95 }),
     glass: new THREE.MeshPhysicalMaterial({ color: '#cfe8ff', roughness: 0.05, transparent: true, opacity: 0.35 }),
     gold: new THREE.MeshStandardMaterial({ color: '#f3c04f', roughness: 0.22, metalness: 1 }),
     silver: new THREE.MeshStandardMaterial({ color: '#d6dbe2', roughness: 0.2, metalness: 1 }),

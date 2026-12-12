@@ -5,6 +5,10 @@ import { AGENTS, agentById, agentsIn, viewOf, G, stanceHe, PRICE_LENSES } from '
 import { ASSETS, market, byId } from './data.js';
 import { addLesson } from './learn.js';
 import { evoState } from './evo.js';
+import { answer, bestFor, pricesIn, priceCheck, assetIn } from './chat.js';
+import { fmt as fmtP } from './ta.js';
+import { learnedFor, usedLearned, tagsOf, updateNote, NOTE_TYPES } from './knowledge.js';
+import { nextEvent, hoursTo, consensus } from './agents.js';
 import { think, isDirView, dataQuality, complexity, reinforcer, recall, recallText, leaveTorch, takeTorch, torchStatus, fresh, mark, pickTopic, weightNow, reputation } from './mind.js';
 
 export const feed = [];
@@ -44,11 +48,12 @@ const ECHO = new Set(['add', 'reinforce', 'critique', 'conclude', 'reply', 'repo
 export class Talk {
   constructor(getFocus, isNear) {
     this.getFocus = getFocus; this.isNear = isNear || (() => true);
-    this.rooms = {}; this.walkT = 25; this.onWalk = null; this.busy = new Set(); this.n = 0;
+    this.rooms = {}; this.walkT = 25; this.paused = false; this.seenT = {}; this.onWalk = null; this.busy = new Set(); this.n = 0;
     for (const id of new Set(AGENTS.map(a => a.room))) this.rooms[id] = { q: [], t: 2 + Math.random() * 6, i: 0, hold: 0 };
   }
   assetFor(room) { const r = this.rooms[room]; r.i++; return r.i % 3 === 0 ? ASSETS[(r.i / 3 | 0) % ASSETS.length].id : this.getFocus(); }
   update(dt) {
+    if (this.paused) return;
     for (const [id, r] of Object.entries(this.rooms)) {
       r.t -= dt; if (r.t > 0) continue;
       const m = r.q.shift();
@@ -58,8 +63,9 @@ export class Talk {
       r.t = this.isNear(id) ? 3 + Math.random() * 4 : 14 + Math.random() * 10;
     }
     this.walkT -= dt;
-    if (this.walkT <= 0) { this.walkT = 35 + Math.random() * 30; this.maybeWalk(); }
+    if (this.walkT <= 0) { this.walkT = 30 + Math.random() * 25; this.triggerWalk() || (Math.random() < 0.35 && this.maybeWalk()); }
   }
+  setPaused(p) { this.paused = !!p; }
   say(room, who, kind, text, extra = {}) { if (!text) return; if (ECHO.has(kind) && !fresh(room, text)) return; mark(room, text); this.rooms[room].q.push({ room, who, kind, text, ...extra }); }
   tag(T) { return { dq: T.dq.score, rep: T.rep.score }; }
   // הניסוח הראשון שעוד לא נאמר בחדר. אם הכל כבר נאמר: שותקים (עדיף על חזרה)
@@ -77,9 +83,13 @@ export class Talk {
     if (this.n % 3 === 0) { const t = takeTorch(room); if (t && this.torchTurn(room, t, ags)) return; }
     const focus = this.getFocus(), ok = id => market[id] && market[id].rep1h;
     if (this.n % 4 === 0 && this.dataLesson(room, r.i % 2 ? focus : ASSETS[(r.i >> 1) % ASSETS.length].id)) return;
-    const pool = r.i % 2 && ok(focus) ? [focus] : ASSETS.map(x => x.id).filter(ok);
+    if (this.n % 5 === 0 && this.learnedTurn(room, ags, focus)) return;
+    let pool = r.preferAsset && ok(r.preferAsset) ? [r.preferAsset] : r.i % 2 && ok(focus) ? [focus] : ASSETS.map(x => x.id).filter(ok);
+    r.preferAsset = null;
+    if (r.avoid && Date.now() < r.avoid.until) { const p2 = (pool.length > 1 ? pool : ASSETS.map(x => x.id).filter(ok)).filter(x => x !== r.avoid.asset); if (p2.length) pool = p2; }
+    let who = ags; if (r.prefer && r.prefer.length) { const pf = ags.filter(a => r.prefer.includes(a.id)); if (pf.length) who = pf; r.prefer = null; }
     for (let tries = 0; tries < 5; tries++) {
-      const top = pickTopic(room, ags, pool); if (!top) return; const [A, asset] = top;
+      const top = pickTopic(room, tries ? ags : who, pool); if (!top) return; const [A, asset] = top;
       const T = think(A.id, asset); if (!T) continue;
       const open = this.opener(A, asset, T); if (!fresh(room, open)) continue;
       const cx = isDirView(T.v) ? complexity(room, asset) : { depth: 1, why: [] };
@@ -134,6 +144,8 @@ export class Talk {
   reinforce(room, A, asset, T, cx, open) {
     const a = byId(asset), R = reinforcer(A.id, asset, room); if (!R) return this.simple(room, A, asset, T, agentsIn(room), open);
     const TR = think(R.id, asset), far = R.room !== room;
+    // צורך: חיזוק מחדר אחר במצב מורכב → לפעמים הולכים לשאול פנים אל פנים
+    if (far && cx.depth >= 2 && Math.random() < 0.3 && this.walkTo(A.id, R.id, asset, `${G(A, 'אני צריך', 'אני צריכה')} חיזוק או הפרכה מהזווית שלך על ${a.name}: האם זה ${stanceHe(T.v.stance)} גם אצלך?`, 'צורך', `${cx.why[0] || 'מצב מורכב'}`)) return;
     this.say(room, A.id, 'share', j(open, cx.why.length ? `זה לא פשוט: ${cx.why.join(', ')}` : ''), { asset, stance: T.v.stance, conf: T.conf, ...this.tag(T) });
     this.selfNotes(room, A, asset, T);
     this.say(room, A.id, 'request', j(`${nm(R.id)}${far ? ` (${roomName(R.room)})` : ''}, ${G(A, 'מבקש', 'מבקשת')} חיזוק או הפרכה מהזווית של ${R.short}:`, `האם זה ${stanceHe(T.v.stance)} גם אצלך ב${a.name}?`), { to: R.id, asset });
@@ -184,6 +196,54 @@ export class Talk {
     return true;
   }
 
+  // מה שלמדנו מהלוח: סוכן מזכיר פריט רלוונטי ובודק אותו מול המחיר עכשיו
+  learnedTurn(room, ags, asset) {
+    const A = ags[this.n % ags.length], L = learnedFor(asset, [A.lens, ...(A.topic ? [A.topic] : [])], 3).find(x => fresh(room, x.text, 45)); if (!L) return false;
+    const ps = pricesIn(L.text, L.asset || asset), pc = ps[0] ? priceCheck(L.asset || asset, ps[0]) : null;
+    this.say(room, A.id, 'learned', j(`מה שלמדנו מהלוח שלך: ${clean(L.text)}`, pc ? `עכשיו ${pc.text}` : ''), { asset: L.asset || asset });
+    usedLearned(L.id); mark(room, L.text); return true;
+  }
+  // שאלה או תרחיש שהמשתמש מזריק לחדר או לכל המתחם
+  inject(target, text, asset, o = {}) {
+    asset = assetIn(text, asset) || asset;
+    const rooms = target === 'all' ? Object.keys(this.rooms).filter(id => agentsIn(id).length >= 2) : [target];
+    for (const room of rooms) {
+      const r = this.rooms[room]; if (!r) continue;
+      this.say(room, 'you', 'user', (o.order ? '📣 ' : '') + text, { asset });
+      const ags = bestFor(agentsIn(room).filter(a => !this.busy.has(a.id)), text).slice(0, target === 'all' ? 1 : 3);
+      const res = ags.map((A, i) => [A, answer(A.id, asset, text, { angle: i > 0 })]);
+      res.forEach(([A, x]) => this.say(room, A.id, 'answer', x.text, { to: 'you', asset: x.asset, stance: x.stance, conf: x.conf }));
+      if (res.length > 1) { const L = res.filter(([, x]) => x.stance === 'long').length, S = res.filter(([, x]) => x.stance === 'short').length; this.say(room, res[0][0].id, 'conclude', j(o.order ? 'ההוראה שלך נרשמה בחדר' : 'בשורה התחתונה', !L && !S ? 'אף אחד מאיתנו לא רואה כיוון ברור כרגע' : `${L} מאיתנו בלונג, ${S} בשורט, ${res.length - L - S} בלי כיוון`, L && S ? 'אין הסכמה, וזו תשובה בפני עצמה' : ''), { asset }); }
+      r.t = Math.min(r.t, 0.5);
+    }
+    return rooms;
+  }
+  // פריט מלוח המודעות הופך לנושא לדיון ולבדיקה. המסקנות נשמרות על הפריט ומחכות ל"למד"
+  investigate(note, focus) {
+    const tags = tagsOf(note.text + ' ' + (note.desc || '')), asset = note.asset || assetIn(note.text + ' ' + (note.desc || ''), focus) || focus, a = byId(asset);
+    const room = tags.includes('stop') || tags.includes('exit') ? 'protect' : tags.includes('risk') || tags.includes('vol') ? 'risk' : tags.includes('news') ? 'news' : note.type === 'note' && !note.asset && !tags.length ? 'memory' : 'trade';
+    const ags = bestFor(agentsIn(room), note.text), A = ags[0], B = ags.find(x => x !== A), txt = note.text + (note.desc ? '. ' + note.desc : '');
+    this.say(room, A.id, 'investigate', j(`פריט מהלוח, ${NOTE_TYPES[note.type] || 'הערה'}: "${clean(note.text)}"`, note.img ? (note.desc ? `יש תמונה מצורפת. אין ניתוח תמונה אוטומטי, אז אני עובד מהתיאור שלך: ${clean(note.desc)}` : 'יש תמונה מצורפת בלי תיאור. אין ניתוח תמונה אוטומטי, אז אני לא יודע מה יש בה') : ''), { asset });
+    const concl = [], add = (by, text, extra = []) => { concl.push({ text, by, room, asset, tags: [...new Set([...tags, ...extra])], t: new Date().toISOString() }); };
+    const s = market[asset];
+    if (!s || !s.rep1h) { this.say(room, A.id, 'answer', `אין לי נתונים על ${a.name} כרגע, אז אני לא יכול לבדוק את הפריט מול המחיר`, { asset }); add(A.id, `${a.name}: ${clean(note.text)}. לא נבדק מול המחיר, אין מקור`); }
+    else {
+      const lv = pricesIn(txt, asset).slice(0, 2).map(p => { const c = priceCheck(asset, p), held = p < s.price; return { p, c, text: `${fmtP(p)} ${held ? 'מתחת למחיר: עדיין מחזיק כתמיכה' : 'מעל המחיר: עדיין התנגדות'}, ${Math.abs(c.pct).toFixed(2)}% ו-${Math.abs(c.d).toFixed(1)} ATR מהמחיר${c.near ? `, חופף ל${c.near}` : ''}` }; });
+      lv.forEach(x => this.say(room, A.id, 'answer', `בדקתי: ${x.text}`, { asset }));
+      const xa = answer(A.id, asset, txt, { angle: true }); this.say(room, A.id, 'answer', xa.text, { asset, stance: xa.stance, conf: xa.conf });
+      if (B) { const xb = answer(B.id, asset, txt, { angle: true }); this.say(room, B.id, xb.stance === xa.stance ? 'reinforce' : 'critique', xb.text, { to: A.id, asset, stance: xb.stance, conf: xb.conf, reinf: xb.stance === xa.stance && xa.stance !== 'neutral' }); }
+      const c = consensus(asset), body = clean(note.text).replace(new RegExp('^' + a.name + '\\s*:\\s*'), '');
+      const pos = `עמדה רוחבית בזמן הבדיקה: ${c.label}`;
+      if (note.type === 'order') add(A.id, `הוראה על ${a.name}: ${body}. הסוכנים יזכירו אותה בכל דיון על ${a.name}`, ['order']);
+      else if (lv.length) add(A.id, `${a.name}, ${lv.map(x => x.text).join('; ')}. נבדק ב-${fmtP(s.price)}. ${pos}`, ['level']);
+      else add(A.id, `${a.name}: ${body}. ${pos}. ${G(A, 'הזווית של', 'הזווית של')} ${A.short}: ${clean(xa.text.split('. ')[0]).replace(/^מהזווית של [^:]+: /, '')}`);
+    }
+    const sum = concl.map(x => x.text).join(' · ');
+    this.say(room, A.id, 'conclude', j('מסקנה מהבדיקה:', concl[concl.length - 1].text, 'אם תלחץ "למד", כל הסוכנים יזכרו את זה'), { asset });
+    updateNote(note.id, { concl, status: 'discussed', room, at: new Date().toISOString() });
+    void sum; return { room, concl };
+  }
+
   // מסקנות שנשענות על מספרים, ונכנסות לזיכרון כלקח מועמד
   dataLesson(room, asset) {
     const a = byId(asset), ags = agentsIn(room), L = (by, key, text, evidence) => {
@@ -202,18 +262,30 @@ export class Talk {
     return false;
   }
 
-  // סוכן קם והולך לשאול מומחה בחדר אחר. main.js מזיז את הדמות וקורא ל-arrive כשהגיע
+  // סוכן קם והולך לסוכן בחדר אחר. main.js מזיז את הדמות וקורא ל-arrive כשהגיע ול-back כשחזר
+  // סיבה: אירוע (יומן המאקרו), נתונים (קפיצת תנודתיות), צורך (חיזוק במצב מורכב), שאלה (מומחיות)
+  walkTo(from, to, asset, q, why = 'שאלה', detail = '') {
+    const F = agentById(from), T = agentById(to); if (!F || !T || !this.onWalk || this.busy.has(from) || this.busy.has(to) || F.room === T.room) return null;
+    this.busy.add(from);
+    const w = { from, to, asset, q, why, fromRoom: F.room, toRoom: T.room };
+    this.say(F.room, from, 'delegate', j(`${why === 'אירוע' ? 'בגלל אירוע קרוב' : why === 'נתונים' ? 'בגלל מה שהנתונים מראים' : why === 'צורך' ? 'אני צריך עוד זווית' : 'יש לי שאלה'}${detail ? ': ' + detail : ''}`, `${G(F, 'קופץ', 'קופצת')} ל${nm(to)} ב${roomName(T.room)}`), { asset, walk: why });
+    this.onWalk(w); return w;
+  }
+  triggerWalk() {
+    const once = (k, mins) => { if (Date.now() - (this.seenT[k] || 0) < mins * 6e4) return false; this.seenT[k] = Date.now(); return true; };
+    const e = nextEvent(), focus = this.getFocus();
+    if (e && hoursTo(e) > 0 && hoursTo(e) < 3 && once('evt' + e.t, 600)) { const w = this.walkTo('cal', 'tmgr', focus, `${e.e} בעוד ${hoursTo(e).toFixed(1)} שעות. יש עסקה פתוחה שצריך להגן עליה?`, 'אירוע', e.e); if (w) return w; }
+    for (const a of ASSETS) { const h = market[a.id] && market[a.id].rep1h; if (h && h.atrRatio > 1.6 && !market[a.id].hist && once('vol' + a.id, 40)) { const w = this.walkTo('volr', 'risk', a.id, `התנודתיות ב${a.name} פי ${h.atrRatio.toFixed(1)} מהרגיל. כדאי להקטין גודל או להרחיב סטופ?`, 'נתונים', `תנודתיות ${a.name} פי ${h.atrRatio.toFixed(1)}`); if (w) return w; } }
+    for (const a of ASSETS) { const c = market[a.id] && market[a.id].rep1h ? consensus(a.id) : null; if (c && c.split >= 0.6 && c.n >= 8 && once('split' + a.id, 30)) { const w = this.walkTo('devil', 'stat', a.id, `על ${a.name} יש ${c.L} לונג מול ${c.S} שורט. מה הסטטיסטיקה אומרת על מצב כזה?`, 'נתונים', `מחלוקת על ${a.name}`); if (w) return w; } }
+    return null;
+  }
   maybeWalk(force) {
     const opts = ASKS.filter(([x, y]) => !this.busy.has(x) && !this.busy.has(y)); if (!opts.length || !this.onWalk) return null;
     const [from, to, q] = force ? opts.find(o => o[0] === force) || pick(opts) : pick(opts), asset = this.getFocus(), a = byId(asset);
-    const F = agentById(from), T = agentById(to);
-    this.busy.add(from);
-    const w = { from, to, asset, q: q(a), fromRoom: F.room, toRoom: T.room };
-    this.say(F.room, from, 'delegate', j(`יש לי שאלה ש${nm(to)} מחדר אחר ${G(T, 'יודע', 'יודעת')} לענות עליה יותר טוב ממני.`, `${G(F, 'קופץ', 'קופצת')} ${G(T, 'אליו', 'אליה')}`), { asset });
-    this.onWalk(w);
-    return w;
+    return this.walkTo(from, to, asset, q(a), 'שאלה', `${nm(to)} ${G(agentById(to), 'יודע', 'יודעת')} את זה יותר טוב ממני`);
   }
   arrive(w) {
+    if (w.kind === 'council' || w.kind === 'supervise') { if (this.onArrive) this.onArrive(w); return; }
     const v = viewOf(w.to, w.asset), F = agentById(w.from), T = agentById(w.to), room = w.toRoom;
     this.rooms[room].hold = 1;
     this.say(room, w.from, 'ask', j(`${nm(w.to)}, ${w.q}`), { to: w.to, asset: w.asset, visitor: true });
@@ -224,6 +296,7 @@ export class Talk {
   }
   back(w) {
     this.busy.delete(w.from);
+    if (w.kind === 'council' || w.kind === 'supervise') return;
     const v = viewOf(w.to, w.asset);
     this.say(w.fromRoom, w.from, 'report', j(`חזרתי מ${roomName(w.toRoom)}. ${nm(w.to)} אומר${agentById(w.to).g === 'f' ? 'ת' : ''}:`, v.headline), { asset: w.asset });
   }

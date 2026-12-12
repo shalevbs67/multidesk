@@ -746,6 +746,16 @@ Object.assign(VIEWS, {
     const done = preds().filter(p => p.res && p.asset === a.id).slice(-3);
     return meta(done.length ? `${done.length} תחזיות אחרונות על ${a.name} נבדקו` : `אין עדיין תחזיות שנבדקו על ${a.name}`, done.map(p => `${new Date(p.t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit' })}: זז ${sg(p.res.move, 1)} ATR. ${Object.values(p.res.ok || {}).filter(Boolean).length}/${Object.keys(p.res.ok || {}).length} צדקו`), { tags: ['perf'] });
   },
+  chair(a, s, o, ag) {
+    const c = consensus(a.id), top = c.rooms.filter(r => r.n).sort((x, y) => y.n - x.n).slice(0, 3);
+    const v = lean(c.split < 0.35 && c.lead !== 'neutral' ? c.lead : null, c.split < 0.35 ? 40 + c.share * 30 : 20);
+    Object.assign(v, { headline: c.n ? `עמדה רוחבית על ${a.name}: ${c.label}, ${Math.round(c.share * 100)}% מהמשקל` : `אין עדיין עמדות על ${a.name}`, args: [c.n ? `${c.L} לונג, ${c.S} שורט, ${c.N} ניטרלי מתוך ${c.n} עדשות` : 'ממתינה לסריקה', top.length ? 'לפי חדר: ' + top.map(r => `${r.name} ${r.label}`).join(', ') : '', c.split >= 0.35 ? 'יש מחלוקת אמיתית בין החדרים. מכנסת מועצה' : 'אין מחלוקת שמצדיקה כינוס'], reinforce: 'המשקל של כל עדשה הוא הדיוק שלה בעבר, אז רוב של עדשות חלשות לא מכריע.', different: '', invalid: '', tags: ['meta'] });
+    v.watching = top.map(r => ({ label: r.name, value: r.label })); return v;
+  },
+  supervisor(a, s, o, ag) {
+    const f = EXT.supervisor; if (!f) return meta('המפקח מתחיל סבב', ['עוד אין מספיק שיחות לבדוק גיוון']);
+    return meta(...f(a));
+  },
   crowd(a, s, o, ag) {
     const vs = AGENTS.filter(x => PRICE_LENSES.has(x.lens)).map(x => cachedView(x.id, a.id)).filter(Boolean), L = vs.filter(x => x.stance === 'long').length, S = vs.filter(x => x.stance === 'short').length;
     const dir = L > S + 3 ? 'long' : S > L + 3 ? 'short' : null;
@@ -756,6 +766,26 @@ Object.assign(VIEWS, {
 
 // עדשות שנותנות כיוון מתוך נתוני המחיר בלבד: אותן אפשר לבדוק על העבר (דיוק היסטורי)
 export const PRICE_LENSES = new Set(['scanner', 'entry', 'exit', 'risk', 'smc', 'momentum', 'volume', 'fib', 'regime', 'stats', 'mtf', 'pattern', 'siggen', 'scen', 'trigger', 'quality', 'seasonal', 'corr']);
+
+// הרחבות שמתמלאות ממודולים אחרים (בלי תלות מעגלית): המפקח קורא את השיחות מ-council.js
+export const EXT = {};
+
+// עמדה רוחבית על נכס: כל העדשות שקוראות מחיר, משוקללות לפי הדיוק שלהן. גם לפי חדר.
+const RNAME = { trade: 'מסחר', news: 'חדשות', lab: 'מכונת הזמן', risk: 'סיכונים', signals: 'איתותים', evo: 'אבולוציה', memory: 'זיכרון', protect: 'הגנה', academy: 'אקדמיה', perf: 'ביצועים', arena: 'זירה', council: 'מועצה' };
+const lbl = (L, S) => L + S === 0 ? 'ניטרלי' : L > S * 1.5 ? 'נוטה ללונג' : S > L * 1.5 ? 'נוטה לשורט' : 'חלוק';
+export function consensus(assetId) {
+  let L = 0, S = 0, N = 0, wL = 0, wS = 0; const rooms = {};
+  for (const ag of AGENTS) {
+    if (!PRICE_LENSES.has(ag.lens)) continue; const v = cachedView(ag.id, assetId); if (!v) continue;
+    const r = rooms[ag.room] = rooms[ag.room] || { id: ag.room, name: RNAME[ag.room] || ag.room, L: 0, S: 0, N: 0, n: 0 }; r.n++;
+    const w = weight(ag.id, assetId) * (v.conf || 0);
+    if (v.stance === 'long') { L++; wL += w; r.L++; } else if (v.stance === 'short') { S++; wS += w; r.S++; } else { N++; r.N++; }
+  }
+  const tot = wL + wS, lead = !tot ? 'neutral' : wL >= wS ? 'long' : 'short', share = tot ? Math.max(wL, wS) / tot : 0;
+  const split = tot ? 1 - Math.abs(wL - wS) / tot : 0;
+  Object.values(rooms).forEach(r => r.label = lbl(r.L, r.S));
+  return { L, S, N, n: L + S + N, lead, share, split, label: !tot ? 'ניטרלי' : split >= 0.6 ? 'חלוק' : 'נוטה ל' + (lead === 'long' ? 'לונג' : 'שורט'), rooms: Object.values(rooms) };
+}
 
 const POINT = { scanner: 0, entry: 0, exit: 1, risk: 'h', smc: 'h', tm: 'h', news: 0, devil: 0, quant: 0 };
 const vc = new Map();
