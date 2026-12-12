@@ -32,3 +32,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)chgSave();}
 setTimeout(()=>{if(!AG.d)hj('analyses.json?t='+Date.now()).then(d=>{AG.d=d;AG.t=Date.now();mbPaint();if(currentSector==='home')homePaint();}).catch(()=>{});},400);
 /* השולחן היומי: רענון כל דקה כשסקטור האיתותים פתוח */
 setInterval(()=>{if(currentSector==='signals'&&!document.hidden)ddRefresh(false);},60000);
+setInterval(()=>{if(currentSector==='signals'&&!document.hidden){try{cm6Live();}catch(e){}}},60000); /* ועדת 6 התפקידים: ניהול עסקאות פתוחות */

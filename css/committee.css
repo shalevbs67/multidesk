@@ -1,0 +1,12 @@
+/* ועדת 6 התפקידים (js/committee/six.js) */
+.cm6-v{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:.85rem}
+.cm6-go{background:rgba(62,207,142,.2);color:var(--green)}
+.cm6-wait{background:rgba(224,168,74,.2);color:#e0a84a}
+.cm6-no{background:rgba(240,97,109,.2);color:var(--red)}
+.cm6-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.cm6-score{display:flex;align-items:center;gap:8px}
+.cm6-opts{display:flex;flex-direction:column;gap:6px}
+.cm6-opt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cm6-opt .mini-btn{min-width:150px;text-align:right}
+.cm6-live{margin-bottom:6px}
+.cm6-btn{margin-top:6px}

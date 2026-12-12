@@ -38,7 +38,7 @@ function ddRow(a){const r=DDUI.res[a],p=ASSET_PROFILES[a]||{short:a};const cell=
 function ddRoleBox(n,title,body){return `<div class="g-box"><div class="muted small">תפקיד ${n}</div><b>${title}</b><div style="margin-top:6px">${body}</div></div>`;}
 function ddAnchorDetail(a,an,s,scan){const A=DD_ANCHORS[an];if(!s)return '';
  const old=s.t0&&Date.now()-s.t0>DD_CFG.window*DD_STEP;
- let h=`<div class="card"><div class="card-header"><h3>${A.name} · ${ddDay(s.t0||s.next)} ${ddHm(s.t0||s.next)} שעון ישראל${old?` <span class="muted small">(הסשן האחרון שהסתיים. הבא: ${ddDay(s.next)} ${ddHm(s.next)})</span>`:''}</h3><span>${ddChip(s)}</span></div>`;
+ let h=`<div class="card"><div class="card-header"><h3>${A.name} · ${ddDay(s.t0||s.next)} ${ddHm(s.t0||s.next)} שעון ישראל${old?` <span class="muted small">(הסשן האחרון שהסתיים. הבא: ${ddDay(s.next)} ${ddHm(s.next)})</span>`:''}</h3><span>${ddChip(s)}${s.status==='triggered'&&s.plan&&s.plan.ok?' '+cm6Btn(`cm6CheckDD('${a}','${an}')`):''}</span></div>`;
  /* 3. תזמון כניסה */
  let entry='';if(s.status==='pre')entry=`העוגן הבא: <b>${ddDay(s.next)} ${ddHm(s.next)}</b>. טווח הפתיחה = 15 הדקות הראשונות.`;
  else if(s.status==='forming')entry='טווח הפתיחה עדיין נבנה (15 דקות מהעוגן).';
