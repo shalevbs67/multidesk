@@ -36,9 +36,9 @@ function flPlan(ag,now){const want=typeof flAgWant==='function'?flAgWant(ag):nul
  if(Math.random()<.35&&!want){ag.tx=2+Math.random()*(FL_W.L-4);ag.ty=3.6+Math.random()*2.6;ag.goal=null;}else{ag.tx=h[0];ag.ty=h[1]+(Math.random()-.5)*.4;}
  ag.walk=Math.hypot(ag.tx-ag.x,ag.ty-ag.y)>.05;ag.point=null;ag.until=now+(want?6+Math.random()*4:3+Math.random()*5);}
 function flStep(dt,now){FL.ag.forEach(ag=>{
- if(ag.pop&&!ag.walk)return; /* דמות שקפצה עם הבחנה נשארת במקומה עד שהבועה נסגרת */
- if(ag.walk){const dx=ag.tx-ag.x,dy=ag.ty-ag.y,l=Math.hypot(dx,dy),v=1.8*dt;if(Math.abs(dx)>.02)ag.face=dx>0?1:-1;ag.ph+=dt;
-  if(l<=v){ag.x=ag.tx;ag.y=ag.ty;ag.walk=false;ag.at=ag.goal;const st=FL_ST.find(s=>s.id===ag.goal);if(st&&Math.random()<.7){ag.point=[st.x+1.4,st.y+.4,1.6];ag.face=st.x+1.4>ag.x?1:-1;}ag.look=0;}
+ if(ag.pop&&!ag.walk){if(ag.debFace&&FL.deb){ag.face=ag.debFace;ag.look=Math.sin(now*3)*.8;}return;} /* דמות שקפצה עם הבחנה (או מתווכחת) נשארת במקומה עד שהבועה נסגרת */
+ if(ag.walk){if(!ag.pop)ag.debFace=0;const dx=ag.tx-ag.x,dy=ag.ty-ag.y,l=Math.hypot(dx,dy),v=1.8*dt;if(Math.abs(dx)>.02)ag.face=dx>0?1:-1;ag.ph+=dt;
+  if(l<=v){ag.x=ag.tx;ag.y=ag.ty;ag.walk=false;if(ag.pop&&ag.debFace){ag.face=ag.debFace;return;}ag.at=ag.goal;const st=FL_ST.find(s=>s.id===ag.goal);if(st&&Math.random()<.7){ag.point=[st.x+1.4,st.y+.4,1.6];ag.face=st.x+1.4>ag.x?1:-1;}ag.look=0;}
   else{ag.x+=dx/l*v;ag.y+=dy/l*v;}}
  else{ag.look=Math.sin(now*.7+ag.x)*1.2;if(now>ag.until)flPlan(ag,now);}});}
 /* ---------- תצוגה ומצלמה ---------- */
@@ -87,6 +87,7 @@ function flSelect(kind,id){const ag=kind==='ag'?FL.ag.find(a=>a.id===id):FL.ag.f
  if(kind==='ag')flFocus(ag.x,ag.y,1);else flFocus(st.x+1.4,st.y+.6,1.2);flSide();}
 /* ---------- לוח ההסבר בצד ---------- */
 function flSide(){const el=$('flSide');if(!el)return;if(!FL.panel){el.innerHTML=`<div class="fl-hint">לחץ על דמות או על תחנה כדי לראות מה הסוכן רואה עכשיו, ולמה.</div>`;return;}
+ if(FL.panel==='deb'){el.innerHTML=flDebSide();return;}
  if(FL.panel.startsWith('obs:')){const id=FL.panel.slice(4),o=flObsById(id)||(FLE.last||[]).find(x=>x.id===id),ag=FL_AGD.find(g=>g.id===(o&&o.ag))||FL_AGD[0];
   el.innerHTML=`<div class="fl-side-h"><span class="fl-dot fl-c-${ag.id}"></span><b>${esc(o?o.title:'')}</b><span class="muted small">· ${esc(ag.n)}</span><button class="mini-btn" onclick="flUnfocus()">✕ סגור</button></div>${flObsHtml(id)}`;return;}
  const [kind,id]=FL.panel.split(':'),ag=kind==='ag'?FL.ag.find(a=>a.id===id):FL.ag.find(a=>a.id===FL_ST.find(s=>s.id===id).ag),st=FL_ST.find(s=>s.ag===ag.id);
@@ -127,7 +128,7 @@ function flEngineAfter(){flPopPaint();flTray();if(flCfg().mode==='off')return;fl
 function flTickEngine(){if(AG.view!=='floor'||currentSector!=='agents'||document.hidden||!FL.cv||!FL.cv.isConnected)return;
  if(FLE.cur){const o=flObsById(FLE.cur);if(o&&Date.now()-(o.popT||0)>60e3){flMark(o.id,'ignored');flPopClose();}}
  flEngineAfter();}
-function flPopNext(){if(FLE.cur||!FLE.queue.length)return;const id=FLE.queue.shift(),o=flObsById(id);if(!o)return flPopNext();
+function flPopNext(){if(FLE.cur||FL.deb||!FLE.queue.length)return;const id=FLE.queue.shift(),o=flObsById(id);if(!o)return flPopNext();
  FLE.cur=id;o.pop=1;o.popT=Date.now();const ag=FL.ag.find(g=>g.id===o.ag);
  if(ag&&!flStatic()&&FL.cv){const k=flScale()*FL.cam.z,U=FL_W.U,y=6.1,sx=FL.cam.x+FL.cv.clientWidth/k,wx=Math.min(FL_W.L-.5,(sx-y*U*.5)/U);
   ag.pop=true;ag.x=wx+1;ag.y=y;ag.tx=wx-2.2;ag.ty=y;ag.walk=true;ag.point=null;ag.face=-1;ag.alert=o.exc?1:0;}
@@ -139,7 +140,7 @@ function flAct(id,act){flMark(id,act);flPopClose();
 /* טקסט עברי עם מספרים: כל מספר (עם ATR/R/% שאחריו) באי משמאל-לימין, כדי שהסדר לא יתהפך */
 function flTx(s){s=String(s==null?'':s);let o='',i=0;s.replace(/[A-Za-z]*\d(?:[\d,.:]*\d)?(?:\s?(?:ATR|R\b|%))?/g,(m,off)=>{o+=esc(s.slice(i,off))+'<bdi dir="ltr">'+esc(m)+'</bdi>';i=off+m.length;return m;});return o+esc(s.slice(i));}
 function flEvHtml(ev){return `<table class="fl-ev">${(ev||[]).map(([k,v])=>`<tr><td>${esc(k)}</td><td><span class="fl-m">${esc(v)}</span></td></tr>`).join('')}</table>`;}
-function flPopPaint(){const ov=$('flOv');if(!ov)return;const o=FLE.cur&&flObsById(FLE.cur);if(!o){ov.innerHTML='';return;}const ag=FL_AGD.find(g=>g.id===o.ag)||{n:''},D=FL_DET[o.det]||{n:o.det};
+function flPopPaint(){const ov=$('flOv');if(!ov)return;if(FL.deb){ov.innerHTML=flDebOv();return;}const o=FLE.cur&&flObsById(FLE.cur);if(!o){ov.innerHTML='';return;}const ag=FL_AGD.find(g=>g.id===o.ag)||{n:''},D=FL_DET[o.det]||{n:o.det};
  ov.innerHTML=`<div class="fl-pop ${o.exc?'fl-exc':''} ${flStatic()?'':'fl-pop-in'}" role="alert"><div class="fl-pop-h"><span class="fl-dot fl-c-${o.ag}"></span><b>${esc(ag.n)}</b><span class="muted small">${esc(D.n)}${o.exc?' · חריג':''}</span></div>
  <div class="fl-say">${flTx(o.say)}</div><details><summary class="small">ראיות (${(o.ev||[]).length})</summary>${flEvHtml(o.ev)}</details>
  <div class="fl-pop-b"><button class="mini-btn on" onclick="flAct('${esc(o.id)}','show')">הראה לי</button><button class="mini-btn" onclick="flAct('${esc(o.id)}','later')">הזכר אחר כך</button><button class="mini-btn" onclick="flAct('${esc(o.id)}','irr')">לא רלוונטי</button><button class="mini-btn" onclick="flClaude('${esc(o.id)}')" title="מעתיק את ההבחנה עם הנתונים ופותח שיחה">שלח ל-Claude</button></div></div>`;}
@@ -176,7 +177,7 @@ function flClaude(id){const o=typeof id==='string'?(flObsById(id)||(FLE.last||[]
 const FL_RE={show:'נפתחה',later:'נדחתה ל-30 דק׳',irr:'לא רלוונטי',ignored:'התעלמת'};
 function flTray(){const ce=$('flCert');if(ce)ce.innerHTML=flCertHtml();const el=$('flTray');if(!el)return;const now=Date.now(),L=flData().log.filter(x=>now-x.t<48*36e5).slice(0,12);
  el.innerHTML=`<h4 class="fl-h4">📥 הבחנות אחרונות (48 שעות)</h4>${L.length?L.map(x=>`<div class="fl-li" onclick="FL.panel='obs:${esc(x.id)}';${ASSET_PROFILES[x.a]?`FL.a='${x.a}';`:''}flSide()"><span class="fl-dot fl-c-${x.ag}"></span> <span class="muted small">${ilTime(x.t)}</span> ${flTx(x.title)} <span class="muted small">${x.re?'· '+FL_RE[x.re]:x.pop?'· הוצגה':''}${flDetState(x.det).muted?' · גלאי מושתק':''}</span></div>`).join(''):'<p class="muted small">עוד אין הבחנות. המנוע סורק כל דקה כשהזירה פתוחה.</p>'}`;}
-function flPanelsHtml(){return `<div class="fl-side" id="flTray"></div><div class="fl-side" id="flCert">${flCertHtml()}</div>`;}
+function flPanelsHtml(){return `<div class="fl-side" id="flDeb">${flDebPanel()}</div><div class="fl-side" id="flTray"></div><div class="fl-side" id="flCert">${flCertHtml()}</div>`;}
 /* ---------- תעודת גלאים: כמה כל גלאי היה מועיל, עם גודל המדגם ---------- */
 function flCertHtml(){const ST={'':'אוטומטי',on:'הופעל ידנית',off:'מושתק ידנית'};
  return `<h4 class="fl-h4">🎓 תעודת גלאים</h4><div class="muted small">מדד: הבחנה "מועילה" אם תוך ${FL_EVAL.bars} נרות שעה המחיר זז לפחות ${FL_EVAL.mv} ATR מהנקודה שבה נאמרה (כלומר היה למה לשים לב). מתחת ל-10 דגימות אין ציון. אחרי 30 דגימות, גלאי עם פחות מ-35% מושתק אוטומטית (ממשיך למדוד בשקט). 3 פעמים "לא רלוונטי" מנמיכות גלאי: הוא נכנס למגש ולא קופץ.</div>
@@ -186,3 +187,34 @@ function flCertHtml(){const ST={'':'אוטומטי',on:'הופעל ידנית',o
   return `<tr><td><b>${esc(D.n)}</b><div class="muted small">${esc(D.d)}</div></td><td><span class="fl-dot fl-c-${D.ag}"></span> ${esc(ag.n)}</td><td><span class="fl-m">${s.n}</span>${s.all>s.n?`<div class="muted small">${s.all-s.n} ממתינות למדידה</div>`:''}</td>
   <td>${s.n<10?'<span class="muted small">אין מספיק נתונים</span>':`<span class="fl-m">${Math.round(s.rate*100)}%</span> <span class="muted small">(${s.ok}/${s.n})</span>`}</td><td><span class="fl-m">${s.irr}</span></td>
   <td class="${S.muted?'r':S.low?'muted':'g'}">${st}<div><button class="mini-btn" onclick="flMuteCycle('${k}');$('flCert').innerHTML=flCertHtml()" title="אוטומטי ← הפעל ידנית ← השתק ידנית">${ST[S.man]}</button></div></td></tr>`;}).join('')}</table></div>`;}
+/* ---------- שלב 4: דיון בין סוכנים, ואני השופט ---------- */
+const flAgN=id=>(FL_AGD.find(g=>g.id===id)||{n:id}).n;
+function flDebOpen(a,si){const D=flDebate(a,si);if(!D)return toast('אין מחלוקת בתרחיש הזה');if(FLE.cur)flPopClose();FL.deb=D;FL.debMe=null;
+ const pos={[D.pro.ag]:[14.7,5.0,-1],[D.con.ag]:[12.0,5.0,1]};
+ FL.ag.forEach(g=>{const p=pos[g.id];if(!p)return;g.pop=true;g.point=null;g.alert=0;if(flStatic()){g.x=g.tx=p[0];g.y=g.ty=p[1];g.walk=false;}else{g.tx=p[0];g.ty=p[1];g.walk=true;}g.face=p[2];g.debFace=p[2];});
+ FL.panel='deb';FL.sel=null;flFocus(13.4,5,1.1);FL.cam.tz=1.35;flSide();flPopPaint();}
+function flDebClose(){FL.deb=null;FL.ag.forEach(g=>{if(g.pop){g.pop=false;g.until=0;}});FL.panel='';flUnfocus();flPopPaint();const d=$('flDeb');if(d)d.innerHTML=flDebPanel();flPopNext();}
+function flDebPick(me){const D=FL.deb;if(!D)return;flJudge(D,me);FL.debMe=me;flSide();const d=$('flDeb');if(d)d.innerHTML=flDebPanel();}
+function flDebOv(){const D=FL.deb,b=(k,cls)=>{const S=D[k];return `<div class="fl-bub ${cls}"><div class="fl-pop-h"><span class="fl-dot fl-c-${S.ag}"></span><b>${esc(flAgN(S.ag))}</b><span class="${k==='pro'?'g':'r'} small">${k==='pro'?'בעד':'נגד'} · <bdi dir="ltr">${S.sum>0?'+':''}${S.sum}</bdi></span></div><div class="small">${flTx(S.ev[0][0])}</div></div>`;};
+ return `<div class="fl-deb">${b('pro','fl-bub-pro')}${b('con','fl-bub-con')}</div>`;}
+function flDebSide(){const D=FL.deb;if(!D)return '';const side=(k)=>{const S=D[k];return `<div class="fl-dside ${k==='pro'?'fl-dpro':'fl-dcon'}"><div class="fl-pop-h"><span class="fl-dot fl-c-${S.ag}"></span><b>${esc(flAgN(S.ag))}</b><span class="small ${k==='pro'?'g':'r'}">${k==='pro'?'בעד לבצע':'נגד'} · סכום <bdi dir="ltr">${S.sum>0?'+':''}${S.sum}</bdi></span></div>
+  ${S.ev.map(([t,w])=>`<div class="small">${w>0?'▲':'▼'} ${flTx(t)} <bdi dir="ltr" class="${w>0?'g':'r'}">${w>0?'+':''}${w}</bdi></div>`).join('')}</div>`;};
+ return `<div class="fl-side-h"><b>⚖️ דיון: ${esc(D.name)} · ${esc(flNm(D.a))} ${D.d>0?'לונג':'שורט'}</b><button class="mini-btn" onclick="flDebClose()">✕ סגור</button></div>
+ ${flEvHtml([['כניסה',fmtP(D.e)],['סטופ',fmtP(D.s)],['יעד 1',fmtP(D.tp)]])}<div class="fl-dgrid">${side('pro')}${side('con')}</div>
+ ${FL.debMe?`<div class="fl-why">בחרת: ${FL.debMe==='pro'?'לבצע':'לא לבצע'}. הוועדה (cmtCore) אמרה: <b>${esc(D.cmV)}</b> (<bdi dir="ltr">${D.score}/100</bdi>). נשמר. זה ייפתר בנרות הבאים: מילוי בכניסה ואז יעד 1 או סטופ, מה שקודם.</div>`
+  :`<div class="fl-pop-b"><b class="small">אתה השופט:</b><button class="mini-btn" onclick="flDebPick('pro')">אני עם ${esc(flAgN(D.pro.ag))}: לבצע</button><button class="mini-btn" onclick="flDebPick('con')">אני עם ${esc(flAgN(D.con.ag))}: לא לבצע</button></div><div class="muted small">פסק הוועדה יוצג אחרי שתבחר, כדי שלא ישפיע עליך.</div>`}
+ <div class="fl-pop-b"><button class="mini-btn" onclick="flClaude({text:flDebText()})">שלח ל-Claude</button>${typeof flPmBtn==='function'?flPmBtn(D.a,D.si):''}</div>`;}
+function flDebText(){const D=FL.deb;return `דיון מ"הזירה" ב-MultiDesk: תרחיש "${D.name}" ב-${flNm(D.a)} ${D.d>0?'לונג':'שורט'}. כניסה ${fmtP(D.e)}, סטופ ${fmtP(D.s)}, יעד 1 ${fmtP(D.tp)}.\nבעד (${flAgN(D.pro.ag)}, סכום ${D.pro.sum}):\n${D.pro.ev.map(([t,w])=>'- '+t+' ('+w+')').join('\n')}\nנגד (${flAgN(D.con.ag)}, סכום ${D.con.sum}):\n${D.con.ev.map(([t,w])=>'- '+t+' ('+w+')').join('\n')}\nפסק הוועדה: ${D.cmV} (${D.score}/100).\n\nמי צודק לדעתך ולמה? ענה בעברית, קצר, והסבר כל מונח.`;}
+/* רשימת הדיונים הפתוחים + כרטיס השופט */
+function flDebPanel(){const L=flDebates(),a=flA(),has=LV.res&&Object.keys(LV.res).length;
+ const list=!has?`<p class="muted small">אין תרחישי ועדה טעונים. <button class="mini-btn" onclick="flRunLv()">🔄 הרץ תרחישים ל${esc(flNm(a))}</button></p>`
+  :L.length?L.slice(0,5).map(D=>`<div class="fl-li"><span class="fl-dot fl-c-${D.pro.ag}"></span><span class="fl-dot fl-c-${D.con.ag}"></span> <b>${esc(flNm(D.a))}</b> · ${esc(D.name)} <span class="small"><bdi dir="ltr" class="g">+${D.pro.sum}</bdi> מול <bdi dir="ltr" class="r">${D.con.sum}</bdi></span>
+   <button class="mini-btn" onclick="flDebOpen('${D.a}',${D.si})">פתח דיון</button>${typeof flPmBtn==='function'?flPmBtn(D.a,D.si):''}</div>`).join('')+(L.length>5?`<div class="muted small">ועוד ${L.length-5} דיונים בתרחישים אחרים.</div>`:'')
+  :`<p class="muted small">בתרחישים שטעונים אין מחלוקת (צד אחד חלש מ-8 נקודות). <button class="mini-btn" onclick="flRunLv()">🔄 הרץ תרחישים ל${esc(flNm(a))}</button></p>`;
+ return `<h4 class="fl-h4">⚖️ דיונים (מחלוקת בין סוכני הוועדה)</h4>${list}${flJudgeCard()}`;}
+function flJudgeCard(){const S=flJudgeStats(),J=(flData().judge||[]).slice(0,6),pc=(a,b)=>b?Math.round(a/b*100)+'%':'-',R={tp:'יעד 1 ✅',sl:'סטופ ❌',nofill:'לא הופעל'};
+ return `<h4 class="fl-h4">🧑‍⚖️ כרטיס השופט</h4><div class="muted small">כלי כיול, לא גאווה: האם כשאתה חולק על הוועדה אתה צודק יותר ממנה. "צודק" = בעד אם הגיע ליעד 1 לפני הסטופ, נגד אם הסטופ קודם.</div>
+ ${flEvHtml([['החלטות',`${S.n} (פתוחות ${S.open}, לא הופעלו ${S.nofill})`],['נפתרו',String(S.res)],['אתה צדקת',S.res?`${S.me}/${S.res} = ${pc(S.me,S.res)}`:'-'],['הוועדה צדקה',S.res?`${S.cm}/${S.res} = ${pc(S.cm,S.res)}`:'-'],
+  ['החלטת נגד הוועדה',`${S.against} פעמים`],['מתוכן נפתרו',S.dis?`${S.dis}: אתה צדקת ${S.disMe}, הוועדה ${S.disCm}`:'-']])}
+ ${S.res<10?'<div class="muted small">פחות מ-10 החלטות שנפתרו: אין מספיק נתונים לכיול.</div>':''}
+ ${J.length?J.map(j=>`<div class="fl-li small">${ilTime(j.t)} · ${esc(flNm(j.a))} ${esc(j.name)} · אתה: ${j.me==='pro'?'לבצע':'לא'} · ועדה: ${esc(j.cmV)} · ${j.res?R[j.res.r]+(j.res.right?' · '+(j.res.right===j.me?'צדקת':'טעית'):''):'ממתין'}</div>`).join(''):''}`;}

@@ -34,3 +34,9 @@
 .fl-tag{background:rgba(179,54,44,.1);color:var(--fl-con);border-radius:6px;padding:2px 6px}
 .fl-cert td{font-size:.82rem}.fl-cert tr:first-child td{font-weight:700;color:var(--fl-mut)}
 .fl-root .g{color:var(--fl-pro)}.fl-root .r{color:var(--fl-con)}
+.fl-deb{position:absolute;top:8px;inset-inline:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.fl-bub{max-width:46%;background:var(--fl-card);border:1px solid var(--fl-line);border-radius:12px;padding:6px 9px;box-shadow:0 4px 12px rgba(0,0,0,.12);font-size:.85rem}
+.fl-bub-pro{border-top:3px solid var(--fl-pro)}.fl-bub-con{border-top:3px solid var(--fl-con)}
+.fl-dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.fl-dside{border:1px solid var(--fl-line);border-radius:10px;padding:6px 8px}.fl-dpro{border-top:3px solid var(--fl-pro)}.fl-dcon{border-top:3px solid var(--fl-con)}
+@media (max-width:560px){.fl-dgrid{grid-template-columns:1fr}}

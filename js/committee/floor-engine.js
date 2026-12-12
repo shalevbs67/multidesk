@@ -79,7 +79,7 @@ function flLogPut(o){const F=flData();F.log.unshift({id:o.id,det:o.det,a:o.a,t:o
  if(F.log.length>300){const old=F.log.splice(300);try{archAppend('floor-log','הבחנות ישנות מהזירה',old);}catch(e){}}}
 function flScan(now){now=now||Date.now();const F=flData(),L=flScanList(now),fresh=[];
  L.forEach(o=>{const c=(FL_DET[o.det]||{cool:6}).cool*36e5;if(F.log.some(x=>x.id===o.id&&now-x.t<c))return;flLogPut(o);fresh.push(o);});
- FLE.last=L;FLE.t=now;try{flEval(now);}catch(e){}
+ FLE.last=L;FLE.t=now;try{flEval(now);}catch(e){}try{flJudgeEval(now);}catch(e){}
  const gate=typeof flAttend==='function'?flAttend:(o=>true);fresh.sort((p,q)=>q.sev-p.sev).forEach(o=>{if(gate(o,now))FLE.queue.push(o.id);});
  Object.keys(F.later).forEach(id=>{if(F.later[id]<=now){delete F.later[id];if(!FLE.queue.includes(id))FLE.queue.push(id);}});
  saveData();return fresh;}
@@ -158,3 +158,23 @@ function flDetStats(det){const L=flData().log.filter(x=>x.det===det),E=L.filter(
 function flDetState(det){const F=flData(),M=F.mute||{},s=flDetStats(det),auto=s.n>=30&&s.rate<.35;
  return {s,auto,low:s.irr>=3&&M[det]!=='on',muted:M[det]==='off'||(M[det]!=='on'&&auto),man:M[det]||''};}
 function flMuteCycle(det){const F=flData(),M=F.mute||(F.mute={}),nx={'':'on',on:'off',off:''}[M[det]||''];if(nx)M[det]=nx;else delete M[det];saveData();}
+/* ---------- שלב 4: דיון בין סוכנים, ואני השופט ----------
+   דיון קיים כשבתרחיש יש גם צד בעד (גורמי cmtCore חיוביים, סכום 8+) וגם צד נגד (סכום -8 ומטה). כל צד מיוצג ע"י הסוכן שאחראי על הגורם החזק שלו */
+function flDebate(a,si){const R=LV.res&&LV.res[a],s=R&&R.SC&&R.SC[si];if(!s||!s.P)return null;const P=s.P;
+ const pro=P.R.filter(x=>x.w>0).sort((p,q)=>q.w-p.w),con=P.R.filter(x=>x.w<0).sort((p,q)=>p.w-q.w),sp=pro.reduce((p,x)=>p+x.w,0),sc=con.reduce((p,x)=>p+x.w,0);
+ if(sp<8||sc>-8)return null;const ap=FL_FAG[pro[0].id]||'scan';let ac=(con.find(x=>(FL_FAG[x.id]||'risk')!==ap)||{}).id;ac=ac?FL_FAG[ac]||'risk':(ap==='risk'?'scan':'risk');
+ return {id:a+'|'+s.id+'|'+R.t,a,si,sid:s.id,name:s.name,d:s.d,e:s.e,s:s.s,tp:s.tp[0],rt:R.t,cmV:P.v,cm:P.v==='לבצע'?'pro':'con',score:P.score,
+  pro:{ag:ap,sum:sp,ev:pro.slice(0,3).map(x=>[x.txt,x.w])},con:{ag:ac,sum:sc,ev:con.slice(0,3).map(x=>[x.txt,x.w])}};}
+function flDebates(){const out=[];Object.keys(LV.res||{}).forEach(a=>{const R=LV.res[a];(R&&R.SC||[]).forEach((s,i)=>{const d=flDebate(a,i);if(d)out.push(d);});});return out;}
+function flJudge(D,me){const F=flData(),J=F.judge||(F.judge=[]);if(J.some(j=>j.id===D.id))return false;
+ J.unshift({id:D.id,a:D.a,sid:D.sid,name:D.name,d:D.d,e:D.e,s:D.s,tp:D.tp,t:Date.now(),cm:D.cm,cmV:D.cmV,score:D.score,me,res:null});
+ if(J.length>300){const old=J.splice(300);try{archAppend('floor-judge','החלטות שופט ישנות מהזירה',old);}catch(e){}}saveData();return true;}
+/* פתרון: בנרות השעה שאחרי ההחלטה. קודם צריך מילוי בכניסה (עד 48 נרות), ואז מה נגע קודם: יעד 1 או סטופ. סטופ ויעד באותו נר = סטופ (שמרני) */
+function flJudgeEval(now){const J=flData().judge||[];let ch=false;J.forEach(j=>{if(j.res)return;const k=FLE.k[j.a];if(!k||k.fail)return;
+ const B=k.data.filter(b=>b.t+36e5>j.t&&b.tc<now);let fill=false,n=0;
+ for(const b of B){n++;if(!fill){if(b.l<=j.e&&b.h>=j.e)fill=true;else{if(n>=48){j.res={r:'nofill',at:b.t,right:null};ch=true;return;}continue;}}
+  const hs=j.d>0?b.l<=j.s:b.h>=j.s,ht=j.d>0?b.h>=j.tp:b.l<=j.tp;if(hs||ht){j.res={r:hs?'sl':'tp',at:b.t,right:hs?'con':'pro'};ch=true;return;}}});
+ if(ch)saveData();return ch;}
+function flJudgeStats(){const J=flData().judge||[],D=J.filter(j=>j.res&&j.res.right),dis=D.filter(j=>j.me!==j.cm),meR=dis.filter(j=>j.me===j.res.right).length;
+ return {n:J.length,open:J.filter(j=>!j.res).length,nofill:J.filter(j=>j.res&&j.res.r==='nofill').length,res:D.length,me:D.filter(j=>j.me===j.res.right).length,cm:D.filter(j=>j.cm===j.res.right).length,dis:dis.length,disMe:meR,disCm:dis.length-meR,
+  against:J.filter(j=>j.me!==j.cm).length};}

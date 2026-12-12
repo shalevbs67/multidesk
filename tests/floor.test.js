@@ -158,3 +158,32 @@ test('פוזיציה פתוחה ליד הסטופ = חריג; מקור שנפל 
   assert.ok(r.p && r.p.exc, 'R = -0.8: חריג'); assert.strictEqual(r.p.ag, 'risk'); assert.match(r.p.t, /-0\.80R/);
   assert.ok(r.s && r.s.px === null && /אין נתונים/.test(r.s.title));
 });
+
+// ---------- שלב 4: דיון ושופט ----------
+test('דיון: שני צדדים מגורמי cmtCore, בחירה נשמרת ונפתרת ביעד/סטופ', async () => {
+  const r = await ev(() => {
+    const keepR = LV.res, keepK = FLE.k.XAUUSD, F = flData(); F.judge = [];
+    const mkP = (v, R) => ({ v, score: 60, R });
+    LV.res = { XAUUSD: { t: 5, SC: [
+      { id: 1, name: 'א', d: 1, e: 100, s: 99, tp: [101.5], P: mkP('לחכות', [{ id: 'rr', w: 12, txt: 'R:R טוב' }, { id: 'trend4', w: 4, txt: 'מגמה' }, { id: 'event', w: -10, txt: 'אירוע' }, { id: 'rsi', w: -3, txt: 'RSI' }]) },
+      { id: 2, name: 'ב', d: 1, e: 100, s: 99, tp: [101.5], P: mkP('לבצע', [{ id: 'rr', w: 12, txt: 'R:R' }, { id: 'rsi', w: -3, txt: 'RSI' }]) }] } };
+    const D = flDebate('XAUUSD', 0), none = flDebate('XAUUSD', 1);
+    const t0 = Date.now() - 20 * 36e5, bars = [];
+    [[100.5, 100.8, 100.3], [100.2, 100.4, 99.9], [100.4, 101.0, 100.2], [101.2, 101.7, 101.0]].forEach(([c, h, l], i) => { const t = Math.floor(t0 / 36e5) * 36e5 + (i + 1) * 36e5; bars.push({ t, tc: t + 36e5 - 1, o: c, h, l, c }); });
+    flJudge(D, 'con'); const dup = flJudge(D, 'pro'); F.judge[0].t = t0;
+    FLE.k.XAUUSD = { t: Date.now(), data: bars }; flJudgeEval(Date.now());
+    const j = F.judge[0], S = flJudgeStats();
+    FLE.cur = null; flDebOpen('XAUUSD', 0); const side = $('flSide').innerText, before = /הוועדה \(cmtCore\) אמרה/.test(side);
+    flDebPick('pro'); const after = $('flSide').innerText; flDebClose();
+    LV.res = keepR; FLE.k.XAUUSD = keepK; F.judge = [];
+    return { pro: D && D.pro.ag, con: D && D.con.ag, sums: D && [D.pro.sum, D.con.sum], cm: D && D.cm, none, dup, res: j.res, S, before, after };
+  });
+  assert.strictEqual(r.pro, 'exit'); assert.strictEqual(r.con, 'news'); assert.deepStrictEqual(r.sums, [16, -13]);
+  assert.strictEqual(r.cm, 'con', '"לחכות" נספר כנגד');
+  assert.strictEqual(r.none, null, 'צד נגד חלש מ-8: אין דיון');
+  assert.strictEqual(r.dup, false, 'אותה החלטה לא נשמרת פעמיים');
+  assert.deepStrictEqual([r.res.r, r.res.right], ['tp', 'pro'], 'מילוי ב-100 ואז 101.7 ≥ יעד 101.5');
+  assert.deepStrictEqual([r.S.res, r.S.me, r.S.cm, r.S.dis], [1, 0, 0, 0], 'שנינו אמרנו נגד, והיעד הושג: שנינו טעינו, אין מחלוקת');
+  assert.ok(!r.before, 'פסק הוועדה מוסתר לפני הבחירה');
+  assert.match(r.after, /הוועדה \(cmtCore\) אמרה: לחכות/);
+});

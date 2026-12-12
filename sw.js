@@ -1,7 +1,7 @@
 // Service worker: מטמון לעבודה בלי רשת.
 // חשוב: בכל שינוי בקבצים יש להעלות את מספר הגרסה ב-C, ולהוסיף כל קובץ חדש ל-F
 // (הבדיקה tests/static.test.js מוודאת שכל קבצי css/ ו-js/ מופיעים כאן).
-const C='md-shell-v24',F=['./','index.html','manifest.json','icon-192.png','icon-512.png','icon-180.png',
+const C='md-shell-v25',F=['./','index.html','manifest.json','icon-192.png','icon-512.png','icon-180.png',
 'css/base.css','css/theme-v2.css','css/asset-picker.css','css/theme-v3.css','css/home.css','css/ai-room.css','css/committee.css','css/chat.css','css/anatomy.css','css/floor.css',
 'js/core/utils.js','js/core/state.js','js/core/storage.js','js/core/archive.js',
 'js/data/assets.js','js/data/market.js','js/data/sources.js','js/data/intraday.js',
