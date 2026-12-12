@@ -30,9 +30,10 @@ let AC={tab:'home',les:null,cand:null,pat:null};
 const ACT=[['home','בית'],['morn','שיעור הבוקר'],['lessons','שיעורים'],['candles','נרות'],['patterns','תבניות מחיר'],['lab','מעבדת אינדיקטורים'],['replay','שחזור עסקה'],['week','שיעור השבוע'],['quiz','חידון'],['gloss','מילון']];
 const PATH=['candle','trend','sr','ma','vol','rsi','volat','mtf','entry','risk','orders','proc'];
 function renderAcademy(){const e=$('academyBox');if(!e)return;
- e.innerHTML=`<div class="ac-tabs">${ACT.map(t=>`<button class="tf-btn ${AC.tab===t[0]?'active':''}" onclick="acGo('${t[0]}')">${t[1]}</button>`).join('')}</div><div id="acBody"></div>`;acBody();}
+ if(AC.tab==='one'&&!flagOn('exp12'))AC.tab='home';
+ e.innerHTML=`<div class="ac-tabs">${exp12Tabs(ACT).map(t=>`<button class="tf-btn ${AC.tab===t[0]?'active':''}" onclick="acGo('${t[0]}')">${t[1]}</button>`).join('')}</div><div id="acBody"></div>`;acBody();}
 function acGo(t){AC.tab=t;if(t!=='replay')RP.on=false;renderAcademy();}
-function acBody(){const b=$('acBody');if(!b)return;({home:acHome,morn:acMorn,lessons:acLessons,candles:acCandles,patterns:acPats,plib:acPlib,guide:acGuide,lab:acLab,replay:acReplay,week:acWeek,quiz:acQuiz,gloss:acGloss})[AC.tab]();}
+function acBody(){const b=$('acBody');if(!b)return;({one:acOne,home:acHome,morn:acMorn,lessons:acLessons,candles:acCandles,patterns:acPats,plib:acPlib,guide:acGuide,lab:acLab,replay:acReplay,week:acWeek,quiz:acQuiz,gloss:acGloss})[AC.tab]();}
 function acHome(){const l=learn(),read=Object.keys(l.read).length,mic=Object.values(l.micro).filter(v=>v&&v.ok).length,r=l.replay,next=PATH.find(id=>!l.read[id]),nl=LESSONS.find(x=>x.id===next);
  $('acBody').innerHTML=`<div class="card"><h3>אקדמיה: הדרך שלך</h3><p class="muted small" style="margin:6px 0 10px">כל מה שצריך כדי להבין את הגרף: מסלול, שיעורים קצרים, תרגול חי על נתוני אמת ומילון. התחל מהצעד הבא שמסומן.</p>
  <div class="grid-auto"><div class="g-box"><b class="ac">${read}/${LESSONS.length}</b><div class="muted small">שיעורים שנקראו</div></div><div class="g-box"><b class="ac">${mic}</b><div class="muted small">שיעורי בוקר שנענו נכון</div></div><div class="g-box"><b class="ac">${r.n}</b><div class="muted small">תרגילי שחזור (הצלחה ${r.n?Math.round(r.w/r.n*100):0}%)</div></div><div class="g-box"><b class="ac">${learnXP()} XP</b><div class="muted small">נצבר מלמידה</div></div></div>

@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "test:static": "node --test tests/static.test.js tests/load-order.test.js",
-    "serve": "node -e \"require('./tests/helpers/server').startServer().then(s=>console.log('פתוח ב-'+s.url))\""
+    "serve": "node -e \"require('./tests/helpers/server').startServer().then(s=>console.log('פתוח ב-'+s.url))\"",
+    "report:adx": "node scripts/adx-report.js"
   },
   "devDependencies": {
     "acorn": "^8.14.0",
