@@ -1,6 +1,10 @@
 // ממשק: חלונות שנפתחים בלחיצה (מחשב של סוכן, לוח, מסך, שולחן הדיונים, לוח מודעות, השוואה) וחלון הדיון החי.
-import { AGENTS, agentById, viewOf, stanceHe, G } from './agents.js';
-import { ASSETS, byId, market, morning } from './data.js';
+import { AGENTS, agentById, agentsIn, viewOf, stanceHe, G, nextEvent, PRICE_LENSES } from './agents.js';
+import { ASSETS, byId, market, morning, setReplay, exitReplay, realOf, inReplay } from './data.js';
+import { ROOMS, roomById } from './scene.js';
+import { feed, ASKS } from './talk.js';
+import { lessons, setLesson, trades, openTrade, closeTrade, updateTrade, tradeStatus, league, verdictStats, H as HIST } from './learn.js';
+import { evoState, evoBest, FAMS } from './evo.js';
 import { Debate, agentName } from './debate.js';
 import { notes, addNote, archiveNote, FACTS } from './knowledge.js';
 import { fmt } from './ta.js';
@@ -9,7 +13,7 @@ import * as D from './draw.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const stCls = s => s === 'long' ? 'long' : s === 'short' ? 'short' : 'neu';
-const KIND = { open: 'פתיחה', argue: 'טיעון', support: 'חיזוק', challenge: 'התנגדות', reply: 'תשובה', concede: 'שינוי עמדה', evidence: 'ראיה מהעבר', constraint: 'תנאי סיכון', note: 'מהלוח שלך', question: 'שאלה', answer: 'תשובה', vote: 'הצבעה', summary: 'סיכום', system: '' };
+const KIND = { lesson: 'מה לומדים', share: 'משתף', add: 'מוסיף', critique: 'ביקורת בונה', conclude: 'מסקנה', delegate: 'מעביר למומחה', ask: 'שאלה', report: 'דיווח', open: 'פתיחה', argue: 'טיעון', support: 'חיזוק', challenge: 'התנגדות', reply: 'תשובה', concede: 'שינוי עמדה', evidence: 'ראיה מהעבר', constraint: 'תנאי סיכון', note: 'מהלוח שלך', question: 'שאלה', answer: 'תשובה', vote: 'הצבעה', summary: 'סיכום', system: '' };
 
 export class UI {
   constructor(S, hooks) {
@@ -30,10 +34,10 @@ export class UI {
   // ---------- המחשב של סוכן ----------
   agent(id, assetId) {
     const ag = agentById(id), S = this.S; assetId = assetId || S.focus;
-    const v = viewOf(id, assetId, id === 'devil' ? AGENTS.filter(a => a.room === 'trade' && a.id !== 'devil').map(a => viewOf(a.id, assetId)) : undefined);
+    const v = viewOf(id, assetId, ag.lens === 'devil' ? agentsIn(ag.room).filter(a => a.id !== id).map(a => viewOf(a.id, assetId)) : undefined);
     this.open(`${ag.name} · ${ag.role}`, `
       <div class="ag-head" style="--c:${ag.color}"><div class="av">${ag.name[0]}</div><div><b>${ag.name}</b> · ${ag.role}<p>${esc(ag.desc)}</p></div></div>
-      <div class="row">${this.assetSel('agAsset', assetId)}<button class="b" id="agAsk">שאל ${G(ag, 'אותו', 'אותה')}</button><button class="b" id="agTable">קרא לשולחן</button></div>
+      <div class="row">${this.assetSel('agAsset', assetId)}<button class="b" id="agAsk">שאל ${G(ag, 'אותו', 'אותה')}</button><button class="b" id="agTable">דיון בחדר ${G(ag, 'שלו', 'שלה')}</button>${ASKS.some(a => a[0] === id) ? `<button class="b" id="agWalk">${G(ag, 'שלח אותו', 'שלח אותה')} לשאול מומחה</button>` : ''}</div>
       <canvas id="agCv" width="1600" height="1000" class="cv"></canvas>
       <div class="stance ${stCls(v.stance)}"><span>${stanceHe(v.stance)} · ביטחון ${v.conf}%</span><b>${esc(v.headline)}</b></div>
       <div class="cards">
@@ -46,11 +50,12 @@ export class UI {
       <div class="row"><span>השווה עם</span>${this.agentSel('cmpWith', id === 'risk' ? 'devil' : 'risk', id)}<button class="b" id="cmpGo">השווה</button><button class="b" id="conGo">חבר לוויכוח</button></div>
       <h4 class="sec">יומן סריקה (חי)</h4><ol class="log" id="agLog"></ol>
       <p class="src">מקור: ${esc(v.src || 'אין מקור')}. מנוע חוקים, לא בינה מלאכותית. כל מספר מחושב מהנרות.</p>`, 'wide');
-    const draw = () => { const vv = viewOf(id, $('#agAsset').value, id === 'devil' ? AGENTS.filter(a => a.room === 'trade' && a.id !== 'devil').map(a => viewOf(a.id, $('#agAsset').value)) : undefined); D.agentScreen($('#agCv').getContext('2d'), 1600, 1000, ag, vv, S.logs[id] || []); $('#agLog').innerHTML = (S.logs[id] || []).slice(-12).reverse().map(l => `<li><time>${new Date(l.t).toLocaleTimeString('he-IL')}</time> <i class="${stCls(l.stance)}"></i>${esc(l.text)}</li>`).join(''); };
+    const draw = () => { const vv = viewOf(id, $('#agAsset').value, ag.lens === 'devil' ? agentsIn(ag.room).filter(a => a.id !== id).map(a => viewOf(a.id, $('#agAsset').value)) : undefined); D.agentScreen($('#agCv').getContext('2d'), 1600, 1000, ag, vv, S.logs[id] || []); $('#agLog').innerHTML = (S.logs[id] || []).slice(-12).reverse().map(l => `<li><time>${new Date(l.t).toLocaleTimeString('he-IL')}</time> <i class="${stCls(l.stance)}"></i>${esc(l.text)}</li>`).join(''); };
     draw(); this.live = { go: draw, every: 1500, t: 0 };
     $('#agAsset').onchange = () => this.agent(id, $('#agAsset').value);
     $('#agAsk').onclick = () => this.askBox(id, $('#agAsset').value);
-    $('#agTable').onclick = () => this.startDebate($('#agAsset').value, AGENTS.filter(a => a.room === 'trade').map(a => a.id).concat(ag.room !== 'trade' ? [id] : []));
+    $('#agTable').onclick = () => this.startDebate($('#agAsset').value, agentsIn(ag.room).map(a => a.id));
+    if ($('#agWalk')) $('#agWalk').onclick = () => { const w = this.h.walk(id); this.close(); if (!w) this.toast('הסוכן עסוק כרגע'); };
     $('#cmpGo').onclick = () => this.compare($('#agAsset').value, id, $('#cmpWith').value);
     $('#conGo').onclick = () => this.startDebate($('#agAsset').value, [id, $('#cmpWith').value], { duel: true });
     this.h.focusAgent && this.h.focusAgent(id);
@@ -86,15 +91,16 @@ export class UI {
   }
 
   // ---------- שולחן הדיונים ----------
-  table() {
-    const S = this.S, trade = AGENTS.filter(a => a.room === 'trade'), others = AGENTS.filter(a => a.room !== 'trade');
-    this.open('שולחן הדיונים', `
-      <p>בחר נכס ומי משתתף. הסוכנים יציגו עמדה, יתווכחו, יחזקו זה את זה, ישנו עמדה כשמשכנעים אותם, ויצביעו. אפשר להתערב בכל רגע.</p>
+  table(room = 'trade') {
+    if (typeof room === 'object') room = room.room || 'trade';
+    const S = this.S, here = agentsIn(room), others = AGENTS.filter(a => a.room !== room), r = roomById(room);
+    this.open('שולחן הדיונים · ' + r.name, `
+      <p>בחר נכס ומי משתתף. המטרה היא ללמוד, לא לנצח: כל סוכן מציג זווית, מחזקים כשמסכימים, מבקרים בצורה בונה כשלא, משנים עמדה מול ראיה, ומצביעים. ההצבעה משוקללת לפי הדיוק של כל סוכן בעבר. בסוף: מה לומדים מהדיון. אפשר להתערב בכל רגע.</p>
       <div class="row"><span>נכס</span>${this.assetSel('dAsset', S.focus)}<span>מהירות</span><select id="dSpeed"><option value="0.7">רגועה</option><option value="1" selected>רגילה</option><option value="1.8">מהירה</option></select></div>
-      <div class="who">${[...trade, ...others].map(a => `<label style="--c:${a.color}"><input type="checkbox" value="${a.id}" ${a.room === 'trade' ? 'checked' : ''}><b>${a.name}</b><small>${a.short}${a.room !== 'trade' ? ' · מוזמן' : ''}</small></label>`).join('')}</div>
-      <div class="row"><button class="b big" id="dGo">התחל דיון</button><button class="b" id="dSit">שב בראש השולחן</button></div>`);
+      <div class="who">${[...here, ...others].map(a => `<label style="--c:${a.color}"><input type="checkbox" value="${a.id}" ${a.room === room ? 'checked' : ''}><b>${a.name}</b><small>${a.short}${a.room !== room ? ' · ' + roomById(a.room).name : ''}</small></label>`).join('')}</div>
+      <div class="row"><button class="b big" id="dGo">התחל דיון</button>${room === 'trade' ? '<button class="b" id="dSit">שב בראש השולחן</button>' : ''}</div>`);
     $('#dGo').onclick = () => { const ids = [...this.body.querySelectorAll('.who input:checked')].map(i => i.value); if (ids.length) this.startDebate($('#dAsset').value, ids, { speed: +$('#dSpeed').value }); };
-    $('#dSit').onclick = () => { this.close(); this.h.sit(); };
+    if ($('#dSit')) $('#dSit').onclick = () => { this.close(); this.h.sit(); };
   }
 
   startDebate(assetId, ids, o = {}) {
@@ -120,9 +126,10 @@ export class UI {
       seatUpd();
       this.body.querySelectorAll('.seat').forEach(e => e.classList.toggle('talk', e.dataset.id === m.who));
       let html;
-      if (m.kind === 'vote') html = `<div class="msg sys"><b>הצבעה</b><div class="votes">${(m.votes || []).map(v => `<span class="pill ${stCls(v.stance)}">${agentName(v.id)}: ${stanceHe(v.stance)} ${v.conf}%${v.changed ? ' ↺' : ''}</span>`).join('')}</div></div>`;
+      if (m.kind === 'vote') html = `<div class="msg sys"><b>הצבעה</b><div class="votes">${(m.votes || []).map(v => `<span class="pill ${stCls(v.stance)}">${agentName(v.id)}: ${stanceHe(v.stance)} ${v.conf}%${v.w && Math.abs(v.w - 1) > 0.05 ? ' ×' + v.w.toFixed(2) : ''}${v.changed ? ' ↺' : ''}</span>`).join('')}</div></div>`;
       else if (m.kind === 'summary') { const r = m.result; html = `<div class="msg summary"><div class="vd ${r.v === 'לבצע' ? 'go' : r.v === 'לחכות' ? 'wait' : 'no'}">${r.v}</div><p>${esc(m.text)}</p><div class="bar"><i class="l" style="width:${r.L / (r.L + r.S + r.N || 1) * 100}%"></i><i class="n" style="width:${r.N / (r.L + r.S + r.N || 1) * 100}%"></i><i class="s" style="width:${r.S / (r.L + r.S + r.N || 1) * 100}%"></i></div></div>`; }
       else if (m.who === 'system') html = `<div class="msg sys">${esc(m.text)}</div>`;
+      else if (m.kind === 'lesson') { const g = agentById(m.who) || { name: '', color: '#ffd54f' }; html = `<div class="msg k-lesson" style="--c:#ffd54f"><div class="who"><b>${g.name}</b><em>מה לומדים</em></div><p>${esc(m.text)}</p></div>`; }
       else { const g = m.who === 'you' ? { name: 'אתה', color: '#fff', short: '' } : agentById(m.who); html = `<div class="msg ${m.who === 'you' ? 'me' : ''} k-${m.kind}" style="--c:${g.color}"><div class="who"><b>${g.name}</b>${g.short ? `<small>${g.short}</small>` : ''}${KIND[m.kind] ? `<em>${KIND[m.kind]}</em>` : ''}${m.to ? `<small>→ ${agentName(m.to)}</small>` : ''}${m.stance ? `<span class="pill ${stCls(m.stance)}">${stanceHe(m.stance)} ${m.conf}%</span>` : ''}${m.stanceChange ? `<span class="pill neu">עבר ל${stanceHe(m.stanceChange)}</span>` : ''}</div><p>${esc(m.text)}</p></div>`; }
       feed.insertAdjacentHTML('beforeend', html); feed.scrollTop = feed.scrollHeight;
     });
@@ -141,9 +148,9 @@ export class UI {
   // ---------- לוחות ומסכים ----------
   surface(sf) {
     const extra = sf.id === 'heads' && morning ? `<ul class="links">${(morning.news || []).map(n => `<li><a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.h)}</a> <small>${esc(n.s || '')}</small></li>`).join('')}</ul>` : '';
-    const showAsset = ['wall', 'm5', 'bLevels', 'bScen', 'bBT', 'bBT2', 'cone', 'bPos', 'tiles'].includes(sf.id);
+    const showAsset = !/^(cork|heads|events|macro|sessions|ctx|bEvents|lFeed|tFeed|memFeed|dir|bLessons|ticker|strip|art_)/.test(sf.id);
     this.open(sf.title || 'מסך', `${showAsset ? `<div class="row"><span>נכס</span>${this.assetSel('sfAsset', this.S.focus)}<span class="muted">החלפת נכס משנה את כל המסכים והלוחות במתחם</span></div>` : ''}
-      <canvas id="sfCv" width="${sf.canvas.width}" height="${sf.canvas.height}" class="cv"></canvas>${extra}${this.explain(sf.id)}`, 'wide');
+      <canvas id="sfCv" width="${sf.pxW}" height="${sf.pxH}" class="cv"></canvas>${extra}${this.explain(sf.id)}`, 'wide');
     this.canvasLive('#sfCv', (c, w, h) => sf.draw(c, w, h), 2000);
     if (showAsset) $('#sfAsset').onchange = e => { this.h.setFocus(e.target.value); this.surface(sf); };
   }
@@ -175,6 +182,119 @@ export class UI {
   }
   poster(a) { this.open(a.title, `<ul class="facts">${a.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`); }
 
+  toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<b>${esc(t)}</b>`; document.getElementById('toasts').prepend(el); setTimeout(() => el.remove(), 4000); }
+
+  // ---------- שיחות חיות ----------
+  feed(o = {}) {
+    this.h.feedSeen && this.h.feedSeen();
+    const room = o.room || '', kinds = o.kinds;
+    this.open('שיחות חיות', `<p>מה הסוכנים אומרים זה לזה עכשיו, בכל החדרים. צהוב = מסקנה או לקח.</p>
+      <div class="row"><span>חדר</span><select id="fRoom"><option value="">כל המתחם</option>${ROOMS.filter(r => agentsIn(r.id).length).map(r => `<option value="${r.id}"${r.id === room ? ' selected' : ''}>${r.name}</option>`).join('')}</select><label><input type="checkbox" id="fLes"${kinds ? ' checked' : ''}> רק מסקנות ולקחים</label></div>
+      <div class="feedlist" id="fList"></div>`, 'wide');
+    const draw = () => { const R = $('#fRoom').value, L = $('#fLes').checked; $('#fList').innerHTML = feed.filter(m => (!R || m.room === R) && (!L || ['lesson', 'conclude'].includes(m.kind))).slice(-80).reverse().map(m => { const g = agentById(m.who); if (!g) return ''; return `<div class="m" style="--c:${m.kind === 'lesson' ? '#ffd54f' : g.color}"><b>${g.name}</b><small>${g.short} · ${(roomById(m.room) || {}).name}${m.to ? ' → ' + agentName(m.to) : ''} · ${new Date(m.t).toLocaleTimeString('he-IL')}${KIND[m.kind] ? ' · ' + KIND[m.kind] : ''}</small><div>${esc(m.text)}</div></div>`; }).join('') || '<p class="muted">עוד אין שיחות. הן מתחילות כמה שניות אחרי הכניסה.</p>'; };
+    draw(); this.live = { go: draw, every: 2000, t: 0 };
+    $('#fRoom').onchange = draw; $('#fLes').onchange = draw;
+  }
+  map() {
+    this.open('מפת המתחם', `<p>לחץ על חדר כדי ללכת אליו. הנקודות הצבעוניות: סוכנים שבדרך לחדר אחר.</p><div class="who">${ROOMS.map(r => `<label style="--c:${r.color}" data-room="${r.id}"><b>${r.name}</b><small>${r.sub} · ${agentsIn(r.id).length} סוכנים</small></label>`).join('')}</div>`);
+    this.body.querySelectorAll('[data-room]').forEach(el => el.onclick = () => this.h.goto(el.dataset.room));
+  }
+  settings() {
+    const A = this.h.audio, on = k => localStorage.getItem(k) !== '0';
+    this.open('הגדרות', `
+      <label class="tog"><input type="checkbox" id="sSound"${A.on ? ' checked' : ''}><div><b>צליל ואווירה</b><p>רחש משרד, הקלדה בחדר שאתה בו, וצליל בהתראה.</p></div></label>
+      <label class="tog"><input type="checkbox" id="sVoice"${A.voice ? ' checked' : ''}><div><b>קול לסוכנים (עברית)</b><p>הסוכנים בחדר שלך מקריאים את מה שהם אומרים. ${window.speechSynthesis ? (A.heVoice ? 'נמצא קול עברי במכשיר.' : 'לא נמצא קול עברי במכשיר, ייתכן שיוקרא במבטא זר.') : 'הדפדפן לא תומך בהקראה.'}</p></div></label>
+      <label class="tog"><input type="checkbox" id="sFeed"${on('mdw.feed') ? ' checked' : ''}><div><b>הזנה חיה בפינה</b><p>חמש ההודעות האחרונות מכל המתחם.</p></div></label>
+      <label class="tog"><input type="checkbox" id="sAlerts"${on('mdw.alerts') ? ' checked' : ''}><div><b>התראות</b><p>נורה מעל הדלת, הודעה קופצת: אירוע מתקרב, אזהרה בעסקה, גרסה מוכחת, לקח חדש.</p></div></label>
+      <label class="tog"><input type="checkbox" id="sNotify"${localStorage.getItem('mdw.notify') === '1' ? ' checked' : ''}><div><b>התראות מערכת</b><p>גם כשהלשונית ברקע (מבקש הרשאה מהדפדפן).</p></div></label>
+      <div class="row"><button class="b" id="sCine">🎬 מצלמה קולנועית</button><span class="muted">המצלמה עוברת בין מי שמדבר. הקשה במסך חוזרת אליך.</span></div>`);
+    $('#sSound').onchange = e => A.setSound(e.target.checked);
+    $('#sVoice').onchange = e => { A.setVoice(e.target.checked); if (e.target.checked) A.speak('שלום, אני מדבר עברית', 'm'); };
+    $('#sFeed').onchange = e => { localStorage.setItem('mdw.feed', e.target.checked ? '1' : '0'); document.getElementById('lfeed').classList.toggle('off', !e.target.checked); };
+    $('#sAlerts').onchange = e => localStorage.setItem('mdw.alerts', e.target.checked ? '1' : '0');
+    $('#sNotify').onchange = async e => { if (e.target.checked && 'Notification' in window) { const p = await Notification.requestPermission(); e.target.checked = p === 'granted'; } localStorage.setItem('mdw.notify', e.target.checked ? '1' : '0'); };
+    $('#sCine').onclick = () => { this.close(); this.h.toggleCine(); };
+  }
+
+  // ---------- מעבדת האבולוציה ----------
+  evo() {
+    const S = this.S;
+    this.open('מעבדת האבולוציה', `<p>כל כמה שניות נוצרת גרסה חדשה של אסטרטגיה: שינוי של פרמטר אחד (מוטציה) או שילוב של שתיים (הכלאה). כל גרסה נבדקת על 65% הראשונים של ההיסטוריה (אימון), ואז על 35% האחרונים שהיא לא ראתה (בדיקה). <b>מוכחת</b> = רווח בבדיקה מעל 0.05R עם 10 עסקאות לפחות. <b>התאמת-יתר</b> = נראית טוב באימון ונכשלת בבדיקה. עלות 0.05R לכל עסקה כלולה.</p>
+      <div class="row"><span>נכס</span>${this.assetSel('eAsset', S.focus)}</div><div id="eBody"></div>`, 'wide');
+    const draw = () => { const id = $('#eAsset').value, st = evoState(id), best = evoBest(id);
+      $('#eBody').innerHTML = `<div class="stance ${best && best.proven ? 'long' : 'neu'}"><span>דור ${st.gen} · ${st.hall.length} מוכחות</span><b>${best ? esc(best.desc) : 'עוד אין'}</b></div>
+      <table class="evo-tbl"><thead><tr><th>#</th><th>גרסה</th><th>אימון</th><th>בדיקה</th><th>עסקאות</th><th>מצב</th><th>איך נוצרה</th></tr></thead><tbody>${st.pop.map(x => `<tr><td>${x.id}</td><td>${esc(x.desc)}</td><td>${x.train.avgR.toFixed(2)}R</td><td class="${x.test.avgR > 0 ? 'ok' : 'bad'}">${x.test.avgR.toFixed(2)}R</td><td>${x.test.n}</td><td class="${x.proven ? 'ok' : x.overfit ? 'bad' : 'mid'}">${x.proven ? 'מוכחת' : x.overfit ? 'התאמת-יתר' : 'לא מוכחת'}</td><td>${esc(x.how)}</td></tr>`).join('')}</tbody></table>
+      <h4 class="sec">יומן</h4><ol class="log">${st.log.slice(-15).reverse().map(l => `<li><time>${new Date(l.t).toLocaleTimeString('he-IL')}</time> #${l.id} ${esc(l.how)} → ${l.verdict} (${l.test.toFixed(2)}R/${l.n})</li>`).join('')}</ol>
+      <p class="muted">גרסה מוכחת היא רק מועמדת: היא עברה מבחן אחד על נתונים שלא ראתה. לפני שימוש אמיתי צריך עוד תקופה ועוד נכסים.</p>`; };
+    draw(); this.live = { go: draw, every: 3000, t: 0 }; $('#eAsset').onchange = draw;
+  }
+
+  // ---------- זיכרון: לקחים לאישור ----------
+  memory() {
+    const draw = () => { const L = lessons().slice().reverse();
+      this.body.querySelector('#mList').innerHTML = L.map(l => `<div class="lesson-row ${l.status}"><p>${esc(l.text)}<small>${agentName(l.by)} · ${esc(l.src || '')} · ${new Date(l.t).toLocaleString('he-IL')}${l.evidence ? ' · ראיה: ' + esc(l.evidence) : ''}</small></p>${l.status === 'candidate' ? `<button class="b sm" data-ok="${l.id}">אשר</button><button class="b sm" data-no="${l.id}">דחה</button>` : `<small>${l.status === 'approved' ? 'מאושר' : 'נדחה (נשמר)'}</small>`}</div>`).join('') || '<p class="muted">עוד אין לקחים. הם מגיעים מהשיחות בחדרים ומהדיונים.</p>';
+      this.body.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => { setLesson(b.dataset.ok, 'approved'); draw(); });
+      this.body.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { setLesson(b.dataset.no, 'rejected'); draw(); }); };
+    this.open('חדר הזיכרון · לקחים', `<p>כל מסקנה שמגובה בנתונים נכנסת לכאן כ"מועמדת". אתה מחליט: לאשר או לדחות. שום לקח לא נמחק: גם מה שנדחה נשמר עם תאריך ומקור.</p><div id="mList"></div>
+      <h4 class="sec">מה המערכת כבר יודעת</h4><ul class="facts">${FACTS.map(f => `<li>${esc(f.text)}</li>`).join('')}</ul>`, 'wide');
+    draw();
+  }
+
+  // ---------- עסקה חיה ----------
+  trade() {
+    const S = this.S, T = trades(), s = market[S.focus], h = s && s.rep1h;
+    this.open('עסקה חיה במעקב', `<p>הזן עסקה אמיתית שאתה בה. שישה סוכנים בחדר "הגנה על ההון" יעקבו: R נוכחי, סטופ לכניסה ב-1R, מימוש חלקי ב-1.5R, סטופ נגרר (EMA13 − 0.25 ATR), אזהרה שעתיים לפני אירוע, וחציית EMA50 נגדך. הנתונים נשמרים רק בדפדפן שלך.</p>
+      <div id="tOpen">${T.open.map(t => { const st = tradeStatus(t, nextEvent()), a = byId(t.asset); return `<div class="card"><h4 style="color:${a.color}">${a.name} · ${stanceHe(t.dir)} מ-${fmt(t.entry)} · סטופ ${fmt(t.stop)}</h4><div class="stance ${st.r >= 0 ? 'long' : 'short'}"><span>${st.r != null ? (st.r >= 0 ? '+' : '') + st.r.toFixed(2) + 'R' : 'אין מקור'}</span><b>מחיר ${fmt(st.price)} · ${st.dStop != null ? st.dStop.toFixed(2) + ' ATR מהסטופ' : ''}</b></div><ul>${[...st.warn.map(x => '⚠️ ' + x), ...st.rules.map(x => '✅ ' + x)].map(x => `<li>${esc(x)}</li>`).join('') || '<li>הכל לפי התוכנית</li>'}</ul><div class="row"><input id="ns_${t.id}" placeholder="סטופ חדש" inputmode="decimal"><button class="b sm" data-stop="${t.id}">עדכן סטופ</button><input id="cx_${t.id}" placeholder="מחיר יציאה" inputmode="decimal" value="${st.price ? +st.price.toFixed(4) : ''}"><button class="b sm" data-close="${t.id}">סגור עסקה</button></div></div>`; }).join('') || '<p class="muted">אין עסקה פתוחה.</p>'}</div>
+      <h4 class="sec">עסקה חדשה</h4>
+      <div class="row"><span>נכס</span>${this.assetSel('tA', S.focus)}<select id="tD"><option value="long">לונג</option><option value="short">שורט</option></select><input id="tE" placeholder="כניסה" inputmode="decimal" value="${h ? +h.price.toFixed(4) : ''}"><input id="tS" placeholder="סטופ" inputmode="decimal"><input id="tQ" placeholder="כמות (לא חובה)" inputmode="decimal"><button class="b" id="tGo">התחל מעקב</button></div>
+      <h4 class="sec">עסקאות שנסגרו (${T.closed.length})</h4><ol class="log">${T.closed.slice(-10).reverse().map(t => `<li>${byId(t.asset).name} ${stanceHe(t.dir)} ${fmt(t.entry)} → ${fmt(t.exit)}: ${(t.r >= 0 ? '+' : '') + t.r.toFixed(2)}R</li>`).join('')}</ol>`, 'wide');
+    $('#tGo').onclick = () => { const e = +$('#tE').value, st = +$('#tS').value, d = $('#tD').value; if (!e || !st || (d === 'long' ? st >= e : st <= e)) { this.toast('סטופ לא תקין: בלונג מתחת לכניסה, בשורט מעליה'); return; } openTrade({ asset: $('#tA').value, dir: d, entry: e, stop: st, size: +$('#tQ').value || null }); this.trade(); };
+    this.body.querySelectorAll('[data-stop]').forEach(b => b.onclick = () => { const v = +$('#ns_' + b.dataset.stop).value; if (v) { updateTrade(b.dataset.stop, { stop: v }); this.trade(); } });
+    this.body.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { const v = +$('#cx_' + b.dataset.close).value; if (v) { closeTrade(b.dataset.close, v, 'ידני'); this.trade(); } });
+  }
+
+  // ---------- ביצועים ----------
+  perf() {
+    const S = this.S;
+    this.open('ביצועים ודיוק', `<p>כל סוכן שנותן כיוון נבדק על העבר: חוזרים לנקודות בעבר, שואלים אותו מה הוא אומר, ובודקים מה קרה 24 שעות אחר כך. "צדק" = המחיר זז יותר מרבע ATR בכיוון שאמר. בנוסף נשמרת תחזית חיה כל שעה ונבדקת אחרי 24 שעות. הדיוק הופך למשקל בהצבעה (0.5 עד 1.5), מכווץ לכיוון 1 כשהמדגם קטן.</p>
+      <div class="row"><span>נכס</span><select id="pA"><option value="">כל הנכסים</option>${ASSETS.map(a => `<option value="${a.id}"${a.id === S.focus ? ' selected' : ''}>${a.name}</option>`).join('')}</select><span class="muted" id="pProg"></span></div>
+      <table class="evo-tbl" id="pT"></table><div id="pV"></div>`, 'wide');
+    const draw = () => { const id = $('#pA').value || undefined, lg = league(id), vs = verdictStats();
+      $('#pProg').textContent = HIST.ready ? 'דיוק היסטורי: מוכן' : `מחשב דיוק היסטורי: ${HIST.done}/${HIST.total || '?'}`;
+      $('#pT').innerHTML = `<thead><tr><th>#</th><th>סוכן</th><th>חדר</th><th>צדק</th><th>מדגם</th><th>משקל</th></tr></thead><tbody>${lg.map((x, i) => { const g = agentById(x.id); return `<tr><td>${i + 1}</td><td style="color:${g.color}">${g.name} · ${g.short}</td><td>${roomById(g.room).name}</td><td class="${x.p > 0.5 ? 'ok' : 'bad'}">${Math.round(x.p * 100)}%</td><td>${x.n}</td><td>×${x.w.toFixed(2)}</td></tr>`; }).join('')}</tbody>`;
+      $('#pV').innerHTML = `<div class="card"><h4>פסקי הוועדה</h4><p>${vs.n ? `${vs.h}/${vs.n} צדקו (${Math.round(vs.h / vs.n * 100)}%). ${Object.entries(vs.byV).map(([k, x]) => `${k}: ${x.h}/${x.n}`).join(' · ')}` : 'עוד אין פסקים שנבדקו.'} ${vs.pending} ממתינים ל-24 שעות.</p></div><p class="muted">50% זה מטבע. מדגם מתחת ל-30 הוא רמז, לא הוכחה.</p>`; };
+    draw(); this.live = { go: draw, every: 3000, t: 0 }; $('#pA').onchange = draw;
+  }
+
+  // ---------- פרסום ----------
+  publish() {
+    const id = this.S.focus, a = byId(id), s = market[id], h = s && s.rep1h;
+    if (!h) { this.open('ניתוח לפרסום', '<p>אין מקור.</p>'); return; }
+    const vs = AGENTS.filter(x => PRICE_LENSES.has(x.lens)).map(x => viewOf(x.id, id)), L = vs.filter(v => v.stance === 'long').length, Sh = vs.filter(v => v.stance === 'short').length;
+    const ex = viewOf('exit', id), sig = viewOf('sig', id), q = viewOf('qual', id), tm = viewOf('tm', id);
+    const text = [`${a.name} · ${new Date().toLocaleString('he-IL')}`, `מחיר ${fmt(h.price)} (מקור: ${s.src})`, `מגמה בשעה: ${h.trend === 'up' ? 'עולה' : h.trend === 'down' ? 'יורדת' : 'דשדוש'}, RSI ${h.rsi.toFixed(0)}, ATR ${fmt(h.atr)}`, `תמיכה ${fmt(h.lv.sup[0] && h.lv.sup[0].p)} · התנגדות ${fmt(h.lv.res[0] && h.lv.res[0].p)}`, `עמדות ${vs.length} סוכנים: ${L} לונג, ${Sh} שורט`, sig.headline, q.headline, tm.headline, `תוכנית לדוגמה: ${ex.headline}`, 'ניתוח לימודי ממנוע חוקים. לא ייעוץ השקעות.'].join('\n');
+    this.open('ניתוח לפרסום · ' + a.name, `<p>טקסט מוכן להעתקה. כל מספר מגיע מהנרות ומהמקור שמצוין.</p><textarea id="pubT" rows="12" style="width:100%">${esc(text)}</textarea><div class="row"><button class="b" id="pubC">העתק</button>${navigator.share ? '<button class="b" id="pubS">שתף</button>' : ''}</div>`);
+    $('#pubC').onclick = async () => { try { await navigator.clipboard.writeText($('#pubT').value); this.toast('הועתק'); } catch (e) { $('#pubT').select(); document.execCommand('copy'); } };
+    if ($('#pubS')) $('#pubS').onclick = () => navigator.share({ title: 'MultiDesk · ' + a.name, text: $('#pubT').value }).catch(() => {});
+  }
+
+  // ---------- שחזור ----------
+  replay() {
+    const S = this.S, id = S.focus, real = realOf(id), info = S.replayInfo;
+    if (!real || !real.k1h) { this.open('מצב שחזור', '<p>אין נתונים.</p>'); return; }
+    const n = real.k1h.length;
+    this.open('מצב שחזור', `<p>מחזירים את ${byId(id).name} לנקודה בעבר. כל הסוכנים מנתחים רק את מה שהיה ידוע אז, ואתה רואה את העמדות שלהם. אחר כך חושפים מה קרה ב-24 השעות הבאות ובודקים מי צדק. ההתראות והתחזיות לא נשמרות בזמן שחזור.</p>
+      <div class="row"><span>נכס</span>${this.assetSel('rA', id)}<span>כמה שעות אחורה</span><input id="rH" type="range" min="25" max="${Math.max(30, n - 130)}" value="${info && info.asset === id ? n - 1 - info.idx : 72}"><b id="rHv"></b></div>
+      <div class="row"><button class="b big" id="rGo">${inReplay(id) ? 'שחזר לנקודה הזו' : 'התחל שחזור'}</button><button class="b" id="rRev"${info && info.asset === id && !info.revealed ? '' : ' disabled'}>חשוף מה קרה</button><button class="b" id="rEnd"${inReplay(id) ? '' : ' disabled'}>חזרה להווה</button></div><div id="rOut"></div>`, 'wide');
+    const upd = () => { const hrs = +$('#rH').value; $('#rHv').textContent = `${hrs} שעות · ${new Date(real.k1h[n - 1 - hrs].t).toLocaleString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit' })}`; };
+    $('#rH').oninput = upd; upd(); $('#rA').onchange = e => { this.h.setFocus(e.target.value); this.replay(); };
+    const show = () => { const inf = S.replayInfo; if (!inf || inf.asset !== id) return; $('#rOut').innerHTML = `<div class="stance ${inf.revealed ? (inf.move > 0 ? 'long' : 'short') : 'neu'}"><span>${inf.revealed ? 'אחרי 24 שעות: ' + (inf.move >= 0 ? '+' : '') + inf.move.toFixed(2) + ' ATR' : 'העתיד מוסתר'}</span><b>${inf.revealed ? `${inf.right}/${inf.total} סוכנים צדקו` : `${inf.views.filter(v => v.stance === 'long').length} לונג · ${inf.views.filter(v => v.stance === 'short').length} שורט`}</b></div><table class="evo-tbl"><tbody>${inf.views.filter(v => v.stance !== 'neutral').map(v => { const g = agentById(v.agent), ok = inf.revealed ? (Math.abs(inf.move) > 0.25 && Math.sign(inf.move) === (v.stance === 'long' ? 1 : -1)) : null; return `<tr><td style="color:${g.color}">${g.name} · ${g.short}</td><td>${stanceHe(v.stance)} ${v.conf}%</td><td>${esc(v.headline)}</td><td class="${ok == null ? 'mid' : ok ? 'ok' : 'bad'}">${ok == null ? '?' : ok ? 'צדק' : 'טעה'}</td></tr>`; }).join('')}</tbody></table>`; };
+    $('#rGo').onclick = () => { const idx = n - 1 - +$('#rH').value; setReplay(id, idx); const views = AGENTS.filter(x => PRICE_LENSES.has(x.lens)).map(x => viewOf(x.id, id)); const inf = { asset: id, idx, at: real.k1h[idx].t, views, revealed: false }; this.h.onReplay(inf); this.replay(); show(); };
+    $('#rRev').onclick = () => { const inf = S.replayInfo, k = realOf(inf.asset).k1h, p0 = k[inf.idx].c, p1 = (k[inf.idx + 24] || k[k.length - 1]).c, a = market[inf.asset].rep1h.atr; inf.move = (p1 - p0) / a; inf.revealed = true; inf.total = inf.views.filter(v => v.stance !== 'neutral').length; inf.right = inf.views.filter(v => v.stance !== 'neutral' && Math.abs(inf.move) > 0.25 && Math.sign(inf.move) === (v.stance === 'long' ? 1 : -1)).length; this.h.onReplay(inf); this.replay(); show(); };
+    $('#rEnd').onclick = () => { exitReplay(id); this.h.onReplay(null); this.replay(); };
+    show();
+  }
+
   help() {
     this.open('איך משחקים', `
       <ul class="facts">
@@ -182,11 +302,14 @@ export class UI {
         <li><b>הליכה:</b> הקשה על הרצפה, הג׳ויסטיק בפינה (מגע), או WASD / חיצים במקלדת. Shift = ריצה.</li>
         <li><b>מעבר בין חדרים:</b> הכפתורים למטה, או הקשה על השלט מעל דלת.</li>
         <li><b>מחשב של סוכן:</b> הקשה על הסוכן או על המחשב שלו פותחת את המסך שלו: מה הוא מנתח, על מה הוא מסתכל, הטיעון, החיזוק, מה הוא רואה אחרת ויומן הסריקה החי.</li>
-        <li><b>דיון:</b> הקשה על השולחן בחדר המסחר. אפשר לשאול כל סוכן, לחבר שניים לוויכוח, או להשוות ביניהם.</li>
+        <li><b>דיון:</b> הקשה על השולחן בכל חדר. אפשר לשאול כל סוכן, לחבר שניים לוויכוח, או להשוות ביניהם. ההצבעה משוקללת לפי דיוק בעבר.</li>
+        <li><b>שיחות חיות:</b> הסוכנים מדברים כל הזמן: מחזקים, מבקרים בצורה בונה ומסיקים מסקנות. 💬 למעלה מציג הכל. לפעמים סוכן קם והולך לשאול מומחה בחדר אחר.</li>
+        <li><b>לקחים:</b> מסקנה שמגובה בנתונים מגיעה לחדר הזיכרון ומחכה לאישור שלך.</li>
+        <li><b>12 חדרים:</b> מסחר, חדשות, מכונת הזמן, סיכונים, איתותים, אבולוציה, זיכרון, הגנה על ההון, אקדמיה, ביצועים, זירה, ולובי. 🗺️ מפה, 🎬 מצלמה קולנועית, ⚙️ צליל וקול.</li>
         <li><b>לוחות ומסכים:</b> הקשה פותחת אותם בגדול. בחירת נכס בראש המסך משנה את כל המסכים במתחם.</li>
         <li><b>לוח מודעות (לובי):</b> הערות שלך שהסוכנים קוראים ומזכירים.</li>
       </ul>
       <p class="muted">הנתונים: Binance / Bybit לקריפטו, לזהב ולכסף, ו-Yahoo דרך פרוקסי למדדים. אם אין מקור חי, קובץ הנרות באתר (מתעדכן אוטומטית, באיחור). אין מקור = "אין מקור".</p>`);
   }
 }
-void fmt; void market;
+void fmt; void market; void FAMS; void ASKS;

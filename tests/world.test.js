@@ -15,14 +15,17 @@ async function openWorld() {
   return app;
 }
 
-test('המתחם עולה: נתונים לששת הנכסים, 11 סוכנים, מסכים ולוחות, בלי שגיאות', async () => {
+test('המתחם עולה: נתונים לששת הנכסים, 12 חדרים, 74 סוכנים (6+ בכל חדר), מסכים ולוחות, בלי שגיאות', async () => {
   const { page, errors, close } = await openWorld();
   try {
-    const info = await page.evaluate(() => { const w = window.__world; return { assets: Object.values(w.market).map(s => [s.id, s.src, !!s.rep1h]), agents: w.W.agents.length, surfaces: w.W.surfaces.length, errs: w.errors }; });
+    const info = await page.evaluate(() => { const w = window.__world, per = {}; w.W.agents.forEach(r => per[r.room] = (per[r.room] || 0) + 1); return { assets: Object.values(w.market).map(s => [s.id, s.src, !!s.rep1h]), agents: w.W.agents.length, per, rooms: Object.keys(w.W.roomGroups).length, surfaces: w.W.surfaces.length, errs: w.errors }; });
     assert.strictEqual(info.assets.length, 6);
     for (const [id, src, ok] of info.assets) { assert.ok(ok, `אין ניתוח ל-${id} (${src})`); assert.notStrictEqual(src, 'אין מקור', id); }
-    assert.strictEqual(info.agents, 11);
-    assert.ok(info.surfaces >= 20, 'מעט מדי מסכים: ' + info.surfaces);
+    assert.strictEqual(info.agents, 74);
+    assert.strictEqual(info.rooms, 12);
+    for (const [room, n] of Object.entries(info.per)) assert.ok(n >= 6, `בחדר ${room} רק ${n} סוכנים`);
+    assert.strictEqual(info.per.trade, 14);
+    assert.ok(info.surfaces >= 60, 'מעט מדי מסכים: ' + info.surfaces);
     assert.deepStrictEqual(info.errs, []);
     noErrors(errors, 'טעינת המתחם');
   } finally { await close(); }
@@ -35,8 +38,9 @@ test('כל מחשב של סוכן, כל מסך וכל לוח נפתחים', asyn
       const w = window.__world, out = [];
       for (const r of w.W.agents) { w.ui.agent(r.ag.id); out.push([r.ag.id, document.querySelector('#pbody .stance b').textContent.length]); }
       for (const [id, sf] of Object.entries(w.W.byKind)) { w.ui.surface(sf); out.push([id, document.querySelector('#sfCv') ? 1 : 0]); }
-      w.ui.table(); out.push(['table', document.querySelectorAll('#pbody .who input').length]);
-      w.ui.help(); w.ui.close();
+      for (const room of Object.keys(w.W.tables)) { w.ui.table(room); out.push(['table ' + room, document.querySelectorAll('#pbody .who input:checked').length]); }
+      for (const k of ['feed', 'map', 'settings', 'evo', 'memory', 'trade', 'perf', 'publish', 'replay', 'help']) { w.ui[k]({}); out.push([k, document.getElementById('pbody').textContent.length]); }
+      w.ui.close();
       return { out, errs: w.errors };
     });
     for (const [id, n] of res.out) assert.ok(n > 0, 'לא נפתח: ' + id);
@@ -49,14 +53,17 @@ test('דיון מלא: טיעונים, התנגדויות, הצבעה וסיכו
   const { page, errors, close } = await openWorld();
   try {
     const r = await page.evaluate(() => {
-      const w = window.__world, ids = ['scanner', 'smc', 'entry', 'exit', 'tm', 'news', 'risk', 'devil'];
+      const w = window.__world, ids = w.W.agents.filter(r => r.room === 'trade').map(r => r.ag.id);
       w.ui.startDebate('BTC', ids); const d = w.ui.debate; d.skip();
       const spoke = new Set(d.msgs.map(m => m.who)), kinds = new Set(d.msgs.map(m => m.kind)), sum = d.msgs.find(m => m.kind === 'summary');
       d.ask('exit', 'איפה הסטופ?'); d.connect('smc', 'devil'); d.skip();
       const ans = d.msgs.find(m => m.kind === 'answer'), feed = document.querySelectorAll('#dFeed .msg').length;
-      return { missing: ids.filter(i => !spoke.has(i)), kinds: [...kinds], verdict: sum && sum.result.v, sumText: sum && sum.text, ans: ans && ans.text, n: d.msgs.length, feed, dbl: d.msgs.filter(m => /\.\.(?!\.)/.test(m.text || '')).map(m => m.text) };
+      return { nIds: ids.length, rows: sum && sum.result.rows.length, wOk: sum && sum.result.rows.every(x => x.w >= 0.5 && x.w <= 1.5), pred: JSON.parse(localStorage.getItem('mdw.preds') || '[]').some(p => p.src === 'debate' && p.asset === 'BTC'), missing: ids.filter(i => !spoke.has(i)), kinds: [...kinds], verdict: sum && sum.result.v, sumText: sum && sum.text, ans: ans && ans.text, n: d.msgs.length, feed, dbl: d.msgs.filter(m => /\.\.(?!\.)/.test(m.text || '')).map(m => m.text) };
     });
+    assert.strictEqual(r.nIds, 14);
     assert.deepStrictEqual(r.missing, [], 'סוכנים שלא דיברו');
+    assert.ok(r.rows >= 10 && r.wOk, 'הצבעה משוקללת לא תקינה');
+    assert.ok(r.pred, 'הפסק לא נשמר כתחזית לבדיקה אחרי 24 שעות');
     for (const k of ['argue', 'vote', 'summary']) assert.ok(r.kinds.includes(k), 'חסר שלב בדיון: ' + k);
     assert.ok(['לבצע', 'לחכות', 'לוותר'].includes(r.verdict), 'פסק לא תקין: ' + r.verdict);
     assert.match(r.sumText, /ההחלטה שלך/);
@@ -81,5 +88,70 @@ test('לוח המודעות: הערה נשמרת, הסוכנים מצטטים א
     assert.ok(r.cited, 'הסורקת לא ציטטה את ההערה');
     assert.strictEqual(r.left, 0); assert.strictEqual(r.arch, 1);
     noErrors(errors, 'לוח מודעות');
+  } finally { await close(); }
+});
+
+test('שיחות ולמידה: הסוכנים מדברים בכל חדר, לקח עובר לאישור, סוכן הולך למומחה, אבולוציה ודיוק היסטורי', async () => {
+  const { page, errors, close } = await openWorld();
+  try {
+    const r = await page.evaluate(() => {
+      const w = window.__world, t = w.talk, rooms = Object.keys(t.rooms), out = {};
+      for (const room of rooms) { for (let i = 0; i < 4; i++) t.converse(room); out[room] = t.rooms[room].q.length; for (let k = 0; k < 40; k++) { t.rooms[room].t = 0; t.update(0.01); } }
+      const texts = w.feed.map(m => m.text), bad = texts.filter(x => /undefined|NaN|\.\.(?!\.)|[:,]\./.test(x));
+      // לקח: מגיע מהשיחה, מחכה לאישור, ואישור לא מוחק כלום
+      for (const room of ['trade', 'memory', 'evo', 'lab']) for (let i = 0; i < 3; i++) t.dataLesson(room, 'BTC');
+      const L = JSON.parse(localStorage.getItem('mdw.lessons') || '[]');
+      w.ui.memory(); const btn = document.querySelector('[data-ok]'); if (btn) btn.click();
+      const L2 = JSON.parse(localStorage.getItem('mdw.lessons') || '[]');
+      // סוכן קם והולך לחדר אחר
+      const walk = t.maybeWalk('risk'), rec = w.walkers[0], last = rec && rec.walking.path[rec.walking.path.length - 1];
+      const target = w.W.agents.find(a => a.ag.id === walk.to);
+      return { rooms: rooms.length, out, n: w.feed.length, bad: bad.slice(0, 5), lessons: L.length, approved: L2.filter(l => l.status === 'approved').length, kept: L2.length === L.length, walk: !!walk, walking: w.walkers.length, lastRoom: last && w.roomAt(last[0], last[1]).id, toRoom: target && target.room, parent: rec && rec.person.parent.type };
+    });
+    assert.strictEqual(r.rooms, 11);
+    for (const [room, n] of Object.entries(r.out)) assert.ok(n >= 2, `אין שיחה בחדר ${room}`);
+    assert.ok(r.n >= 30, 'מעט הודעות: ' + r.n);
+    assert.deepStrictEqual(r.bad, [], 'טקסט פגום');
+    assert.ok(r.lessons >= 1, 'לא נוצר לקח');
+    assert.strictEqual(r.approved, 1); assert.ok(r.kept, 'לקחים נמחקו');
+    assert.ok(r.walk && r.walking === 1, 'סוכן לא יצא לדרך');
+    assert.strictEqual(r.lastRoom, r.toRoom, 'המסלול לא מגיע לחדר של המומחה');
+    assert.strictEqual(r.parent, 'Scene');
+    const L = await page.evaluate(async () => {
+      const w = window.__world; const learn = await import('./js/learn.js'), evo = await import('./js/evo.js');
+      let n = 0; while (learn.histStep() && n < 4000) n++;
+      for (let i = 0; i < 30; i++) evo.evoStep('BTC');
+      const st = evo.evoState('BTC'), lg = learn.league();
+      return { hist: learn.H.ready, league: lg.length, wOk: lg.every(x => x.w >= 0.5 && x.w <= 1.5), gen: st.gen, split: st.pop.every(x => x.train && x.test && typeof x.proven === 'boolean'), provenOk: st.pop.filter(x => x.proven).every(x => x.test.n >= 10 && x.test.avgR > 0.05), errs: w.errors };
+    });
+    assert.ok(L.hist && L.league >= 5 && L.wOk, 'דיוק היסטורי: ' + JSON.stringify(L));
+    assert.ok(L.gen >= 30 && L.split && L.provenOk, 'אבולוציה: ' + JSON.stringify(L));
+    assert.deepStrictEqual(L.errs, []);
+    noErrors(errors, 'שיחות ולמידה');
+  } finally { await close(); }
+});
+
+test('עסקה חיה ושחזור: מעקב לפי הכללים, סגירה ב-R, חזרה לעבר וחשיפה', async () => {
+  const { page, errors, close } = await openWorld();
+  try {
+    const r = await page.evaluate(() => {
+      const w = window.__world, $ = s => document.querySelector(s), p = w.market.BTC.price, atr = w.market.BTC.rep1h.atr;
+      w.setFocus('BTC'); w.ui.trade();
+      $('#tA').value = 'BTC'; $('#tD').value = 'long'; $('#tE').value = String(p - atr); $('#tS').value = String(p - 2 * atr); $('#tGo').click();
+      const T = JSON.parse(localStorage.getItem('mdw.trades')), shown = document.getElementById('tOpen').textContent;
+      document.querySelector('[data-close]').click();
+      const T2 = JSON.parse(localStorage.getItem('mdw.trades'));
+      w.ui.replay(); $('#rGo').click(); const rep = !!w.market.BTC.replay, src = w.market.BTC.src;
+      $('#rRev').click(); const info = w.S.replayInfo;
+      $('#rEnd').click();
+      return { open: T.open.length, shown: /1R|R/.test(shown), closed: T2.closed.length, r: T2.closed[0] && T2.closed[0].r, rep, src, revealed: info && info.revealed, total: info && info.total, back: !w.market.BTC.replay, errs: w.errors };
+    });
+    assert.strictEqual(r.open, 1); assert.ok(r.shown);
+    assert.strictEqual(r.closed, 1); assert.ok(Math.abs(r.r - 1) < 0.05, 'R לא נכון: ' + r.r);
+    assert.ok(r.rep && /שחזור/.test(r.src), 'השחזור לא הופעל');
+    assert.ok(r.revealed && r.total > 0, 'החשיפה לא עבדה');
+    assert.ok(r.back, 'לא חזר להווה');
+    assert.deepStrictEqual(r.errs, []);
+    noErrors(errors, 'עסקה ושחזור');
   } finally { await close(); }
 });

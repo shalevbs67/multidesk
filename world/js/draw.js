@@ -146,13 +146,13 @@ export function agentScreen(ctx, w, h, ag, v, log = []) {
   wrap(ctx, v.headline, w - 24, 104, w - 210, 28, { size: 21, weight: 700, lines: 2 });
   const top = 150, chH = h * 0.5, sideW = w * 0.3;
   if (s && s.rep1h) {
-    const rep = ag.id === 'entry' ? s.rep5 : s.rep1h, k = ag.id === 'entry' ? s.k5 : s.k1h;
+    const L = ag.lens || ag.id, rep = L === 'entry' ? s.rep5 : s.rep1h, k = L === 'entry' ? s.k5 : s.k1h;
     const o = { bars: 80 };
-    if (ag.id === 'exit' && v.plan) { o.plan = v.plan; o.levels = [{ p: v.plan.stop, label: 'סטופ', color: C.dn }, ...v.plan.tps.map((p, i) => ({ p, label: 'TP' + (i + 1), color: C.up }))]; }
-    else if (ag.id === 'smc') { o.structure = rep.st.pts.slice(-10); o.levels = levelsOf(rep, ['liq']); o.gaps = rep.gaps; o.mas = false; }
-    else if (ag.id === 'entry') { o.vwap = rep.series.V; o.gaps = rep.gaps; }
-    else if (ag.id === 'tm' || ag.id === 'quant') { o.cone = s._an || analogs(s.k1h, 24); o.future = true; o.bars = 60; }
-    else if (ag.id === 'risk' || ag.id === 'journal') { o.levels = levelsOf(rep, ['prev']); }
+    if ((L === 'exit' || L === 'siggen') && v.plan) { o.plan = v.plan; o.levels = [{ p: v.plan.stop, label: 'סטופ', color: C.dn }, ...v.plan.tps.map((p, i) => ({ p, label: 'TP' + (i + 1), color: C.up }))]; }
+    else if (L === 'smc') { o.structure = rep.st.pts.slice(-10); o.levels = levelsOf(rep, ['liq']); o.gaps = rep.gaps; o.mas = false; }
+    else if (L === 'entry' || L === 'volume') { o.vwap = rep.series.V; o.gaps = rep.gaps; }
+    else if (L === 'tm' || L === 'analog') { o.cone = v.an || s._an || analogs(s.k1h, 24); o.future = true; o.bars = 60; }
+    else if (L === 'risk' || L === 'history' || L === 'trail') { o.levels = levelsOf(rep, ['prev']); }
     else o.levels = levelsOf(rep, ['sr']);
     chart(ctx, sideW + 30, top, w - sideW - 50, chH, k, o);
   }

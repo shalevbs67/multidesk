@@ -1,132 +1,339 @@
-// תוכן כל חדר: שולחנות, סוכנים, מסכים, לוחות, מודעות. כל ציור קורא את מצב העולם (S) בזמן הציור.
+// תוכן כל חדר: שולחנות, סוכנים, מסכים, לוחות, עיצוב (שור, דוב, זהב, כסף, ביטקוין, את׳ריום, NQ, SPX).
+// כל ציור קורא את מצב העולם (S) בזמן הציור, כך שהמסכים תמיד מציגים נתון עדכני.
 import * as THREE from '../vendor/three.bundle.js';
-import { Surface, skyline, WALL_H } from './scene.js';
-import { AGENTS, agentById, ranking, nextEvent, hoursTo, MKEY } from './agents.js';
+import { Surface, skyline, ROOMS, DOORS, roomById, center } from './scene.js';
+import { AGENTS, agentById, agentsIn, ranking, nextEvent, hoursTo, viewOf, cachedView, PRICE_LENSES, stanceHe } from './agents.js';
 import { ASSETS, market, morning, byId } from './data.js';
 import { FACTS, notes } from './knowledge.js';
 import { scenarios, fmt, plan } from './ta.js';
+import { H as HIST, league, lessons, trades, tradeStatus, verdictStats, preds } from './learn.js';
+import { evoState, evoBest, FAMS } from './evo.js';
+import { feed } from './talk.js';
 import * as D from './draw.js';
 
 const PI = Math.PI;
+const sg = (x, d = 2) => (x >= 0 ? '+' : '') + x.toFixed(d);
+const trendHe = t => t === 'up' ? 'עולה' : t === 'down' ? 'יורדת' : 'דשדוש';
 
 export function furnish(scene, W, S) {
   const { M, box, plant, surfaceOn, addCol } = W;
   const SF = (w, h, px, py, o) => new Surface(w, h, px, py, o);
-  W.byKind = {};
-  const reg = (id, sf, title) => { sf.id = id; sf.title = title; sf.mesh.userData.action = { type: 'surface', id }; sf.group.children.forEach(c => { if (c.userData.action) c.userData.action = { type: 'surface', id }; }); W.byKind[id] = sf; return sf; };
+  W.byKind = {}; W.spinners = []; W.leds = [];
+  const reg = (id, sf, title, action) => { sf.id = id; sf.title = title; const act = action || { type: 'surface', id }; sf.mesh.userData.action = act; sf.group.children.forEach(c => { if (c.userData.action) c.userData.action = act; }); W.byKind[id] = sf; return sf; };
+  const G = id => W.roomGroups[id];
+  const scr = (draw, o = {}) => SF(o.w || 3.2, o.h || 1.8, o.px || 1280, o.py || 720, { draw, ...o });
+  const brd = draw => SF(3.2, 1.8, 1600, 900, { emissive: false, frame: 'board', draw });
+
+  // ---------- עיצוב: תמונות ממוסגרות, מטילי זהב וכסף, מטבעות מסתובבים ----------
+  function art(g, kind, x, z, ry, y = 1.75) {
+    const sf = SF(1.15, 1.45, 460, 580, { emissive: false, frame: 'screen', draw: (c, w, h) => artwork(c, w, h, kind) });
+    const A = ART[kind]; return reg('art_' + kind + '_' + Math.round(x * 10) + '_' + Math.round(z * 10), surfaceOn(g, sf, x, y, z, ry), A.title, { type: 'poster', title: A.title, lines: A.lines });
+  }
+  function bars(g, x, z, metal = 'gold') {
+    const m = M[metal], base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.9, 32), M.black); base.position.set(x, 0.45, z); base.castShadow = true; g.add(base); addCol(x - 0.5, z - 0.5, x + 0.5, z + 0.5);
+    const geo = new THREE.CylinderGeometry(0.07, 0.1, 0.32, 4, 1); geo.rotateY(PI / 4); geo.rotateZ(PI / 2);
+    [[-0.11, 0, -0.08], [0.11, 0, -0.08], [-0.11, 0, 0.1], [0.11, 0, 0.1], [0, 0.085, -0.08], [0, 0.085, 0.1]].forEach(([dx, dy, dz]) => { const b = new THREE.Mesh(geo, m); b.position.set(x + dx * 1.2, 0.95 + dy, z + dz * 1.4); b.rotation.y = PI / 2; b.castShadow = true; g.add(b); });
+    const lbl = SF(0.7, 0.18, 280, 72, { frame: 'none', keep: true, draw: (c, w, h) => { c.fillStyle = '#0b1220'; c.fillRect(0, 0, w, h); D.txt(c, metal === 'gold' ? 'זהב · XAU' : 'כסף · XAG', w / 2, h * 0.68, { size: 34, weight: 800, align: 'center', color: metal === 'gold' ? '#f5c451' : '#cfd8e3' }); } });
+    lbl.render(); lbl.group.position.set(x, 0.75, z + 0.51); g.add(lbl.group);
+  }
+  function coin(g, x, z, kind, y = 1.55, r = 0.32) {
+    const A = ART[kind], tex = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x2 = c.getContext('2d'); const gr = x2.createRadialGradient(128, 110, 20, 128, 128, 128); gr.addColorStop(0, A.c2); gr.addColorStop(1, A.c1); x2.fillStyle = gr; x2.beginPath(); x2.arc(128, 128, 126, 0, 7); x2.fill(); x2.strokeStyle = 'rgba(255,255,255,.5)'; x2.lineWidth = 8; x2.beginPath(); x2.arc(128, 128, 108, 0, 7); x2.stroke(); symbol(x2, kind, 128, 128, 150); return c; })());
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25, metalness: 0.6 }), edge = new THREE.MeshStandardMaterial({ color: A.c1, roughness: 0.3, metalness: 0.9 });
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.05, 48), [edge, face, face]); m.rotation.x = PI / 2; const piv = new THREE.Group(); piv.position.set(x, y, z); piv.add(m); g.add(piv); W.spinners.push(piv);
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, y - 0.3, 8), M.steel); stand.position.set(x, (y - 0.3) / 2 + 0.05, z); g.add(stand);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.1, 24), M.black); foot.position.set(x, 0.05, z); g.add(foot); addCol(x - 0.32, z - 0.32, x + 0.32, z + 0.32);
+    piv.userData.action = { type: 'poster', title: A.title, lines: A.lines }; m.userData.action = piv.userData.action; W.clickables.push(m);
+  }
+  const corners = (r, k = 0.8) => [[r.x1 + k, r.z1 + k], [r.x2 - k, r.z1 + k], [r.x1 + k, r.z2 - k], [r.x2 - k, r.z2 - k]];
+
+  // ---------- נקודות פנויות על הקירות (לא מעל דלת) ----------
+  function spots(r) {
+    const out = [], [cx, cz] = center(r), hw = (r.x2 - r.x1) / 2, hd = (r.z2 - r.z1) / 2, off = [-3.4, 0, 3.4];
+    const doorsOn = (horiz, c) => DOORS.filter(d => horiz ? Math.abs(d.z - c) < 0.01 && d.x > r.x1 && d.x < r.x2 : Math.abs(d.x - c) < 0.01 && d.z > r.z1 && d.z < r.z2).map(d => horiz ? d.x : d.z);
+    const walls = [[true, r.z1, 0, cx, hw], [false, r.x2, -PI / 2, cz, hd], [true, r.z2, PI, cx, hw], [false, r.x1, PI / 2, cz, hd]];
+    for (const [horiz, c, ry, mid, half] of walls) {
+      const ds = doorsOn(horiz, c), inset = c === r.z1 || c === r.x1 ? 0.16 : -0.16;
+      for (const o of off) { if (Math.abs(o) + 1.7 > half) continue; const p = mid + o; if (ds.some(d => Math.abs(d - p) < 2.9)) continue; out.push(horiz ? { x: p, z: c + inset, ry } : { x: c + inset, z: p, ry }); }
+    }
+    return out;
+  }
+  // מסך שמחליף כל כמה זמן בין הסוכנים בחדר
+  const cycleDraw = (room, k) => (c, w, h) => { const ags = agentsIn(room), ag = ags[(S.rot + k) % ags.length], v = S.views[ag.id] && S.views[ag.id].asset === S.focus ? S.views[ag.id] : viewOf(ag.id, S.focus); D.agentScreen(c, w, h, ag, v, S.logs[ag.id] || []); };
+
+  // ---------- חדר עגול (תבנית): שולחן במרכז, 6 סוכנים, מסכים על הקירות ----------
+  function roundRoom(id, surfaces, decor = []) {
+    const r = roomById(id), g = G(id), [cx, cz] = center(r);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.07, 64), M.walnut); top.position.set(cx, 0.75, cz); top.castShadow = top.receiveShadow = true; g.add(top);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 0.72, 24), M.black); leg.position.set(cx, 0.36, cz); g.add(leg);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.02, 8, 64), new THREE.MeshBasicMaterial({ color: r.color, toneMapped: false })); ring.rotation.x = PI / 2; ring.position.set(cx, 0.79, cz); g.add(ring);
+    top.userData.action = { type: 'table', room: id }; W.clickables.push(top);
+    addCol(cx - 1.5, cz - 1.5, cx + 1.5, cz + 1.5);
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(3.3, 64), new THREE.MeshStandardMaterial({ color: '#141b29', roughness: 1 })); rug.rotation.x = -PI / 2; rug.position.set(cx, 0.006, cz); rug.receiveShadow = true; g.add(rug);
+    const ags = agentsIn(id), n = ags.length;
+    ags.forEach((ag, i) => { const an = (i + 0.5) / n * PI * 2 + PI / 2, x = cx + Math.cos(an) * 2.05, z = cz + Math.sin(an) * 2.05; W.seatAgent(ag, x, z, Math.atan2(x - cx, z - cz), 0.785, 0.64); });
+    const sp = spots(r); let k = 0;
+    for (const [sid, title, draw, kind, action] of surfaces) { const s = sp.shift(); if (!s) break; reg(sid, surfaceOn(g, kind === 'board' ? brd(draw) : scr(draw), s.x, kind === 'board' ? 1.85 : 2.3, s.z, s.ry), title, action); }
+    while (sp.length > 1 && k < 2) { const s = sp.shift(); reg(id + '_cyc' + k, surfaceOn(g, scr(cycleDraw(id, k * 3)), s.x, 2.3, s.z, s.ry), 'מה הסוכנים בחדר רואים'); k++; }
+    const left = sp.slice(); decor.forEach((d, i) => { const s = left[i]; if (s) art(g, d, s.x, s.z, s.ry); });
+    corners(r).forEach(([x, z], i) => { if (i % 2 === 0 || id === 'academy') plant(g, x, z, 1.05); });
+    W.tables[id] = { x: cx, z: cz, y: 0.79 };
+    return { r, g, cx, cz };
+  }
+  W.tables = {};
 
   // ================= חדר המסחר =================
   {
-    const T = { x: 0, z: -15.5, w: 2.5, l: 8.6 };
-    const top = new THREE.Mesh(new (THREE.RoundedBoxGeometry)(T.w, 0.08, T.l, 4, 0.035), M.walnut); top.position.set(T.x, 0.74, T.z); top.castShadow = top.receiveShadow = true; scene.add(top);
-    const inlay = new THREE.Mesh(new THREE.PlaneGeometry(0.5, T.l - 1.2), new THREE.MeshBasicMaterial({ color: '#4fc3f7', toneMapped: false, transparent: true, opacity: 0.55 })); inlay.rotation.x = -PI / 2; inlay.position.set(T.x, 0.781, T.z); scene.add(inlay);
-    [-2.6, 2.6].forEach(dz => box(1.1, 0.7, 0.9, M.black, T.x, 0.35, T.z + dz));
-    top.userData.action = { type: 'table' }; W.clickables.push(top, inlay); inlay.userData.action = { type: 'table' };
+    const g = G('trade'), T = { x: 0, z: -15.9, w: 2.5, l: 10.6 };
+    const top = new THREE.Mesh(new THREE.RoundedBoxGeometry(T.w, 0.08, T.l, 4, 0.035), M.walnut); top.position.set(T.x, 0.74, T.z); top.castShadow = top.receiveShadow = true; g.add(top);
+    const inlay = new THREE.Mesh(new THREE.PlaneGeometry(0.5, T.l - 1.2), new THREE.MeshBasicMaterial({ color: '#4fc3f7', toneMapped: false, transparent: true, opacity: 0.55 })); inlay.rotation.x = -PI / 2; inlay.position.set(T.x, 0.781, T.z); g.add(inlay);
+    [-3.4, 0, 3.4].forEach(dz => box(g, 1.1, 0.7, 0.9, M.black, T.x, 0.35, T.z + dz));
+    top.userData.action = inlay.userData.action = { type: 'table', room: 'trade' }; W.clickables.push(top, inlay);
     addCol(T.x - T.w / 2 - 0.05, T.z - T.l / 2 - 0.05, T.x + T.w / 2 + 0.05, T.z + T.l / 2 + 0.05);
-    W.table = { x: T.x, z: T.z, y: 0.78 };
-    // שטיח
-    const rug = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 12), new THREE.MeshStandardMaterial({ color: '#1a2233', roughness: 1 })); rug.rotation.x = -PI / 2; rug.position.set(0, 0.005, T.z); rug.receiveShadow = true; scene.add(rug);
-    const order = [['scanner', -1.68, -18.7], ['smc', -1.68, -17.0], ['entry', -1.68, -15.3], ['exit', -1.68, -13.6], ['tm', 1.68, -18.7], ['news', 1.68, -17.0], ['risk', 1.68, -15.3], ['devil', 1.68, -13.6]];
-    for (const [id, x, z] of order) W.seatAgent(agentById(id), x, z, x < 0 ? -PI / 2 : PI / 2, 0.78, 0.6);
-    W.emptySeat(-1.68, -11.9, -PI / 2); W.emptySeat(1.68, -11.9, PI / 2); W.emptySeat(0, -20.6, PI);
-    W.userSeat = { x: 0, z: -10.2, ry: 0 }; W.emptySeat(0, -10.35, 0);
-    // קיר מסכים
+    W.table = W.tables.trade = { x: T.x, z: T.z, y: 0.78 };
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 14), new THREE.MeshStandardMaterial({ color: '#1a2233', roughness: 1 })); rug.rotation.x = -PI / 2; rug.position.set(0, 0.005, T.z); rug.receiveShadow = true; g.add(rug);
+    const L = ['scanner', 'smc', 'entry', 'exit', 'mom', 'vol', 'fib'], R = ['tm', 'news', 'risk', 'devil', 'corr', 'regime', 'stat'];
+    L.forEach((id, i) => W.seatAgent(agentById(id), -1.68, -20.4 + i * 1.5, -PI / 2, 0.78, 0.6));
+    R.forEach((id, i) => W.seatAgent(agentById(id), 1.68, -20.4 + i * 1.5, PI / 2, 0.78, 0.6));
+    W.emptySeat('trade', 0, -21.95, PI);
+    W.userSeat = { x: 0, z: -9.55, ry: 0 }; W.emptySeat('trade', 0, -9.75, 0);
     const zW = -25 + 0.16;
-    reg('wall', surfaceOn(SF(6.6, 3.7, 2560, 1436, { draw: (c, w, h) => D.wallChart(c, w, h, S.focus, '1h') }), 0, 2.25, zW, 0), 'הגרף הראשי');
-    reg('tiles', surfaceOn(SF(3.1, 2.3, 1280, 950, { draw: (c, w, h) => D.tiles(c, w, h, S.focus) }), -5.9, 2.3, zW, 0), 'מחירים');
-    reg('m5', surfaceOn(SF(3.1, 2.3, 1280, 950, { draw: (c, w, h) => D.wallChart(c, w, h, S.focus, '5m') }), 5.9, 2.3, zW, 0), 'גרף 5 דקות');
-    box(16.5, 0.12, 0.5, M.black, 0, 0.35, -24.7); // מדף תחתון
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(16.6, 0.05), new THREE.MeshBasicMaterial({ color: '#4fc3f7', toneMapped: false })); glow.position.set(0, 0.42, -24.44); scene.add(glow);
-    // לוחות כתיבה
-    reg('bLevels', surfaceOn(SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardLevels(c, w, h, S.focus) }), -10.86, 1.85, -19.2, PI / 2), 'לוח: תרשים ונקודות ציון');
-    reg('bScen', surfaceOn(SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardScenarios(c, w, h, S.focus, market[S.focus] && market[S.focus].rep1h ? scenarios(market[S.focus].rep1h) : null) }), -10.86, 1.85, -13.2, PI / 2), 'לוח: תרחישים');
-    reg('bBT', surfaceOn(SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardBacktest(c, w, h, S.focus) }), 10.86, 1.85, -20.2, -PI / 2), 'לוח: בדיקה היסטורית ועתידית');
-    // חלון לעיר
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), new THREE.MeshBasicMaterial({ map: skyline(), toneMapped: false })); win.position.set(10.89, 2.1, -12.5); win.rotation.y = -PI / 2; win.material.color.setScalar(0.85); scene.add(win);
-    for (let i = 0; i <= 4; i++) box(0.08, 2.7, 0.08, M.black, 10.84, 2.1, -15.5 + i * 1.5);
-    box(0.1, 0.08, 6.1, M.black, 10.84, 3.43, -12.5); box(0.14, 0.08, 6.1, M.black, 10.82, 0.78, -12.5);
-    plant(-10.2, -24.2, 1.3); plant(10.2, -24.2, 1.3); plant(-10.2, -7.8, 1.1); plant(10.2, -7.8, 1.1);
-    // שולחנות עבודה צדדיים עם מסכים (אווירה של חדר מסחר)
-    for (const [x, ry] of [[-8.6, PI / 2], [8.6, -PI / 2]]) for (const z of [-23.2]) {
-      box(1.8, 0.05, 0.8, M.walnut, x, 0.75, z, ry); box(1.7, 0.72, 0.05, M.black, x, 0.37, z, ry);
-      [-0.45, 0.45].forEach((o, i) => { const sf = SF(0.78, 0.46, 640, 380, { draw: (c, w, h) => D.wallChart(c, w, h, ASSETS[(i + (x > 0 ? 2 : 0) + S.rot) % 6].id, '5m') }); surfaceOn(sf, x + Math.sin(ry) * -0.15, 1.12, z + o, ry); sf.id = 'deskScr' + x + i; sf.mesh.userData.action = { type: 'surface', id: sf.id }; W.byKind[sf.id] = sf; sf.title = 'מסך עבודה'; });
-      addCol(x - 0.6, z - 1, x + 0.6, z + 1);
-    }
+    reg('wall', surfaceOn(g, SF(6.6, 3.7, 2560, 1436, { draw: (c, w, h) => D.wallChart(c, w, h, S.focus, '1h') }), 0, 2.25, zW, 0), 'הגרף הראשי');
+    reg('tiles', surfaceOn(g, SF(3.1, 2.3, 1280, 950, { draw: (c, w, h) => D.tiles(c, w, h, S.focus) }), -5.9, 2.3, zW, 0), 'מחירים');
+    reg('m5', surfaceOn(g, SF(3.1, 2.3, 1280, 950, { draw: (c, w, h) => D.wallChart(c, w, h, S.focus, '5m') }), 5.9, 2.3, zW, 0), 'גרף 5 דקות');
+    reg('strip', surfaceOn(g, SF(16, 0.34, 3072, 66, { frame: 'none', draw: (c, w, h) => strip(c, w, h) }), 0, 3.98, zW, 0), 'פס מחירים');
+    box(g, 16.5, 0.12, 0.5, M.black, 0, 0.35, -24.7);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(16.6, 0.05), new THREE.MeshBasicMaterial({ color: '#4fc3f7', toneMapped: false })); glow.position.set(0, 0.42, -24.44); g.add(glow);
+    reg('bLevels', surfaceOn(g, SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardLevels(c, w, h, S.focus) }), -10.86, 1.85, -19.6, PI / 2), 'לוח: תרשים ונקודות ציון');
+    reg('bScen', surfaceOn(g, SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardScenarios(c, w, h, S.focus, market[S.focus] && market[S.focus].rep1h ? scenarios(market[S.focus].rep1h) : null) }), -10.86, 1.85, -9.5, PI / 2), 'לוח: תרחישים');
+    reg('bBT', surfaceOn(g, SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardBacktest(c, w, h, S.focus) }), 10.86, 1.85, -9.5, -PI / 2), 'לוח: בדיקה היסטורית ועתידית');
+    reg('tFeed', surfaceOn(g, scr((c, w, h) => feedScreen(c, w, h, 'trade')), -5.8, 2.3, -7.16, PI), 'השיחות בחדר', { type: 'feed', room: 'trade' });
+    reg('tVotes', surfaceOn(g, scr((c, w, h) => votesScreen(c, w, h, S.focus)), 5.8, 2.3, -7.16, PI), 'מפת עמדות: 14 הסוכנים');
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), new THREE.MeshBasicMaterial({ map: skyline(), toneMapped: false })); win.position.set(10.89, 2.1, -19.6); win.rotation.y = -PI / 2; win.material.color.setScalar(0.85); g.add(win);
+    for (let i = 0; i <= 4; i++) box(g, 0.08, 2.7, 0.08, M.black, 10.84, 2.1, -22.6 + i * 1.5);
+    box(g, 0.1, 0.08, 6.1, M.black, 10.84, 3.43, -19.6); box(g, 0.14, 0.08, 6.1, M.black, 10.82, 0.78, -19.6);
+    art(g, 'bull', -10.86, -23.45, PI / 2); art(g, 'bear', 10.86, -23.85, -PI / 2);
+    plant(g, -10.2, -24.2, 1.3); plant(g, 10.2, -24.2, 1.3); plant(g, -10.2, -7.8, 1.1); plant(g, 10.2, -7.8, 1.1);
   }
 
   // ================= לובי =================
   {
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.4, 0.35, 64), M.black); ped.position.set(0, 0.175, 0); ped.castShadow = true; scene.add(ped); addCol(-1.4, -1.4, 1.4, 1.4);
-    const ringL = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.025, 12, 96), new THREE.MeshBasicMaterial({ color: '#4fc3f7', toneMapped: false })); ringL.rotation.x = PI / 2; ringL.position.y = 0.36; scene.add(ringL);
-    const tick = SF(1, 1, 4096, 256, { frame: 'none', draw: (c, w, h) => tickerTape(c, w, h) });
+    const g = G('lobby');
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.4, 0.35, 64), M.black); ped.position.set(0, 0.175, 0); ped.castShadow = true; g.add(ped); addCol(-1.4, -1.4, 1.4, 1.4);
+    const ringL = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.025, 12, 96), new THREE.MeshBasicMaterial({ color: '#4fc3f7', toneMapped: false })); ringL.rotation.x = PI / 2; ringL.position.y = 0.36; g.add(ringL);
+    const tick = SF(1, 1, 4096, 256, { frame: 'none', keep: true, draw: (c, w, h) => tickerTape(c, w, h) });
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.42, 96, 1, true), new THREE.MeshBasicMaterial({ map: tick.tex, toneMapped: false, side: THREE.DoubleSide, transparent: true }));
-    ring.position.y = 2.75; scene.add(ring); tick.mesh = ring; W.surfaces.push(tick); tick.id = 'ticker'; W.ticker = ring;
-    // הולוגרמה: גרף תלת-ממדי של הנכס בפוקוס
-    W.holo = new THREE.Group(); W.holo.position.set(0, 0.4, 0); scene.add(W.holo);
+    ring.position.y = 2.75; g.add(ring); tick.mesh = ring; tick.room = 'lobby'; W.surfaces.push(tick); tick.id = 'ticker'; W.ticker = ring;
+    W.holo = new THREE.Group(); W.holo.position.set(0, 0.4, 0); g.add(W.holo);
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 2.1, 48, 1, true), new THREE.MeshBasicMaterial({ color: '#4fc3f7', transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); beam.position.y = 1.05; W.holo.add(beam);
     ped.userData.action = { type: 'surface', id: 'wall' }; W.clickables.push(ped);
-    // לוח מודעות
-    reg('cork', surfaceOn(SF(3.4, 1.9, 1700, 950, { emissive: false, frame: 'board', draw: (c, w, h) => D.cork(c, w, h, notes()) }), -6.86, 1.75, 4.2, PI / 2), 'לוח מודעות').mesh.userData.action = { type: 'cork' };
-    W.byKind.cork.group.children.forEach(c => c.userData.action = { type: 'cork' });
-    // מודעות: לכל חדר מודעה שמובילה אליו
-    W.posterAt('חדר המסחר', ['8 סוכנים סביב שולחן אחד, קיר מסכים חי ולוחות כתיבה.', 'דיון חי על כל נכס: טיעונים, חיזוקים, הצבעה.', 'לחץ כאן כדי ללכת'], '#1565c0', -3.6, -6.86, 0, { type: 'goto', room: 'trade' });
-    W.posterAt('מכונת הזמן', ['מצבים דומים בעבר ומה קרה אחריהם.', 'בדיקות עבר ל-4 אסטרטגיות.', 'לחץ כדי ללכת'], '#00796b', -6.86, -4, PI / 2, { type: 'goto', room: 'lab' });
-    W.posterAt('חדר החדשות', ['לוח האירועים, ניתוח הבוקר והרקע המאקרו.', 'לחץ כדי ללכת'], '#e65100', 6.86, -4, -PI / 2, { type: 'goto', room: 'news' });
-    W.posterAt('חדר הסיכונים', ['הלקחים מהביצועים שלך, ניהול עסקה ומתאם בין נכסים.', 'לחץ כדי ללכת'], '#b71c1c', 3.6, 6.86, PI, { type: 'goto', room: 'risk' });
-    reg('morningP', surfaceOn(SF(2.6, 1.85, 1100, 780, { draw: (c, w, h) => morningPoster(c, w, h) }), 6.86, 1.65, 4, -PI / 2), 'ניתוח הבוקר');
-    // ספות ושולחן קפה
-    for (const [x, z, ry] of [[-4.2, -3.6, PI / 2], [-3.6, -5.2, 0]]) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); const s = new THREE.Mesh(new (THREE.RoundedBoxGeometry)(2, 0.42, 0.85, 3, 0.08), M.sofa); s.position.y = 0.3; s.castShadow = true; g.add(s); const b = new THREE.Mesh(new (THREE.RoundedBoxGeometry)(2, 0.55, 0.22, 3, 0.08), M.sofa); b.position.set(0, 0.62, 0.32); g.add(b); addCol(x - 1.05, z - 1.05, x + 1.05, z + 1.05); }
-    box(1, 0.05, 1, M.glass, -3.2, 0.42, -3.4); box(0.06, 0.4, 0.06, M.steel, -3.2, 0.2, -3.4);
-    plant(-6.3, -6.3, 1.2); plant(6.3, -6.3, 1.2); plant(6.3, 6.3, 1.2); plant(-6.3, 6.3, 1.2);
-    // דלפק קבלה
-    const desk = new THREE.Mesh(new (THREE.RoundedBoxGeometry)(3.2, 1.05, 0.7, 4, 0.08), new THREE.MeshStandardMaterial({ color: '#f5f6f8', roughness: 0.25, metalness: 0.1 })); desk.position.set(4.3, 0.525, 4.6); desk.castShadow = true; scene.add(desk); addCol(2.6, 4.2, 6.0, 5.0);
-    const dl = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 0.06), new THREE.MeshBasicMaterial({ color: '#4fc3f7', toneMapped: false })); dl.position.set(4.3, 0.85, 4.24); dl.rotation.y = Math.PI; scene.add(dl);
+    reg('cork', surfaceOn(g, SF(3.4, 1.9, 1700, 950, { emissive: false, frame: 'board', draw: (c, w, h) => D.cork(c, w, h, notes()) }), -6.86, 1.75, 4.2, PI / 2), 'לוח מודעות', { type: 'cork' });
+    W.posterAt(g, 'חדר המסחר', ['14 סוכנים סביב שולחן אחד, קיר מסכים חי ולוחות כתיבה.', 'דיון רחב על כל נכס: מחזקים, מבקרים, לומדים.', 'לחץ כאן כדי ללכת'], '#1565c0', -3.6, -6.86, 0, { type: 'goto', room: 'trade' });
+    W.posterAt(g, 'מכונת הזמן', ['מצבים דומים בעבר, בדיקות עבר ושחזור.', 'לחץ כדי ללכת'], '#00796b', -6.86, -4, PI / 2, { type: 'goto', room: 'lab' });
+    W.posterAt(g, 'חדר החדשות', ['לוח האירועים, ניתוח הבוקר, מאקרו וסשנים.', 'לחץ כדי ללכת'], '#e65100', 6.86, -4, -PI / 2, { type: 'goto', room: 'news' });
+    W.posterAt(g, 'חדר הסיכונים', ['תנודתיות, גודל פוזיציה, זנבות ועלויות.', 'משם ממשיכים לזיכרון, להגנה ולאקדמיה.', 'לחץ כדי ללכת'], '#b71c1c', 3.6, 6.86, PI, { type: 'goto', room: 'risk' });
+    reg('morningP', surfaceOn(g, SF(2.6, 1.85, 1100, 780, { draw: (c, w, h) => morningPoster(c, w, h) }), 6.86, 1.65, 4, -PI / 2), 'ניתוח הבוקר');
+    reg('lFeed', surfaceOn(g, scr((c, w, h) => feedScreen(c, w, h, null), { w: 2.9, h: 1.65 }), -3.6, 2.0, 6.86, PI), 'שיחות חיות מכל המתחם', { type: 'feed' });
+    reg('dir', surfaceOn(g, scr((c, w, h) => dirScreen(c, w, h), { w: 2.9, h: 1.65 }), 3.6, 2.0, -6.86, 0), 'מפת המתחם', { type: 'map' });
+    for (const [x, z, ry] of [[-4.2, -3.6, PI / 2], [-3.6, -5.2, 0]]) { const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = ry; g.add(s); const b = new THREE.Mesh(new THREE.RoundedBoxGeometry(2, 0.42, 0.85, 3, 0.08), M.sofa); b.position.y = 0.3; b.castShadow = true; s.add(b); const bk = new THREE.Mesh(new THREE.RoundedBoxGeometry(2, 0.55, 0.2, 3, 0.08), M.sofa); bk.position.set(0, 0.62, -0.35); s.add(bk); addCol(x - 1.05, z - 1.05, x + 1.05, z + 1.05); }
+    box(g, 1, 0.05, 1, M.glass, -3.2, 0.42, -3.4); box(g, 0.06, 0.4, 0.06, M.steel, -3.2, 0.2, -3.4);
+    plant(g, -6.3, -6.3, 1.2); plant(g, 6.3, -6.3, 1.2); plant(g, -6.3, 6.3, 1.2);
+    const desk = new THREE.Mesh(new THREE.RoundedBoxGeometry(3.2, 1.05, 0.7, 4, 0.08), new THREE.MeshStandardMaterial({ color: '#f5f6f8', roughness: 0.25, metalness: 0.1 })); desk.position.set(4.3, 0.525, 4.6); desk.castShadow = true; g.add(desk); addCol(2.6, 4.2, 6.0, 5.0);
+    const dl = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 0.06), new THREE.MeshBasicMaterial({ color: '#4fc3f7', toneMapped: false })); dl.position.set(4.3, 0.85, 4.24); dl.rotation.y = PI; g.add(dl);
+    bars(g, -4.6, 2.4, 'gold'); bars(g, -4.6, 4.9, 'silver');
+    coin(g, 4.6, -2.6, 'btc'); coin(g, 4.6, -4.9, 'eth');
+    art(g, 'nq', -6.86, 0.0 - 1.6 - 0.3 + 0, PI / 2, 1.75); // ליד הדלת המערבית, בין המודעה ללוח
   }
 
-  // ================= חדר החדשות =================
-  {
-    const xE = 19 - 0.16, names = [['events', 'לוח אירועים', (c, w, h) => newsEvents(c, w, h)], ['heads', 'כותרות', (c, w, h) => newsHeads(c, w, h)], ['macro', 'רקע מאקרו', (c, w, h) => newsMacro(c, w, h)], ['sessions', 'סשנים פתוחים', (c, w, h) => sessions(c, w, h)], ['ctx', 'הקשר: VIX ו-DXY', (c, w, h) => contextBoard(c, w, h)], ['nqTile', 'מחירים', (c, w, h) => D.tiles(c, w, h, S.focus)]];
-    names.forEach(([id, title, draw], i) => reg(id, surfaceOn(SF(3.4, 1.9, 1280, 715, { draw }), xE, i < 3 ? 2.9 : 1.0 + 0.05, -3.6 + (i % 3) * 3.6, -PI / 2), title));
-    // דסק עם הסוכן יואב
-    box(1, 0.05, 2.4, M.walnut, 14.62, 0.76, 0); box(0.9, 0.7, 0.05, M.black, 14.62, 0.38, 1.15); box(0.9, 0.7, 0.05, M.black, 14.62, 0.38, -1.15);
-    addCol(14.1, -1.25, 15.15, 1.25);
-    W.seatAgent(agentById('anchor'), 13.55, 0, -PI / 2, 0.785, 0.85);
-    reg('bEvents', surfaceOn(SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardEvents(c, w, h) }), 13, 1.85, -6.86, 0), 'לוח: אירועים');
-    plant(8, -6.2, 1.1); plant(18.2, 6.2, 1.1); plant(8, 6.2, 1.1);
-    W.posterAt('מדיניות נתונים', ['אין מקור = "אין מקור". לא ממציאים ערך.', 'DXY: עדיין בלי מקור חי.', 'VIX: CBOE, ואם נכשל: קירוב.'], '#5d4037', 13, 6.86, PI);
-  }
+  // ================= החדרים העגולים =================
+  roundRoom('news', [
+    ['events', 'לוח אירועים', (c, w, h) => newsEvents(c, w, h)],
+    ['heads', 'כותרות', (c, w, h) => newsHeads(c, w, h)],
+    ['macro', 'רקע מאקרו', (c, w, h) => newsMacro(c, w, h)],
+    ['sessions', 'סשנים פתוחים', (c, w, h) => sessionsScr(c, w, h)],
+    ['ctx', 'הקשר: DXY, תשואות, VIX', (c, w, h) => contextBoard(c, w, h)],
+    ['bEvents', 'לוח: אירועים', (c, w, h) => D.boardEvents(c, w, h), 'board'],
+  ], ['spx']);
+  roundRoom('lab', [
+    ['cone', 'קונוס האנלוגים', (c, w, h) => { const ag = agentById('analog'), v = S.views.analog && S.views.analog.asset === S.focus ? S.views.analog : viewOf('analog', S.focus); D.agentScreen(c, w, h, ag, v, S.logs.analog || []); }],
+    ['bBT2', 'לוח: בדיקות עבר', (c, w, h) => D.boardBacktest(c, w, h, S.focus), 'board'],
+    ['rank', 'לוח: דירוג הסורקת', (c, w, h) => rankBoard(c, w, h), 'board'],
+    ['replayScr', 'מצב שחזור', (c, w, h) => replayScreen(c, w, h), null, { type: 'replay' }],
+    ['wfScr', 'אימון מול בדיקה', (c, w, h) => listScreen(c, w, h, 'אימון מול בדיקה (מחוץ למדגם)', byId(S.focus).name, '#4db6ac', [viewOf('wf', S.focus).headline, ...viewOf('wf', S.focus).args])],
+  ], ['gold']);
+  for (let i = 0; i < 2; i++) { const g = G('lab'), x = -18.4, z = -1.2 + i * 2.4; box(g, 0.7, 2.1, 0.65, M.black, x, 1.05, z); addCol(x - 0.4, z - 0.4, x + 0.4, z + 0.4); for (let j = 0; j < 12; j++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.02), new THREE.MeshBasicMaterial({ color: j % 3 ? '#26d07c' : '#4fc3f7', toneMapped: false })); l.position.set(x + 0.355, 0.4 + j * 0.13, z - 0.2 + (j % 4) * 0.1); l.rotation.y = PI / 2; g.add(l); W.leds.push(l); } }
+  roundRoom('risk', [
+    ['riskDash', 'לוח סיכונים: כל הנכסים', (c, w, h) => riskDash(c, w, h)],
+    ['volTbl', 'תנודתיות וזנבות', (c, w, h) => volTable(c, w, h)],
+    ['sizeScr', 'גודל פוזיציה', (c, w, h) => listScreen(c, w, h, 'כמה לקנות כדי לסכן 1%', byId(S.focus).name, '#e57373', [viewOf('size', S.focus).headline, ...viewOf('size', S.focus).args])],
+    ['costScr', 'עלויות מסחר', (c, w, h) => listScreen(c, w, h, 'כמה העלות לוקחת מה-R', byId(S.focus).name, '#e57373', [viewOf('cost', S.focus).headline, ...viewOf('cost', S.focus).args])],
+  ], ['bear', 'silver']);
+  roundRoom('signals', [
+    ['sigBoard', 'איתותים: כל הנכסים', (c, w, h) => sigBoard(c, w, h)],
+    ['mtfBoard', 'מטריצת טווחים', (c, w, h) => mtfBoard(c, w, h)],
+    ['bScen2', 'לוח: תרחישים', (c, w, h) => D.boardScenarios(c, w, h, S.focus, market[S.focus] && market[S.focus].rep1h ? scenarios(market[S.focus].rep1h) : null), 'board'],
+    ['qualScr', 'רשימת בדיקה', (c, w, h) => checklist(c, w, h)],
+  ], ['bull', 'btc']);
+  roundRoom('evo', [
+    ['evoBoard', 'האוכלוסייה: דור אחרי דור', (c, w, h) => evoBoard(c, w, h), null, { type: 'evo' }],
+    ['evoCurve', 'עקומת ההון של המובילה', (c, w, h) => evoCurve(c, w, h), null, { type: 'evo' }],
+    ['evoLog', 'יומן מוטציות', (c, w, h) => evoLog(c, w, h), 'board', { type: 'evo' }],
+    ['evoHall', 'היכל התהילה: מוכחות', (c, w, h) => evoHall(c, w, h), null, { type: 'evo' }],
+  ], ['eth']);
+  roundRoom('memory', [
+    ['memLessons', 'לקחים: ממתינים ומאושרים', (c, w, h) => lessonsBoard(c, w, h), 'board', { type: 'memory' }],
+    ['bLessons', 'לוח: לקחים מהביצועים שלך', (c, w, h) => D.boardLessons(c, w, h, FACTS), 'board'],
+    ['memFeed', 'מסקנות אחרונות מהשיחות', (c, w, h) => feedScreen(c, w, h, null, ['lesson', 'conclude']), null, { type: 'feed', kinds: ['lesson', 'conclude'] }],
+    ['memHist', 'היסטוריית פסקי בוקר', (c, w, h) => listScreen(c, w, h, 'מה היה', byId(S.focus).name, '#ffd54f', [viewOf('hist', S.focus).headline, ...viewOf('hist', S.focus).args])],
+  ], ['gold']);
+  roundRoom('protect', [
+    ['tradeBoard', 'עסקה חיה במעקב', (c, w, h) => tradeBoard(c, w, h), null, { type: 'trade' }],
+    ['bPos', 'לוח: ניהול עסקה', (c, w, h) => posBoard(c, w, h, S.focus), 'board'],
+    ['trailScr', 'סטופ נגרר', (c, w, h) => listScreen(c, w, h, 'סטופ נגרר: EMA13 − 0.25 ATR', byId(S.focus).name, '#ff8a65', [viewOf('trail', S.focus).headline, ...viewOf('trail', S.focus).args])],
+  ], ['silver', 'bull']);
+  roundRoom('academy', agentsIn('academy').slice(0, 6).map(ag => ['chalk_' + ag.id, 'שיעור: ' + ag.role, (c, w, h) => chalk(c, w, h, ag), 'board']), ['nq', 'spx']);
+  roundRoom('perf', [
+    ['leagueBoard', 'דיוק לפי סוכן', (c, w, h) => leagueBoard(c, w, h, S.focus), null, { type: 'perf' }],
+    ['calibBoard', 'כיול ביטחון', (c, w, h) => calibBoard(c, w, h), null, { type: 'perf' }],
+    ['verdBoard', 'פסקי הוועדה שנבדקו', (c, w, h) => verdBoard(c, w, h), null, { type: 'perf' }],
+    ['biasBoard', 'הטיות: לונג מול שורט', (c, w, h) => crowdBoard(c, w, h), null, { type: 'perf' }],
+  ], ['btc']);
+  roundRoom('arena', [
+    ['podium', 'ליגת הסוכנים', (c, w, h) => podium(c, w, h), null, { type: 'perf' }],
+    ['pubBoard', 'ניתוח לפרסום', (c, w, h) => pubBoard(c, w, h), null, { type: 'publish' }],
+    ['refBoard', 'מי צדק', (c, w, h) => refBoard(c, w, h), 'board'],
+    ['crowdScr', 'מה הרוב חושב', (c, w, h) => crowdBoard(c, w, h), null],
+  ], ['bear', 'eth']);
+  // עיצוב נוסף בחדרים
+  bars(G('news'), 17.6, 5.4, 'gold'); coin(G('signals'), 21.6, -17.6, 'btc'); coin(G('evo'), -21.6, -17.6, 'eth'); bars(G('protect'), 17.6, 17.6, 'silver'); bars(G('perf'), 17.6, 29.6, 'gold'); coin(G('arena'), -17.6, 29.6, 'btc');
 
-  // ================= מכונת הזמן (מעבדה) =================
-  {
-    reg('cone', surfaceOn(SF(5.2, 2.9, 2048, 1142, { draw: (c, w, h) => { const ag = agentById('tm'); const v = S.views.tm && S.views.tm.asset === S.focus ? S.views.tm : null; if (v) D.agentScreen(c, w, h, ag, v, S.logs.tm || []); else { D.bg(c, w, h); D.txt(c, 'מכונת הזמן מחשבת…', w / 2, h / 2, { align: 'center', size: 40 }); } } }), -18.84, 2.2, 0, PI / 2), 'מכונת הזמן: אנלוגים');
-    reg('bBT2', surfaceOn(SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardBacktest(c, w, h, S.focus) }), -13, 1.85, -6.86, 0), 'לוח: בדיקות עבר');
-    reg('rank', surfaceOn(SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => rankBoard(c, w, h) }), -13, 1.85, 6.86, PI), 'לוח: דירוג הסורקת');
-    box(1, 0.05, 2.4, M.walnut, -14.62, 0.76, 0); box(0.9, 0.7, 0.05, M.black, -14.62, 0.38, 1.15); box(0.9, 0.7, 0.05, M.black, -14.62, 0.38, -1.15);
-    addCol(-15.15, -1.25, -14.1, 1.25);
-    W.seatAgent(agentById('quant'), -13.55, 0, PI / 2, 0.785, 0.85);
-    // ארונות שרתים עם נורות מהבהבות
-    W.leds = [];
-    for (let i = 0; i < 4; i++) {
-      const x = -18.4, z = -5.8 + i * 0.75 + (i > 1 ? 9.2 : 0); box(0.7, 2.1, 0.65, M.black, x, 1.05, z); addCol(x - 0.4, z - 0.4, x + 0.4, z + 0.4);
-      for (let j = 0; j < 12; j++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.02), new THREE.MeshBasicMaterial({ color: j % 3 ? '#26d07c' : '#4fc3f7', toneMapped: false })); l.position.set(x + 0.355, 0.4 + j * 0.13, z - 0.2 + (j % 4) * 0.1); l.rotation.y = PI / 2; scene.add(l); W.leds.push(l); }
-    }
-    plant(-7.8, -6.2, 1.1); plant(-7.8, 6.2, 1.1);
+  // ---------- ציורים ----------
+  function feedScreen(c, w, h, room, kinds) {
+    D.bg(c, w, h); D.header(c, w, room ? 'השיחות בחדר' : kinds ? 'מסקנות ולקחים' : 'שיחות חיות · כל המתחם', `${feed.length} הודעות`, '#4fc3f7');
+    const list = feed.filter(m => (!room || m.room === room) && (!kinds || kinds.includes(m.kind))).slice(-7).reverse(); let y = 112;
+    if (!list.length) D.txt(c, 'הסוכנים מתחילים לדבר…', w / 2, h / 2, { align: 'center', size: 32, color: '#7d8db0' });
+    for (const m of list) { const ag = agentById(m.who); if (!ag) continue; D.txt(c, ag.name, w - 28, y, { size: 24, weight: 800, color: ag.color }); D.txt(c, (roomById(m.room) || {}).name || '', 28, y, { size: 16, color: '#7d8db0', align: 'left' }); y += 26 * D.wrap(c, m.text, w - 150, y, w - 190, 26, { size: 20, lines: 2, color: m.kind === 'lesson' ? '#ffd54f' : '#dfe8ff' }) + 12; if (y > h - 30) break; }
   }
-
-  // ================= חדר הסיכונים =================
-  {
-    reg('riskDash', surfaceOn(SF(5.2, 2.9, 2048, 1142, { draw: (c, w, h) => riskDash(c, w, h) }), 0, 2.2, 18.84, PI), 'לוח סיכונים: כל הנכסים');
-    reg('bLessons', surfaceOn(SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardLessons(c, w, h, FACTS) }), -6.86, 1.85, 13, PI / 2), 'לוח: לקחים');
-    reg('bPos', surfaceOn(SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => posBoard(c, w, h, S.focus) }), 6.86, 1.85, 13, -PI / 2), 'לוח: ניהול עסקה');
-    box(2.4, 0.05, 1, M.walnut, 0, 0.76, 14.62); box(0.05, 0.7, 0.9, M.black, 1.15, 0.38, 14.62); box(0.05, 0.7, 0.9, M.black, -1.15, 0.38, 14.62);
-    addCol(-1.25, 14.1, 1.25, 15.15);
-    W.seatAgent(agentById('journal'), 0, 13.55, PI, 0.785, 0.85);
-    plant(-6.2, 18.2, 1.1); plant(6.2, 18.2, 1.1); plant(-6.2, 7.8, 1); plant(6.2, 7.8, 1);
+  function votesScreen(c, w, h, id) {
+    D.bg(c, w, h); D.header(c, w, 'מפת עמדות · ' + byId(id).name, 'כל סוכן בחדר המסחר', '#4fc3f7');
+    const ags = agentsIn('trade'), cw = (w - 60) / 7;
+    ags.forEach((ag, i) => { const v = cachedView(ag.id, id) || S.views[ag.id], x = w - 30 - (i % 7 + 1) * cw, y = 100 + Math.floor(i / 7) * 300; const col = !v ? '#555' : v.stance === 'long' ? '#26d07c' : v.stance === 'short' ? '#ff5468' : '#ffd54f';
+      c.fillStyle = col + '33'; D.rr(c, x + 6, y, cw - 12, 270, 16); c.fill(); c.fillStyle = col; c.fillRect(x + 6, y + 270 - (v ? v.conf : 0) * 2.4, cw - 12, 6);
+      D.txt(c, ag.name, x + cw / 2, y + 44, { align: 'center', size: 26, weight: 800, color: ag.color }); D.txt(c, ag.short, x + cw / 2, y + 76, { align: 'center', size: 18, color: '#9fb3d9' });
+      D.txt(c, v ? stanceHe(v.stance) : '…', x + cw / 2, y + 150, { align: 'center', size: 34, weight: 900, color: col }); D.txt(c, v ? v.conf + '%' : '', x + cw / 2, y + 196, { align: 'center', size: 26, color: '#dfe8ff' }); });
   }
-  void WALL_H; void hoursTo; void MKEY; void fmt; void byId; void morning; void AGENTS;
+  function dirScreen(c, w, h) {
+    D.bg(c, w, h); D.header(c, w, 'מפת המתחם', `${ROOMS.length} חדרים · ${AGENTS.length} סוכנים`, '#4fc3f7');
+    const xs = ROOMS.flatMap(r => [r.x1, r.x2]), zs = ROOMS.flatMap(r => [r.z1, r.z2]), X0 = Math.min(...xs), X1 = Math.max(...xs), Z0 = Math.min(...zs), Z1 = Math.max(...zs), sc = Math.min((w - 80) / (X1 - X0), (h - 130) / (Z1 - Z0)), ox = (w - (X1 - X0) * sc) / 2, oz = 100;
+    for (const r of ROOMS) { const x = ox + (X1 - r.x2) * sc, y = oz + (r.z1 - Z0) * sc, rw = (r.x2 - r.x1) * sc, rh = (r.z2 - r.z1) * sc; c.fillStyle = r.color + '30'; c.fillRect(x + 2, y + 2, rw - 4, rh - 4); c.strokeStyle = r.color; c.lineWidth = 3; c.strokeRect(x + 2, y + 2, rw - 4, rh - 4); D.txt(c, r.name, x + rw / 2, y + rh / 2, { align: 'center', size: Math.min(26, rw / 6), weight: 800 }); const n = agentsIn(r.id).length; if (n) D.txt(c, n + ' סוכנים', x + rw / 2, y + rh / 2 + 28, { align: 'center', size: 16, color: '#9fb3d9' }); }
+  }
+  function listScreen(c, w, h, title, sub, color, lines) {
+    D.bg(c, w, h); D.header(c, w, title, sub, color); let y = 120;
+    lines.filter(Boolean).forEach((l, i) => { y += (i ? 30 : 38) * D.wrap(c, (i ? '• ' : '') + l, w - 30, y, w - 60, i ? 30 : 38, { size: i ? 24 : 30, weight: i ? 500 : 800, lines: 2, color: i ? '#dfe8ff' : color }) + 16; });
+  }
+  function replayScreen(c, w, h) {
+    const st = S.replayInfo;
+    listScreen(c, w, h, 'מצב שחזור', st ? 'פעיל' : 'לחץ כדי להתחיל', '#4db6ac', st ? [`השוק מוחזר ל-${new Date(st.at).toLocaleString('he-IL')}`, `נכס: ${byId(st.asset).name}`, st.revealed ? `מה קרה אחרי 24 שעות: ${sg(st.move, 1)} ATR` : 'הסוכנים רואים רק את מה שהיה ידוע אז. חשוף כדי לראות מה קרה', st.revealed ? `${st.right}/${st.total} סוכנים צדקו` : ''] : ['בוחרים נקודה בעבר', 'כל 74 הסוכנים מנתחים רק את הנרות שהיו עד אז', 'אחר כך חושפים את 24 השעות הבאות ובודקים מי צדק', `דיוק היסטורי שנאסף: ${HIST.done}/${HIST.total || '?'} נקודות`]);
+  }
+  function volTable(c, w, h) {
+    D.bg(c, w, h); D.header(c, w, 'תנודתיות וזנבות', 'ATR, יחס לממוצע, נרות קיצון (500 שעות)', '#e57373');
+    const cols = ['נכס', 'ATR', '% מהמחיר', 'יחס', 'נרות >3 ATR'], X = i => w - 40 - i * ((w - 80) / cols.length);
+    cols.forEach((t, i) => D.txt(c, t, X(i), 116, { size: 22, color: '#7d8db0', weight: 700 }));
+    ASSETS.forEach((a, j) => { const s = market[a.id], y = 170 + j * 82; if (!s || !s.rep1h) { D.txt(c, a.name + ': אין מקור', X(0), y, { size: 26 }); return; } const r = s.rep1h, big = s.k1h.slice(-500).filter(x => x.h - x.l > 3 * r.atr).length;
+      [[a.name, a.color], [fmt(r.atr)], [(r.atr / r.price * 100).toFixed(2) + '%'], [r.atrRatio.toFixed(2), r.atrRatio > 1.6 ? '#ff5468' : r.atrRatio < 0.75 ? '#4fc3f7' : '#dfe8ff'], [String(big), big > 5 ? '#ff8a65' : '#dfe8ff']].forEach(([v, col], i) => D.txt(c, v, X(i), y, { size: 28, weight: 800, color: col || '#dfe8ff' })); });
+  }
+  function sigBoard(c, w, h) {
+    D.bg(c, w, h); D.header(c, w, 'איתותים · כל הנכסים', 'מגמת 4 שעות + משיכה + רשימת בדיקה', '#26d07c'); let y = 120;
+    for (const a of ASSETS) { if (!market[a.id] || !market[a.id].rep1h) { D.txt(c, a.name + ': אין מקור', w - 30, y, { size: 24 }); y += 90; continue; } const v = viewOf('sig', a.id), q = viewOf('qual', a.id), col = v.stance === 'long' ? '#26d07c' : v.stance === 'short' ? '#ff5468' : '#ffd54f';
+      D.txt(c, a.name, w - 30, y, { size: 28, weight: 800, color: a.color }); D.txt(c, q.headline.match(/\d+ מתוך \d+/) ? q.headline.match(/\d+ מתוך \d+/)[0] : '', 30, y, { size: 22, align: 'left', color: '#9fb3d9' });
+      D.txt(c, v.headline, w - 30, y + 34, { size: 21, color: col, max: w - 60 }); y += 88; }
+  }
+  function mtfBoard(c, w, h) {
+    D.bg(c, w, h); D.header(c, w, 'מטריצת טווחים', '5 דקות · שעה · 4 שעות', '#26d07c'); const tf = [['5 דק\'', 'rep5'], ['שעה', 'rep1h'], ['4 שעות', 'rep4h']], cw = (w - 300) / 3;
+    tf.forEach(([n], i) => D.txt(c, n, w - 280 - i * cw - cw / 2, 116, { align: 'center', size: 24, color: '#7d8db0', weight: 700 }));
+    ASSETS.forEach((a, j) => { const s = market[a.id], y = 150 + j * 90; D.txt(c, a.name, w - 30, y + 44, { size: 28, weight: 800, color: a.color }); if (!s || !s.rep1h) return;
+      tf.forEach(([, k], i) => { const r = s[k] || s.rep1h, col = r.trend === 'up' ? '#26d07c' : r.trend === 'down' ? '#ff5468' : '#ffd54f', x = w - 280 - (i + 1) * cw; c.fillStyle = col + '40'; D.rr(c, x + 8, y + 6, cw - 16, 70, 12); c.fill(); D.txt(c, trendHe(r.trend) + ' · RSI ' + r.rsi.toFixed(0), x + cw / 2, y + 52, { align: 'center', size: 24, weight: 700, color: col }); }); });
+  }
+  function checklist(c, w, h) { const v = viewOf('qual', S.focus); D.bg(c, w, h); D.header(c, w, 'רשימת בדיקה לפני איתות', byId(S.focus).name, '#26d07c'); let y = 130; D.txt(c, v.headline, w - 30, y, { size: 30, weight: 800, color: '#ffd54f' }); y += 60; for (const x of v.watching) { D.txt(c, x.value, w - 30, y, { size: 32, weight: 900, color: x.value === '✓' ? '#26d07c' : '#ff5468' }); D.txt(c, x.label, w - 80, y, { size: 26 }); y += 52; } }
+  function evoBoard(c, w, h) {
+    const S2 = evoState(S.focus); D.bg(c, w, h); D.header(c, w, `אבולוציה · ${byId(S.focus).name} · דור ${S2.gen}`, 'אימון (65%) מול בדיקה (35% שלא נראו)', '#b388ff');
+    if (!S2.pop.length) { D.txt(c, 'הדור הראשון בדרך…', w / 2, h / 2, { align: 'center', size: 34 }); return; }
+    let y = 120; for (const x of S2.pop.slice(0, 8)) { const col = x.proven ? '#26d07c' : x.overfit ? '#ff5468' : '#9fb3d9'; D.txt(c, `#${x.id} ${x.desc}`, w - 30, y, { size: 19, color: '#dfe8ff', max: w * 0.62 }); D.txt(c, `${sg(x.train.avgR)} → ${sg(x.test.avgR)}R (${x.test.n})`, 220, y, { size: 20, weight: 800, color: col, align: 'right' }); D.txt(c, x.proven ? 'מוכחת' : x.overfit ? 'התאמת-יתר' : 'לא מוכחת', 30, y, { size: 18, color: col, align: 'left' }); y += 70; }
+  }
+  function evoCurve(c, w, h) {
+    const b = evoBest(S.focus); D.bg(c, w, h); D.header(c, w, 'עקומת ההון של המובילה', b ? b.desc : 'אין עדיין', '#b388ff'); if (!b) return;
+    const cv = [...b.train.curve, ...b.test.curve.slice(1).map(x => x + b.train.total)], lo = Math.min(0, ...cv), hi = Math.max(1, ...cv), X = i => 40 + i / (cv.length - 1 || 1) * (w - 80), Y = v => h - 60 - (v - lo) / (hi - lo) * (h - 200);
+    c.strokeStyle = 'rgba(255,255,255,.15)'; c.beginPath(); c.moveTo(40, Y(0)); c.lineTo(w - 40, Y(0)); c.stroke();
+    const cut = b.train.curve.length - 1; c.lineWidth = 5; c.strokeStyle = '#9fb3d9'; c.beginPath(); cv.slice(0, cut + 1).forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v))); c.stroke();
+    c.strokeStyle = b.proven ? '#26d07c' : '#ff8a65'; c.beginPath(); cv.slice(cut).forEach((v, i) => i ? c.lineTo(X(cut + i), Y(v)) : c.moveTo(X(cut), Y(v))); c.stroke();
+    c.setLineDash([10, 10]); c.strokeStyle = '#ffd54f'; c.lineWidth = 2; c.beginPath(); c.moveTo(X(cut), 110); c.lineTo(X(cut), h - 50); c.stroke(); c.setLineDash([]);
+    D.txt(c, 'אימון', X(cut) + 14, 140, { size: 22, color: '#9fb3d9' }); D.txt(c, 'בדיקה (לא נראתה)', X(cut) - 14, 140, { size: 22, color: '#ffd54f', align: 'left' });
+  }
+  function evoLog(c, w, h) { const S2 = evoState(S.focus); D.boardBg(c, w, h); D.H(c, 'יומן מוטציות · ' + byId(S.focus).name, w - 40, 64, 42, '#6a1b9a'); let y = 130; for (const l of S2.log.slice(-9).reverse()) { D.H(c, `#${l.id} ${l.how}`, w - 40, y, 26); D.H(c, `${l.verdict} · ${sg(l.test)}R`, 40, y, 26, l.verdict === 'מוכחת' ? '#2a9d8f' : l.verdict === 'התאמת-יתר' ? '#e63946' : '#777', 'left'); y += 82; } }
+  function evoHall(c, w, h) { D.bg(c, w, h); D.header(c, w, 'היכל התהילה', 'רק גרסאות שהחזיקו מחוץ למדגם (10+ עסקאות, מעל 0.05R)', '#b388ff'); let y = 120; for (const a of ASSETS) { const hl = evoState(a.id).hall[0]; D.txt(c, a.name, w - 30, y, { size: 26, weight: 800, color: a.color }); D.txt(c, hl ? `${hl.desc} · ${sg(hl.test.avgR)}R/${hl.test.n}` : 'עוד אין גרסה מוכחת', w - 200, y, { size: 19, color: hl ? '#26d07c' : '#7d8db0', max: w - 240 }); y += 92; } }
+  function lessonsBoard(c, w, h) { D.boardBg(c, w, h); const L = lessons(); D.H(c, `לקחים · ${L.filter(l => l.status === 'candidate').length} ממתינים לך`, w - 40, 64, 42, '#b8860b'); let y = 130; for (const l of L.slice(-8).reverse()) { const col = l.status === 'approved' ? '#2a9d8f' : l.status === 'rejected' ? '#999' : '#e76f51'; y += 32 * D.wrap(c, (l.status === 'approved' ? '✔ ' : l.status === 'rejected' ? '✗ ' : '? ') + l.text, w - 40, y, w - 80, 32, { size: 24, color: col, font: D.HAND, weight: 700, lines: 2 }) + 14; if (y > h - 40) break; } if (!L.length) D.H(c, 'עוד אין לקחים. הם יגיעו מהשיחות בחדרים.', w / 2, h / 2, 32, '#888', 'center'); }
+  function tradeBoard(c, w, h) {
+    const T = trades(); D.bg(c, w, h); D.header(c, w, 'עסקה חיה במעקב', T.open.length ? `${T.open.length} פתוחות` : 'לחץ כדי לפתוח עסקה למעקב', '#ff8a65');
+    if (!T.open.length) { D.wrap(c, 'כשאתה בעסקה אמיתית, הזן כאן כניסה וסטופ. שישה סוכנים יעקבו: R נוכחי, סטופ לכניסה ב-1R, מימוש ב-1.5R, סטופ נגרר ואזהרת אירוע.', w - 40, 160, w - 80, 40, { size: 30, lines: 5 }); return; }
+    let y = 130; for (const t of T.open.slice(0, 3)) { const st = tradeStatus(t, nextEvent()), a = byId(t.asset); D.txt(c, `${a.name} · ${stanceHe(t.dir)} מ-${fmt(t.entry)}`, w - 30, y, { size: 28, weight: 800, color: a.color }); D.txt(c, st.r != null ? sg(st.r) + 'R' : 'אין מקור', 30, y, { size: 34, weight: 900, align: 'left', color: st.r >= 0 ? '#26d07c' : '#ff5468' }); y += 38; for (const x of [...st.warn, ...st.rules].slice(0, 2)) { D.txt(c, '• ' + x, w - 30, y, { size: 20, color: st.warn.includes(x) ? '#ff8a65' : '#ffd54f', max: w - 60 }); y += 28; } y += 18; }
+  }
+  function chalk(c, w, h, ag) {
+    c.fillStyle = '#1f3b2c'; c.fillRect(0, 0, w, h); const v = viewOf(ag.id, S.focus); const T = (s, x, y, o) => D.txt(c, s, x, y, { font: D.HAND, color: '#f3f6ee', weight: 700, ...o });
+    T(ag.role + ' · ' + ag.name, w - 40, 70, { size: 44, color: '#ffe082' }); let y = 150; y += 46 * D.wrap(c, v.headline, w - 40, y, w - 80, 46, { size: 38, font: D.HAND, color: '#fff', weight: 700, lines: 2 }) + 20;
+    for (const a of v.args.slice(0, 3)) { y += 38 * D.wrap(c, '• ' + a, w - 40, y, w - 80, 38, { size: 30, font: D.HAND, color: '#dfe8d6', weight: 700, lines: 3 }) + 14; }
+    c.strokeStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 6; i++) { c.lineWidth = 30; c.beginPath(); c.moveTo(Math.random() * w, Math.random() * h); c.lineTo(Math.random() * w, Math.random() * h); c.stroke(); }
+  }
+  function leagueBoard(c, w, h, id) { const lg = league(id); D.bg(c, w, h); D.header(c, w, 'דיוק לפי סוכן · ' + byId(id).name, HIST.ready ? 'עבר + תחזיות חיות' : `מחשב… ${HIST.done}/${HIST.total || '?'}`, '#aed581'); let y = 120; lg.slice(0, 9).forEach((x, i) => { const ag = agentById(x.id); D.txt(c, `${i + 1}. ${ag.name} · ${ag.short}`, w - 30, y, { size: 22, weight: 700, color: ag.color }); c.fillStyle = '#aed58155'; c.fillRect(200, y - 20, (w - 560) * x.p, 24); D.txt(c, `${Math.round(x.p * 100)}% (${x.n}) ×${x.w.toFixed(2)}`, 30, y, { size: 20, align: 'left' }); y += 44; }); if (!lg.length) D.txt(c, 'אוסף נתונים…', w / 2, h / 2, { align: 'center', size: 32 }); }
+  function calibBoard(c, w, h) { const v = viewOf('calib', S.focus); listScreen(c, w, h, 'כיול ביטחון', 'האם ביטחון גבוה = יותר צודק?', '#aed581', [v.headline, ...v.args]); }
+  function verdBoard(c, w, h) { const vs = verdictStats(), v = viewOf('rep', S.focus); listScreen(c, w, h, 'פסקי הוועדה', `${vs.pending} ממתינים ל-24 שעות`, '#aed581', [v.headline, ...v.args, vs.n ? `רצף נוכחי: ${vs.streak}` : 'כל דיון שמסתיים נשמר ונבדק אוטומטית']); }
+  function crowdBoard(c, w, h) {
+    D.bg(c, w, h); D.header(c, w, 'מה הרוב חושב', 'כל הסוכנים שנותנים כיוון', '#f48fb1'); let y = 130;
+    for (const a of ASSETS) { const vs = AGENTS.filter(x => PRICE_LENSES.has(x.lens)).map(x => cachedView(x.id, a.id)).filter(Boolean), L = vs.filter(x => x.stance === 'long').length, Sh = vs.filter(x => x.stance === 'short').length, n = vs.length || 1;
+      D.txt(c, a.name, w - 30, y + 26, { size: 26, weight: 800, color: a.color }); const bw = w - 330; c.fillStyle = '#26d07c'; c.fillRect(40 + bw * (1 - L / n), y, bw * L / n, 34); c.fillStyle = '#ff5468'; c.fillRect(40, y, bw * Sh / n, 34); D.txt(c, `${L} לונג · ${Sh} שורט`, 40 + bw / 2, y + 26, { size: 20, align: 'center', weight: 700 }); y += 84; }
+  }
+  function podium(c, w, h) { const lg = league(); D.bg(c, w, h); D.header(c, w, 'ליגת הסוכנים', 'כל הנכסים · מדגם 5+', '#f48fb1'); const top = lg.slice(0, 3), pos = [[w / 2, 250, '#ffd54f'], [w / 2 + 320, 320, '#cfd8e3'], [w / 2 - 320, 360, '#ff8a65']]; top.forEach((x, i) => { const [px, py, col] = pos[i], ag = agentById(x.id); c.fillStyle = col + '55'; c.fillRect(px - 140, py, 280, h - py - 30); D.txt(c, String(i + 1), px, py + 70, { align: 'center', size: 64, weight: 900, color: col }); D.txt(c, ag.name, px, py - 40, { align: 'center', size: 34, weight: 800, color: ag.color }); D.txt(c, `${Math.round(x.p * 100)}% · ${x.n}`, px, py - 8, { align: 'center', size: 24 }); }); if (!top.length) D.txt(c, 'הליגה מתמלאת…', w / 2, h / 2, { align: 'center', size: 34 }); }
+  function pubBoard(c, w, h) { const v = viewOf('pub', S.focus); listScreen(c, w, h, 'ניתוח לפרסום · ' + byId(S.focus).name, 'לחץ להעתקה', '#f48fb1', [v.headline, ...v.args]); }
+  function refBoard(c, w, h) { D.boardBg(c, w, h); D.H(c, 'מי צדק? תחזיות שנבדקו', w - 40, 64, 42, '#ad1457'); const done = preds().filter(p => p.res).slice(-8).reverse(); let y = 140; for (const p of done) { const ok = Object.values(p.res.ok || {}), a = byId(p.asset); D.H(c, `${a.name} · ${new Date(p.t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit' })}: זז ${sg(p.res.move, 1)} ATR · ${ok.filter(Boolean).length}/${ok.length} צדקו`, w - 40, y, 26); y += 52; } if (!done.length) D.H(c, 'התחזיות נבדקות אחרי 24 שעות. חזור מחר.', w / 2, h / 2, 32, '#888', 'center'); }
+  void hoursTo; void plan; void ranking; void morning;
 }
 
-// ---------- ציורים ייעודיים לחדרים ----------
+// ---------- אמנות: שור, דוב, זהב, כסף, ביטקוין, את׳ריום, נאסד״ק, S&P ----------
+const ART = {
+  bull: { title: 'השור', c1: '#0f5132', c2: '#26d07c', lines: ['שוק שורי: מחירים עולים לאורך זמן.', 'השור תוקף מלמטה למעלה עם הקרניים.', 'אצלך: 82% מהעסקאות היו שורט. השור מזכיר לבדוק את המגמה הגבוהה.'] },
+  bear: { title: 'הדוב', c1: '#5c1a1a', c2: '#ff5468', lines: ['שוק דובי: מחירים יורדים לאורך זמן.', 'הדוב מכה מלמעלה למטה עם הכפה.', 'שורט נכון רק כשהמגמה הגבוהה יורדת.'] },
+  gold: { title: 'זהב · XAU', c1: '#7a5a12', c2: '#f5c451', lines: ['נכס מקלט. מתומחר בדולר, ולכן רגיש לדולר ולתשואות.', 'זוג מתואם: כסף (XAG).'] },
+  silver: { title: 'כסף · XAG', c1: '#4a5563', c2: '#e6ebf2', lines: ['תנודתי יותר מזהב, ונגרר אחריו.', 'שני איתותים על זהב וכסף יחד = אותו הימור פעמיים.'] },
+  btc: { title: 'ביטקוין · BTC', c1: '#8a4b08', c2: '#f7931a', lines: ['נסחר 24/7. סוף שבוע = נזילות נמוכה.', 'זוג מתואם: את׳ריום.'] },
+  eth: { title: 'את׳ריום · ETH', c1: '#283593', c2: '#8c9eff', lines: ['נוטה לזוז חזק יותר מביטקוין באותו כיוון.', 'מתאם גבוה עם BTC: לא מכפילים סיכון.'] },
+  nq: { title: 'נאסד״ק 100', c1: '#00525e', c2: '#4dd0e1', lines: ['100 חברות הטכנולוגיה הגדולות.', 'רגיש לריבית ולדוחות. זוג מתואם: S&P 500.'] },
+  spx: { title: 'S&P 500', c1: '#1b5e20', c2: '#81c784', lines: ['500 החברות הגדולות בארה״ב.', 'מדד הסיכון של העולם. כשהוא יורד חזק, הכל מושפע.'] },
+};
+function symbol(c, kind, x, y, s) {
+  c.save(); c.translate(x, y); c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineJoin = 'round'; c.lineCap = 'round';
+  if (kind === 'btc') { c.font = `900 ${s * 0.75}px Arial`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('B', 0, 4); c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(-s * 0.08, -s * 0.42); c.lineTo(-s * 0.08, s * 0.42); c.moveTo(s * 0.08, -s * 0.42); c.lineTo(s * 0.08, s * 0.42); c.stroke(); }
+  else if (kind === 'eth') { c.lineWidth = s * 0.03; c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(0, -s * 0.45); c.lineTo(s * 0.26, s * 0.02); c.lineTo(0, s * 0.16); c.lineTo(-s * 0.26, s * 0.02); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,.65)'; c.beginPath(); c.moveTo(-s * 0.26, s * 0.09); c.lineTo(0, s * 0.24); c.lineTo(s * 0.26, s * 0.09); c.lineTo(0, s * 0.45); c.closePath(); c.fill(); }
+  else if (kind === 'gold' || kind === 'silver') { const bar = (bx, by) => { c.beginPath(); c.moveTo(bx - s * 0.2, by + s * 0.1); c.lineTo(bx + s * 0.2, by + s * 0.1); c.lineTo(bx + s * 0.14, by - s * 0.06); c.lineTo(bx - s * 0.14, by - s * 0.06); c.closePath(); c.fill(); c.stroke(); }; c.fillStyle = kind === 'gold' ? '#ffe28a' : '#f3f6fa'; c.strokeStyle = kind === 'gold' ? '#8a6410' : '#69737f'; c.lineWidth = 3; bar(-s * 0.21, s * 0.2); bar(s * 0.21, s * 0.2); bar(0, s * 0.03); }
+  else if (kind === 'bull' || kind === 'bear') { const up = kind === 'bull'; c.lineWidth = s * 0.07; c.beginPath(); const pts = up ? [[-0.4, 0.3], [-0.15, 0.05], [0.05, 0.18], [0.38, -0.3]] : [[-0.4, -0.3], [-0.15, -0.05], [0.05, -0.18], [0.38, 0.3]]; pts.forEach(([px, py], i) => i ? c.lineTo(px * s, py * s) : c.moveTo(px * s, py * s)); c.stroke(); const [ex, ey] = pts[3], [qx, qy] = pts[2], an = Math.atan2(ey - qy, ex - qx); c.beginPath(); c.moveTo(ex * s, ey * s); c.lineTo(ex * s - Math.cos(an - 0.5) * s * 0.2, ey * s - Math.sin(an - 0.5) * s * 0.2); c.lineTo(ex * s - Math.cos(an + 0.5) * s * 0.2, ey * s - Math.sin(an + 0.5) * s * 0.2); c.closePath(); c.fill(); }
+  else if (kind === 'nq' || kind === 'spx') { const vals = kind === 'nq' ? [0.2, 0.05, 0.12, -0.1, -0.02, -0.2, -0.32] : [0.25, 0.18, 0.2, 0.05, 0.1, -0.08, -0.2]; vals.forEach((v, i) => { const px = (-0.36 + i * 0.12) * s, up2 = i === 0 || v < vals[i - 1]; c.fillStyle = up2 ? '#b9f6ca' : '#ffcdd2'; c.fillRect(px - s * 0.035, v * s - s * 0.06, s * 0.07, s * 0.12); c.fillRect(px - 2, v * s - s * 0.11, 4, s * 0.22); }); }
+  c.restore();
+}
+function artwork(c, w, h, kind) {
+  const A = ART[kind], g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, A.c2); g.addColorStop(1, A.c1); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 20 + Math.random() * 90, 0, 7); c.fill(); }
+  c.font = `${w * 0.42}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const emo = { bull: '🐂', bear: '🐻', gold: '🥇', btc: '', eth: '', silver: '🥈', nq: '', spx: '' }[kind];
+  if (emo) { c.globalAlpha = 0.95; c.fillText(emo, w / 2, h * 0.34); c.globalAlpha = 1; symbol(c, kind, w / 2, h * 0.62, w * 0.55); }
+  else symbol(c, kind, w / 2, h * 0.44, w * 0.8);
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, h - 120, w, 120);
+  D.txt(c, A.title, w / 2, h - 52, { align: 'center', size: 44, weight: 900, color: '#fff' });
+}
+
+// ---------- ציורים ייעודיים (מהגרסה הקודמת) ----------
+function strip(c, w, h) {
+  c.fillStyle = '#060b16'; c.fillRect(0, 0, w, h); let x = w - 30;
+  for (const a of ASSETS) { const s = market[a.id], p = s && s.price ? fmt(s.price) : 'אין מקור', ch = s && s.chg != null ? (s.chg >= 0 ? '▲' : '▼') + Math.abs(s.chg).toFixed(2) + '%' : '';
+    D.txt(c, a.name, x, h * 0.72, { size: 40, weight: 800, color: a.color }); x -= c.measureText(a.name).width + 16; D.txt(c, p, x, h * 0.72, { size: 40, weight: 800, color: '#fff' }); x -= c.measureText(p).width + 14; D.txt(c, ch, x, h * 0.72, { size: 34, weight: 700, color: s && s.chg >= 0 ? '#26d07c' : '#ff5468' }); x -= c.measureText(ch).width + 70; }
+}
 function tickerTape(c, w, h) {
   c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(6,14,30,.78)'; c.fillRect(0, 30, w, h - 60);
   c.fillStyle = '#4fc3f7'; c.fillRect(0, 30, w, 4); c.fillRect(0, h - 34, w, 4);
@@ -142,27 +349,27 @@ function tickerTape(c, w, h) {
 function morningPoster(c, w, h) {
   D.bg(c, w, h); D.header(c, w, 'ניתוח הבוקר', morning ? new Date(morning.updated).toLocaleString('he-IL') : 'אין מקור', '#ffd54f');
   if (!morning) return;
-  let y = 110; for (const [k, a] of Object.entries(morning.assets)) { const hi = (morning.history || []).filter(x => x.a === k).pop(); D.txt(c, `${a.name}: ${hi ? hi.v + ' · ' + hi.bias : ''}`, w - 30, y, { size: 34, weight: 800, color: '#ffd54f' }); y += 44; y += 32 * D.wrap(c, a.technical.trend, w - 30, y, w - 60, 32, { size: 24, lines: 3 }) + 20; }
+  let y = 110; for (const [k, a] of Object.entries(morning.assets)) { const hi = (morning.history || []).filter(x => x.a === k).pop(); D.txt(c, `${a.name}: ${hi ? hi.v + ' · ' + hi.bias : ''}`, w - 30, y, { size: 34, weight: 800, color: '#ffd54f' }); y += 44; y += 32 * D.wrap(c, a.technical.trend, w - 30, y, w - 60, 32, { size: 26, lines: 2 }) + 20; }
   D.wrap(c, (morning.note || '').slice(0, 400), w - 30, y + 10, w - 60, 30, { size: 22, color: '#9fb3d9', lines: 6 });
 }
 function newsEvents(c, w, h) {
   D.bg(c, w, h); D.header(c, w, 'האירועים הבאים', 'מתוך analyses.json', '#ffb74d');
   if (!morning) { D.txt(c, 'אין מקור', w / 2, h / 2, { align: 'center', size: 40 }); return; }
   const now = Date.now(); let y = 120;
-  for (const e of (morning.events || []).slice(0, 6)) { const t = new Date(e.t), hrs = (t - now) / 36e5; D.txt(c, (hrs > 0 ? (hrs < 48 ? `בעוד ${hrs.toFixed(0)} ש׳` : `בעוד ${Math.round(hrs / 24)} ימים`) : 'עבר'), 30, y, { size: 22, align: 'left', color: e.imp === 'גבוה' ? '#ff5468' : '#9fb3d9', weight: 700 }); D.txt(c, e.e, w - 30, y, { size: 24, max: w - 260 }); y += 52; }
+  for (const e of (morning.events || []).slice(0, 6)) { const t = new Date(e.t), hrs = (t - now) / 36e5; D.txt(c, (hrs > 0 ? (hrs < 48 ? `בעוד ${hrs.toFixed(0)} ש׳` : `בעוד ${Math.round(hrs / 24)} ימים`) : 'עבר'), 30, y, { size: 22, align: 'left', color: e.imp === 'גבוה' ? '#ff5468' : '#9fb3d9', weight: 700 }); D.txt(c, t.toLocaleString('he-IL', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), w - 30, y, { size: 22, color: '#ffb74d', weight: 700 }); y += 30; y += 28 * D.wrap(c, e.e, w - 30, y, w - 60, 28, { size: 22, lines: 2 }) + 12; }
 }
 function newsHeads(c, w, h) {
-  D.bg(c, w, h); D.header(c, w, 'כותרות', 'מקורות בקישור (לחץ לפתיחה)', '#ffb74d');
+  D.bg(c, w, h); D.header(c, w, 'כותרות', 'כל כותרת עם מקור', '#ffb74d');
   let y = 120; for (const n of (morning && morning.news || []).slice(0, 6)) { y += 34 * D.wrap(c, '◆ ' + n.h, w - 30, y, w - 60, 34, { size: 26, lines: 2 }); D.txt(c, n.s || '', w - 30, y, { size: 18, color: '#7d8db0' }); y += 30; }
   if (!morning) D.txt(c, 'אין מקור', w / 2, h / 2, { align: 'center', size: 40 });
 }
 function newsMacro(c, w, h) {
   D.bg(c, w, h); D.header(c, w, 'רקע מאקרו · זהב', '', '#ffb74d');
-  const m = morning && morning.assets.XAUUSD && morning.assets.XAUUSD.macro; if (!m) { D.txt(c, 'אין מקור', w / 2, h / 2, { align: 'center', size: 40 }); return; }
-  let y = 116; for (const d of m.drivers.slice(0, 5)) { D.txt(c, d.n, w - 30, y, { size: 28, weight: 800 }); D.txt(c, d.impact, 30, y, { size: 26, weight: 800, align: 'left', color: d.impact === 'שלילי' ? '#ff5468' : d.impact === 'חיובי' ? '#26d07c' : '#ffd54f' }); y += 34; y += 28 * D.wrap(c, d.why, w - 30, y, w - 60, 28, { size: 20, color: '#9fb3d9', lines: 2 }) + 10; }
+  const m = morning && morning.assets.XAUUSD && morning.assets.XAUUSD.macro; if (!m || !m.drivers) { D.txt(c, 'אין מקור', w / 2, h / 2, { align: 'center', size: 40 }); return; }
+  let y = 116; for (const d of m.drivers.slice(0, 5)) { D.txt(c, d.n, w - 30, y, { size: 28, weight: 800 }); D.txt(c, d.impact, 30, y, { size: 26, weight: 800, align: 'left', color: d.impact === 'שלילי' ? '#ff5468' : d.impact === 'חיובי' ? '#26d07c' : '#ffd54f' }); y += 34; y += 28 * D.wrap(c, d.why || '', w - 30, y, w - 60, 28, { size: 22, color: '#9fb3d9', lines: 2 }) + 10; }
 }
 const SESS = [['אסיה (טוקיו)', 0, 9, '#ff8a80'], ['לונדון', 7, 16, '#82b1ff'], ['ניו יורק', 13.5, 20, '#b9f6ca']];
-function sessions(c, w, h) {
+function sessionsScr(c, w, h) {
   D.bg(c, w, h); D.header(c, w, 'סשנים (שעון UTC)', new Date().toUTCString().slice(17, 22) + ' UTC', '#ffb74d');
   const now = new Date(), hr = now.getUTCHours() + now.getUTCMinutes() / 60, x0 = 40, x1 = w - 40, X = t => x1 - (t / 24) * (x1 - x0);
   SESS.forEach(([n, a, b, col], i) => { const y = 150 + i * 150, open = hr >= a && hr < b; c.fillStyle = col + (open ? 'cc' : '44'); D.rr(c, X(b), y, X(a) - X(b), 70, 14); c.fill(); D.txt(c, n + (open ? ' · פתוח' : ''), X(a) - 16, y + 46, { size: 30, weight: 800, color: '#06101c' }); });
@@ -170,36 +377,37 @@ function sessions(c, w, h) {
   const wk = now.getUTCDay(); if (wk === 6 || wk === 0) D.txt(c, 'סוף שבוע: השווקים המסורתיים סגורים, הקריפטו פתוח', w / 2, h - 60, { align: 'center', size: 26, color: '#ffd54f' });
 }
 function contextBoard(c, w, h) {
-  D.bg(c, w, h); D.header(c, w, 'הקשר חי: VIX ו-DXY', 'מדיניות: אין מקור = אין מקור', '#ffb74d');
-  const note = morning ? morning.note || '' : '', dxy = note.match(/DXY[^0-9]*([0-9]{2,3}(?:\.[0-9])?)/), y10 = note.match(/10 שנים[^0-9]*([0-9]\.[0-9]+)%/);
+  D.bg(c, w, h); D.header(c, w, 'הקשר: DXY, תשואות, VIX', 'מדיניות: אין מקור = אין מקור', '#ffb74d');
+  const note = morning ? JSON.stringify(morning.assets) : '', dxy = note.match(/DXY\)?","v":"כ-([0-9]{2,3}(?:\.[0-9]+)?)/), y10 = note.match(/10 שנים","v":"כ-([0-9]\.[0-9]+)%/);
   D.txt(c, 'DXY', w - 40, 170, { size: 40, weight: 800 }); D.txt(c, dxy ? dxy[1] + ' (מניתוח הבוקר, לא חי)' : 'אין מקור', w - 240, 170, { size: 34, color: dxy ? '#ffd54f' : '#7d8db0' });
   D.txt(c, 'תשואת 10 שנים', w - 40, 260, { size: 34, weight: 800 }); D.txt(c, y10 ? y10[1] + '% (מניתוח הבוקר)' : 'אין מקור', w - 400, 260, { size: 34, color: y10 ? '#ffd54f' : '#7d8db0' });
-  D.txt(c, 'VIX', w - 40, 350, { size: 40, weight: 800 }); D.txt(c, 'אין מקור חי במתחם (CBOE לא נבדק)', w - 240, 350, { size: 30, color: '#7d8db0' });
+  D.txt(c, 'VIX', w - 40, 350, { size: 40, weight: 800 }); D.txt(c, 'אין מקור חי במתחם', w - 240, 350, { size: 30, color: '#7d8db0' });
   const e = nextEvent(); if (e) D.txt(c, `האירוע הבא: ${e.e.slice(0, 50)}`, w - 40, 470, { size: 26, color: '#ff8a65', max: w - 80 });
 }
 function rankBoard(c, w, h) {
   D.boardBg(c, w, h); D.H(c, 'דירוג הסורקת · כל הנכסים', w - 40, 60, 42, '#e63946');
   const rk = ranking(); let y = 140;
-  rk.forEach((r, i) => { const a = byId(r.id); D.H(c, `${i + 1}. ${a.name}`, w - 40, y, 34); c.fillStyle = r.dir === 'long' ? 'rgba(42,157,143,.4)' : r.dir === 'short' ? 'rgba(230,57,70,.35)' : 'rgba(120,120,120,.3)'; c.fillRect(w - 1100 - r.sc * 8, y - 30, r.sc * 8, 38); D.H(c, `${r.sc} ${r.dir === 'long' ? 'לונג' : r.dir === 'short' ? 'שורט' : 'ניטרלי'}`, w - 1110 - r.sc * 8, y, 28, '#1d3557'); y += 66; });
+  rk.forEach((r, i) => { const a = byId(r.id); D.H(c, `${i + 1}. ${a.name}`, w - 40, y, 34); c.fillStyle = r.dir === 'long' ? 'rgba(42,157,143,.4)' : r.dir === 'short' ? 'rgba(230,57,70,.35)' : 'rgba(120,120,120,.3)'; c.fillRect(w - 600 - r.sc * 7, y - 30, r.sc * 7, 38); D.H(c, `${r.sc} ${r.dir === 'long' ? 'לונג' : r.dir === 'short' ? 'שורט' : ''}`, w - 610 - r.sc * 7, y, 28, '#1d3557'); y += 74; });
   if (!rk.length) D.H(c, 'טוען נתונים…', w / 2, h / 2, 36, '#888', 'center');
 }
 function riskDash(c, w, h) {
   D.bg(c, w, h); D.header(c, w, 'סיכונים · כל הנכסים', 'ATR, מגמה גבוהה, מתיחה, אירוע', '#e57373');
-  const cols = ['נכס', 'מגמת 4H', 'מותר', 'ATR ×ממוצע', 'מתיחה (ATR)', 'RSI'], X = i => w - 40 - i * ((w - 80) / cols.length);
-  cols.forEach((t, i) => D.txt(c, t, X(i), 120, { size: 24, color: '#7d8db0', weight: 700 }));
+  const cols = ['נכס', 'מגמת 4H', 'מותר', 'ATR ×ממוצע', 'מתיחה', 'RSI'], X = i => w - 40 - i * ((w - 80) / cols.length);
+  cols.forEach((t, i) => D.txt(c, t, X(i), 116, { size: 22, color: '#7d8db0', weight: 700 }));
   ASSETS.forEach((a, j) => {
-    const s = market[a.id], y = 180 + j * 70; if (!s || !s.rep1h) { D.txt(c, a.name + ': ' + (s ? s.src || 'טוען' : 'טוען'), X(0), y, { size: 28 }); return; }
+    const s = market[a.id], y = 170 + j * 80; if (!s || !s.rep1h) { D.txt(c, a.name + ': ' + (s ? s.src || 'טוען' : 'טוען'), X(0), y, { size: 26 }); return; }
     const h4 = s.rep4h || s.rep1h, r = s.rep1h, ok = h4.trend === 'up' ? 'רק לונג' : h4.trend === 'down' ? 'רק שורט' : 'קטן בלבד';
-    const vals = [[a.name, a.color], [h4.trend === 'up' ? 'עולה' : h4.trend === 'down' ? 'יורדת' : 'דשדוש'], [ok, h4.trend === 'range' ? '#ffd54f' : '#26d07c'], [r.atrRatio.toFixed(2), r.atrRatio > 1.6 ? '#ff5468' : '#dfe8ff'], [r.stretch.toFixed(1), Math.abs(r.stretch) > 3 ? '#ff5468' : '#dfe8ff'], [r.rsi.toFixed(0), r.rsi > 70 || r.rsi < 30 ? '#ffd54f' : '#dfe8ff']];
-    vals.forEach(([v, col], i) => D.txt(c, v, X(i), y, { size: 30, weight: 800, color: col || '#dfe8ff' }));
+    const vals = [[a.name, a.color], [trendHe(h4.trend)], [ok, h4.trend === 'range' ? '#ffd54f' : '#26d07c'], [r.atrRatio.toFixed(2), r.atrRatio > 1.6 ? '#ff5468' : '#dfe8ff'], [r.stretch.toFixed(1), Math.abs(r.stretch) > 3 ? '#ff5468' : '#dfe8ff'], [r.rsi.toFixed(0), r.rsi > 70 || r.rsi < 30 ? '#ffd54f' : '#dfe8ff']];
+    vals.forEach(([v, col], i) => D.txt(c, v, X(i), y, { size: 28, weight: 800, color: col || '#dfe8ff' }));
   });
-  const e = nextEvent(); D.txt(c, e ? `האירוע הבא בעוד ${hoursTo(e).toFixed(0)} שעות: ${e.e.slice(0, 60)}` : 'אין אירוע ידוע', w - 40, h - 40, { size: 24, color: '#ff8a65', max: w - 80 });
+  const e = nextEvent(); D.txt(c, e ? `האירוע הבא בעוד ${hoursTo(e).toFixed(0)} שעות: ${e.e.slice(0, 60)}` : 'אין אירוע ידוע', w - 40, h - 30, { size: 22, color: '#ff8a65', max: w - 80 });
 }
 function posBoard(c, w, h, id) {
   D.boardBg(c, w, h); const a = byId(id), s = market[id]; D.H(c, `ניהול עסקה · ${a.name}`, w - 40, 60, 42, '#e63946');
   if (!s || !s.rep1h) { D.H(c, 'אין מקור', w / 2, h / 2, 40, '#888', 'center'); return; }
   const r = s.rep1h, d = (s.rep4h || r).trend === 'down' ? 'short' : 'long', p = plan(r, d);
-  const rows = [['כיוון לפי 4H', d === 'long' ? 'לונג' : 'שורט'], ['כניסה', fmt(p.entry)], ['סטופ', fmt(p.stop) + ` (${p.rAtr.toFixed(1)} ATR)`], ['TP1 · 1.5R', fmt(p.tps[0]) + ' → סטופ לכניסה ב-1R'], ['TP2 · 2.5R', fmt(p.tps[1]) + ' → מימוש חלקי ב-1.5R'], ['TP3 · 4R', fmt(p.tps[2])], ['סטופ נגרר', fmt(r.ma.e13 - (d === 'long' ? 1 : -1) * 0.25 * r.atr) + ' (EMA13 ∓ 0.25 ATR)'], ['מכשול לפני TP1', p.obstacle ? fmt(p.obstacle) : 'אין']];
-  let y = 140; for (const [l, v] of rows) { D.H(c, l + ':', w - 40, y, 28, '#457b9d'); D.H(c, v, w - 420, y, 30, '#1d3557'); y += 56; }
-  D.H(c, 'הערכה מכללים, לא ייעוץ', 40, h - 24, 22, '#e63946', 'left');
+  const rows = [['כיוון לפי 4H', d === 'long' ? 'לונג' : 'שורט'], ['כניסה', fmt(p.entry)], ['סטופ', fmt(p.stop) + ` (${p.rAtr.toFixed(1)} ATR)`], ['TP1 · 1.5R', fmt(p.tps[0])], ['TP2 · 2.5R', fmt(p.tps[1])], ['TP3 · 4R', fmt(p.tps[2])], ['נגרר', fmt(r.ma.e13 - (d === 'long' ? 1 : -1) * 0.25 * r.atr) + ' (EMA13 − 0.25 ATR)']];
+  let y = 130; for (const [l, v] of rows) { D.H(c, l + ':', w - 40, y, 28, '#457b9d'); D.H(c, v, w - 360, y, 30, '#1d3557'); y += 54; }
+  D.H(c, 'ב-1R סטופ לכניסה · ב-1.5R מימוש חלקי · הערכה מכללים, לא ייעוץ', 40, h - 24, 22, '#e63946', 'left');
 }
+void FAMS; void THREE;

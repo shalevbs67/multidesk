@@ -30,6 +30,7 @@ world/              המתחם התלת-ממדי (משחק): דף נפרד world
 דף נפרד שנטען מקישור בסרגל העליון של המערכת הקלאסית. **בניגוד לשאר האתר, הוא כתוב במודולי ES** (`import`/`export`), ולכן כללי המרחב הגלובלי וסדר הטעינה לא חלים עליו.
 - `vendor/three.bundle.js`: Three.js 0.187 + RoomEnvironment, EffectComposer/Bloom, RoundedBox, בקובץ אחד (נבנה ב-esbuild). לא לערוך ידנית.
 - `js/ta.js` מנוע ניתוח טהור · `js/data.js` נרות ומחיר חי (Binance → Bybit → Yahoo → `data/market`) · `js/agents.js` 11 סוכנים ואיך כל אחד קורא את השוק · `js/debate.js` מנוע הדיונים · `js/knowledge.js` מה שהסוכנים יודעים על המשתמש + הערות לוח המודעות (localStorage `mdw.notes`, הסרה עוברת ל-`mdw.notes.archive`).
+- `js/roster.js` 74 סוכנים ב-12 חדרים (לפחות 6 בכל חדר, 14 בחדר המסחר) · `js/learn.js` דיוק היסטורי, משקלים, תחזיות (`mdw.preds`), לקחים לאישור (`mdw.lessons`), עסקאות חיות (`mdw.trades`) · `js/evo.js` מעבדת אבולוציה (אימון/בדיקה 65/35, "מוכחת" רק מחוץ למדגם) · `js/talk.js` שיחות רקע בין סוכנים והליכה בין חדרים · `js/audio.js` אווירה, צלילים והקראה.
 - `js/draw.js` ציורי canvas (מסכים, לוחות, שלטים) · `js/scene.js` חדרים וקירות · `js/rooms.js` תוכן כל חדר · `js/people.js` דמויות · `js/controls.js` תנועה · `js/ui.js` חלונות · `js/main.js` אתחול ולולאה.
 - קובץ חדש ב-world/ נכנס גם לרשימה `F` ב-`sw.js`.
 - `window.__world` חושף מצב לבדיקות (`tests/world.test.js`).

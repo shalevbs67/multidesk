@@ -4,11 +4,12 @@ import { AGENTS, agentById, allViews, viewOf, G, stanceHe, MKEY, nextEvent, hour
 import { byId, market, morning } from './data.js';
 import { fmt } from './ta.js';
 import { factFor, notes } from './knowledge.js';
+import { weight, accOf, savePrediction, addLesson } from './learn.js';
 
 const name = id => id === 'you' ? 'אתה' : (agentById(id) || { name: 'מערכת' }).name;
 const pick = (arr, i) => arr[i % arr.length];
 // חיבור משפטים בלי נקודות כפולות
-const j = (...parts) => parts.filter(x => x && String(x).trim()).map(x => { x = String(x).trim().replace(/[.:]+$/, ''); return /[?!…]$/.test(x) ? x : x + '.'; }).join(' ');
+const j = (...p) => { let o = ''; for (let x of p) { if (x == null || !String(x).trim()) continue; x = String(x).trim(); if (!o) { o = x; continue; } if (/[:,]$/.test(o)) o += ' ' + x; else { o = o.replace(/\.+$/, ''); if (!/[?!…]$/.test(o)) o += '.'; o += ' ' + x; } } o = o.replace(/[.:,]+$/, ''); return o ? (/[?!…]$/.test(o) ? o : o + '.') : ''; };
 
 export class Debate {
   constructor(assetId, ids, opts = {}) {
@@ -22,53 +23,66 @@ export class Debate {
   v(id) { return this.views.find(x => x.agent === id); }
   say(who, kind, text, extra = {}) { this.queue.push({ who, kind, text, ...extra }); }
 
+  // מי מחזיק איזו עדשה בדיון הזה (כדי שכל חדר יוכל לנהל דיון, לא רק חדר המסחר)
+  byLens(l) { const id = this.ids.find(x => (agentById(x) || {}).lens === l); return id ? this.v(id) : null; }
   build() {
-    const a = byId(this.asset), s = market[this.asset], V = this.views, order = ['scanner', 'smc', 'entry', 'exit', 'tm', 'news', 'risk', 'quant', 'anchor', 'journal', 'devil'].filter(x => this.ids.includes(x));
-    this.say('system', 'system', `דיון על ${a.name} · מחיר ${fmt(s && s.price)} · מקור: ${s ? s.src : 'אין מקור'}`);
+    const a = byId(this.asset), s = market[this.asset], V = this.views, order = this.ids.filter(id => this.v(id));
+    this.say('system', 'system', `דיון על ${a.name} · ${order.length} משתתפים · מחיר ${fmt(s && s.price)} · מקור: ${s ? s.src : 'אין מקור'}`);
     const chair = order[0];
-    if (chair) this.say(chair, 'open', `${G(agentById(chair), 'פותח', 'פותחת')} את הדיון על ${a.name}. כל אחד עמדה אחת וטיעון אחד, ואז נתווכח.`);
-    // סבב פתיחה
+    if (chair) this.say(chair, 'open', `${G(agentById(chair), 'פותח', 'פותחת')} את הדיון על ${a.name}. המטרה היא ללמוד מה נכון לעשות, לא לנצח: כל אחד זווית אחת, מחזקים כשמסכימים ומבקרים כשלא.`);
+    // סבב פתיחה: כל משתתף אומר את העמדה שלו
     for (const id of order) {
       const v = this.v(id); if (!v) continue;
-      this.say(id, 'argue', j(v.headline, v.args[0]), { stance: v.stance, conf: v.conf });
+      const w = weight(id, this.asset), acc = accOf(id, this.asset);
+      this.say(id, 'argue', j(v.headline, v.args[0], acc.n >= 15 ? `(בעבר צדקתי ב-${Math.round(acc.p * 100)}% מ-${acc.n} פעמים על ${a.name})` : ''), { stance: v.stance, conf: v.conf, w });
     }
-    // מחלוקות: לונג מול שורט, ואחר כך כיוון מול ניטרלי
-    const dirs = V.filter(v => v.stance !== 'neutral'), neu = V.filter(v => v.stance === 'neutral' && v.agent !== 'devil');
+    // מחלוקות: לונג מול שורט, ואחר כך כיוון מול ניטרלי. בטון של למידה
+    const isMeta = v => (v.tags || []).includes('meta'), dv0 = v => (agentById(v.agent) || {}).lens === 'devil';
+    const dirs = V.filter(v => v.stance !== 'neutral' && !dv0(v)), neu = V.filter(v => v.stance === 'neutral' && !dv0(v) && !isMeta(v));
     const pairs = [];
     for (const x of dirs) for (const y of dirs) if (x.stance === 'long' && y.stance === 'short') pairs.push([y, x], [x, y]);
-    for (const n of neu) { const t = dirs.filter(d => d.agent !== 'devil').sort((p, q) => q.conf - p.conf)[0]; if (t) pairs.push([n, t]); }
+    pairs.sort((p, q) => (q[0].conf + q[1].conf) - (p[0].conf + p[1].conf));
+    for (const n of neu) { const t = dirs.sort((p, q) => q.conf - p.conf)[0]; if (t) pairs.push([n, t]); }
     const seen = new Set(), asCh = {}, asTg = {}; let ex = 0;
+    const maxEx = Math.min(6, 2 + Math.floor(order.length / 3));
     for (const [ch, tg] of pairs) {
       const key = [ch.agent, tg.agent].sort().join('|');
-      if (seen.has(key) || ex >= 4 || asCh[ch.agent] || (asTg[tg.agent] || 0) >= 1 || this.stances[tg.agent].changed || this.stances[ch.agent].changed) continue;
+      if (seen.has(key) || ex >= maxEx || asCh[ch.agent] || (asTg[tg.agent] || 0) >= 1 || this.stances[tg.agent].changed || this.stances[ch.agent].changed) continue;
       seen.add(key); asCh[ch.agent] = 1; asTg[tg.agent] = (asTg[tg.agent] || 0) + 1; ex++;
       this.exchange(ch, tg, ex);
     }
-    // חיזוקים בין מי שמסכימים
-    const groups = { long: dirs.filter(v => v.stance === 'long' && v.agent !== 'devil'), short: dirs.filter(v => v.stance === 'short' && v.agent !== 'devil') };
-    for (const g of Object.values(groups)) if (g.length >= 2) {
-      const [p, q] = g.sort((x, y) => y.conf - x.conf);
-      this.say(q.agent, 'support', `${G(agentById(q.agent), 'מסכים', 'מסכימה')} עם ${name(p.agent)}, ומכיוון אחר: ${q.args[1] || q.reinforce}`, { to: p.agent });
+    // חיזוקים בין מי שמסכימים (עד שניים לכל צד)
+    for (const side of ['long', 'short']) {
+      const g = dirs.filter(v => v.stance === side).sort((x, y) => y.conf - x.conf);
+      for (let i = 1; i < Math.min(3, g.length); i++) {
+        const p = g[0], q = g[i];
+        this.say(q.agent, 'support', pick([`${G(agentById(q.agent), 'מחזק', 'מחזקת')} את ${name(p.agent)} מזווית אחרת: ${q.args[1] || q.reinforce}`, `${G(agentById(q.agent), 'מסכים', 'מסכימה')} עם ${name(p.agent)}. אצלי זה נראה כך: ${q.point}`], i), { to: p.agent });
+      }
     }
     // מכונת הזמן מכריעה
-    const tm = this.v('tm');
-    if (tm && tm.conf > 0) this.say('tm', 'evidence', j('בואו נבדוק מה קרה בעבר', tm.headline, tm.args[0], tm.different));
+    const tm = this.byLens('tm');
+    if (tm && tm.conf > 0) this.say(tm.agent, 'evidence', j('בואו נבדוק מה קרה בעבר', tm.headline, tm.args[0], tm.different));
+    // משטר וסטטיסטיקה: איזו גישה מתאימה עכשיו
+    const rg = this.byLens('regime'), st = this.byLens('stats');
+    if (rg) this.say(rg.agent, 'evidence', j(rg.headline, rg.args[2]));
+    if (st) this.say(st.agent, 'evidence', j(st.headline, st.args[1]));
     // מנהל הסיכונים: תנאים
-    const rk = this.v('risk');
+    const rk = this.byLens('risk');
     if (rk) {
       const f = factFor('risk', ['short', 'risk'], this.used);
-      this.say('risk', 'constraint', j('לפני שמחליטים: ' + rk.args[1], rk.args[2], f ? 'ומהיומן שלך: ' + f.text : ''));
+      this.say(rk.agent, 'constraint', j('לפני שמחליטים: ' + rk.args[1], rk.args[2], f ? 'ומהיומן שלך: ' + f.text : ''));
     }
     // הערות המשתמש מהלוח
-    const nt = notes().find(n => n.asset === this.asset) || notes().find(n => !n.asset);
-    if (nt && this.ids.includes('scanner')) this.say('scanner', 'note', `על לוח המודעות כתבת: "${nt.text}". ${this.relateNote(nt.text)}`);
+    const nt = notes().find(n => n.asset === this.asset) || notes().find(n => !n.asset), sc = this.byLens('scanner');
+    if (nt && sc) this.say(sc.agent, 'note', `על לוח המודעות כתבת: "${nt.text}". ${this.relateNote(nt.text)}`);
     // פרקליט השטן
-    const dv = this.v('devil');
-    if (dv) this.say('devil', 'challenge', j(dv.headline, ...dv.args.slice(0, 2)));
+    const dv = this.byLens('devil');
+    if (dv) this.say(dv.agent, 'challenge', j(dv.headline, ...dv.args.slice(0, 2)));
     // השאלה הפתוחה לשולחן
     this.say(chair || 'system', 'question', 'רוצה להתערב? אפשר לשאול כל אחד, לחבר שניים לוויכוח, או להשוות בין שניים.');
     this.say('system', 'vote', 'הצבעה');
     this.say(chair || 'system', 'summary', '');
+    this.say(st ? st.agent : (chair || 'system'), 'lesson', '');
   }
 
   relateNote(text) {
@@ -84,10 +98,10 @@ export class Debate {
     const openers = ch.stance === 'neutral' ? [
       `${nm}, ${you} ${G(B, 'אומר', 'אומרת')} ${stanceHe(tg.stance)}, ואני לא ${G(A, 'רואה', 'רואה')} את זה. ${ch.different || point}`,
       `רגע, ${nm}. לפני ${stanceHe(tg.stance)}: ${ch.different || point}`,
-      `${G(A, 'אני חולק', 'אני חולקת')} על ${nm}. ${ch.headline}`,
+      `${nm}, לא כדי להתווכח, כדי שנלמד: ${ch.headline}`,
     ] : [
       `${nm}, ${you} ב${stanceHe(tg.stance)}? אצלי זה ${stanceHe(ch.stance)}: ${point}`,
-      `${G(A, 'אני רואה', 'אני רואה')} את ההפך מ${nm}. ${point}`,
+      `${nm}, ${G(A, 'אני רואה', 'אני רואה')} את זה אחרת, ואשמח להבין איפה הפער: ${point}`,
       `${nm}, ${G(B, 'תסתכל', 'תסתכלי')} על זה: ${point}. זה לא מסתדר עם ${stanceHe(tg.stance)}.`,
     ];
     this.say(ch.agent, 'challenge', pick(openers, n), { to: tg.agent });
@@ -96,7 +110,7 @@ export class Debate {
       this.say(tg.agent, 'concede', j(pick(['טיעון טוב', 'צודק' + (A.g === 'f' ? 'ת' : ''), 'אני מקבל' + (B.g === 'f' ? 'ת' : '') + ' את זה'], n), `${G(B, 'מוריד', 'מורידה')} את הביטחון שלי ל-${Math.max(10, tg.conf - 20)}% ${G(B, 'ועובר', 'ועוברת')} לניטרלי`, ch.invalid ? 'עד שיקרה ההפך: ' + ch.invalid : 'עד שיהיה אישור'), { to: ch.agent, stanceChange: 'neutral' });
       this.stances[tg.agent] = { stance: 'neutral', conf: Math.max(10, tg.conf - 20), changed: true };
     } else {
-      const lead = pick([`${G(B, 'מבין', 'מבינה')}, אבל`, 'זה נכון חלקית, אבל', 'שמעתי, ועדיין:'], n);
+      const lead = pick([`${G(B, 'מבין', 'מבינה')}, ומה שאני לומד${B.g === 'f' ? 'ת' : ''} מזה הוא שצריך אישור. אצלי:`, 'זה נכון חלקית, ושווה לשלב את שני הדברים.', 'נקודה טובה. מהזווית שלי:', 'מקבל' + (B.g === 'f' ? 'ת' : '') + ' את ההערה. ובכל זאת:'], n);
       this.say(tg.agent, 'reply', j(`${lead} ${(tg.reinforce || tg.args[1] || '').replace(/[.]+$/, '')}`, tg.invalid ? 'מה יגרום לי לשנות דעה: ' + tg.invalid : ''), { to: ch.agent });
       if (gap > 20 && ch.stance !== 'neutral') {
         this.say(ch.agent, 'concede', `בסדר, ${G(A, 'מקבל', 'מקבלת')}. ${G(A, 'נשאר', 'נשארת')} עם הסתייגות, אבל ${G(A, 'מוריד', 'מורידה')} ביטחון.`, { to: tg.agent, stanceChange: 'neutral' });
@@ -108,7 +122,11 @@ export class Debate {
   // תוצאה: ספירת קולות משוקללת בביטחון, ופסק לבצע / לחכות / לוותר
   verdict() {
     let L = 0, S = 0, N = 0; const rows = [];
-    for (const id of this.ids) { const s = this.stances[id]; if (!s) continue; rows.push({ id, ...s }); if (s.stance === 'long') L += s.conf; else if (s.stance === 'short') S += s.conf; else N += Math.max(20, s.conf); }
+    for (const id of this.ids) {
+      const s = this.stances[id], v = this.v(id); if (!s || (v && (v.tags || []).includes('meta'))) continue;
+      const w = weight(id, this.asset); rows.push({ id, ...s, w });
+      if (s.stance === 'long') L += s.conf * w; else if (s.stance === 'short') S += s.conf * w; else N += Math.max(20, s.conf) * w;
+    }
     const tot = L + S + N || 1, dir = L > S ? 'long' : 'short', top = Math.max(L, S);
     const cons = Math.round(top / tot * 100);
     let v = cons >= 55 && Math.min(L, S) < top * 0.35 ? 'לבצע' : cons >= 35 ? 'לחכות' : 'לוותר';
@@ -133,8 +151,9 @@ export class Debate {
     if (this.t > 0) return;
     const m = this.queue.shift();
     if (!m) { this.done = true; this.emit({ kind: 'end' }); return; }
-    if (m.kind === 'vote') { m.votes = this.ids.map(id => ({ id, ...this.stances[id] })); }
-    if (m.kind === 'summary') { const r = this.verdict(); m.result = r; m.text = this.summaryText(r); }
+    if (m.kind === 'vote') { m.votes = this.ids.filter(id => this.stances[id] && !((this.v(id) || {}).tags || []).includes('meta')).map(id => ({ id, ...this.stances[id], w: weight(id, this.asset) })); }
+    if (m.kind === 'summary') { const r = this.verdict(); m.result = r; m.text = this.summaryText(r); this.result = r; this.record(r); }
+    if (m.kind === 'lesson') { m.text = this.lessonText(this.result || this.verdict()); if (!m.text) return this.update(dt); }
     if (m.kind === 'question' && this.queue.length) this.t = 3.5;
     else this.t = Math.min(7, 1.6 + (m.text || '').length / 38);
     m.ts = Date.now(); this.msgs.push(m); this.emit(m);
@@ -150,6 +169,23 @@ export class Debate {
     if (r.plan && r.v !== 'לוותר') t += ` אם נכנסים: ${stanceHe(r.plan.dir)} ב-${fmt(r.plan.entry)}, סטופ ${fmt(r.plan.stop)}, יעדים ${r.plan.tps.map(fmt).join(' / ')}.`;
     t += ' זה דיון של מנוע חוקים, לא ייעוץ. ההחלטה שלך.';
     return t;
+  }
+
+  // שמירת הפסק כתחזית: אחרי 24 שעות בודקים אם צדק (חדר הביצועים)
+  record(r) {
+    const s = market[this.asset]; if (!s || !s.rep1h || s.hist || this.recorded) return; this.recorded = true;
+    const agents = {}; for (const row of r.rows) if (row.stance !== 'neutral') agents[row.id] = [row.stance === 'long' ? 1 : -1, row.conf];
+    savePrediction({ src: 'debate', asset: this.asset, price: s.price, atr: s.rep1h.atr, dir: r.v === 'לוותר' ? null : r.dir, v: r.v, cons: r.cons, agents });
+  }
+  // מה לומדים מהדיון: מסקנה אחת או שתיים, בניסוח של כלל
+  lessonText(r) {
+    const a = byId(this.asset), changed = Object.entries(this.stances).filter(([, s]) => s.changed).map(([id]) => id), out = [];
+    if (r.why.length) { out.push(`מה לומדים: כשהרוב ב${stanceHe(r.dir)} אבל ${r.why[0]}, נכון לחכות לכניסה טובה יותר ולא לרדוף`); addLesson({ key: 'brake|' + r.why[0].replace(/[\d.]+/g, '#'), text: `כשהרוב בכיוון מסוים אבל ${r.why[0].replace(/[\d.]+ /g, '')}, מחכים לכניסה טובה יותר ולא רודפים.`, src: 'דיון על ' + a.name, room: 'trade', by: this.ids[0], evidence: r.why.join(', ') }); }
+    if (changed.length) out.push(`${changed.map(name).join(' ו')} ${changed.length > 1 ? 'שינו' : G(agentById(changed[0]), 'שינה', 'שינתה')} עמדה מול נתון של מישהו אחר. זה בדיוק הרעיון: דעה זזה כשמגיעה ראיה`);
+    const top = r.rows.filter(x => x.stance !== 'neutral').sort((x, y) => y.w - x.w)[0];
+    if (top && top.w > 1.1) out.push(`המשקל הכי גבוה בהצבעה היה ל${name(top.id)} (×${top.w.toFixed(2)}) בזכות דיוק בעבר על ${a.name}`);
+    if (r.cons < 35) out.push('אין הסכמה, כלומר אין יתרון. גם "לא לעשות כלום" זו החלטה');
+    return out.length ? j(...out.slice(0, 2)) : '';
   }
 
   // ---- התערבויות של המשתמש ----

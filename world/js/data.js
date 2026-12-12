@@ -103,3 +103,16 @@ export async function loadAll() {
 let ti = 0;
 export function tickNext() { const a = ASSETS[ti++ % ASSETS.length]; return tick(a); }
 export function reloadAsset(id) { const a = byId(id); state[id] = { id }; return loadAsset(a); }
+
+// ---------- מצב שחזור: מחזירים נכס לנקודה בעבר. הסוכנים רואים רק את מה שהיה ידוע אז ----------
+const saved = {};
+export const realOf = id => saved[id] || state[id];
+export function setReplay(id, idx) {
+  const s = saved[id] || state[id]; if (!s || !s.k1h || idx < 120 || idx >= s.k1h.length) return null;
+  saved[id] = s;
+  const k1h = s.k1h.slice(0, idx + 1), r = analyze(k1h);
+  state[id] = { id, k1h, k5: k1h.slice(-288), src: 'שחזור · ' + s.src, live: false, replay: k1h[idx].t, replayIdx: idx, hist: true, price: k1h[idx].c, chg: (k1h[idx].c - k1h[Math.max(0, idx - 24)].c) / k1h[Math.max(0, idx - 24)].c * 100, rep1h: r, rep5: r, rep4h: analyze(aggregate(k1h, 4 * 36e5)), updated: Date.now() };
+  emit(id); return state[id];
+}
+export function exitReplay(id) { if (saved[id]) { state[id] = saved[id]; delete saved[id]; emit(id); } }
+export const inReplay = id => !!saved[id];

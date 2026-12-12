@@ -1,7 +1,7 @@
 // תנועה במתחם: גוף ראשון. גרירה = הסתכלות, הקשה = לחיצה על אובייקט או הליכה לנקודה,
 // WASD/חיצים במקלדת, ג'ויסטיק במסך מגע. התנגשות עם קירות וריהוט. הליכה אוטומטית בין חדרים דרך הדלתות.
 import * as THREE from '../vendor/three.bundle.js';
-import { ROOMS, roomAt } from './scene.js';
+import { roomAt, roomById, route, roomPath, DOORS, doorInside, center } from './scene.js';
 
 export class Player {
   constructor(camera, dom, W) {
@@ -38,26 +38,23 @@ export class Player {
   blocked(x, z) { const r = 0.28; return this.W.colliders.some(c => x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r); }
   room() { return roomAt(this.pos.x, this.pos.z); }
 
-  // מסלול לחדר: דרך הדלת של החדר הנוכחי ללובי, ואז לדלת של חדר היעד
+  // מסלול לכל נקודה במתחם: דרך הדלתות, עם עקיפת שולחנות ועמודים (route ב-scene.js)
   routeTo(x, z) {
-    const from = this.room(), to = roomAt(x, z), pts = [];
-    const doorOf = r => r && r.door ? r.door : null, inside = (r, k) => { const [dx, dz] = r.door; const nx = Math.sign(((r.x1 + r.x2) / 2) - dx) * (Math.abs(dx) === 7 ? 1 : 0), nz = Math.sign(((r.z1 + r.z2) / 2) - dz) * (Math.abs(dz) === 7 ? 1 : 0); return [dx + nx * k, dz + nz * k]; };
-    if (from && to && from.id !== to.id) {
-      if (from.id !== 'lobby') { pts.push(inside(from, 1.2), inside(from, -1.2)); }
-      if (to.id !== 'lobby') { pts.push(inside(to, -1.2), inside(to, 1.2)); }
-    }
-    pts.push([x, z]);
-    // עקיפת עמוד ההולוגרמה במרכז הלובי
-    const out = [], R = 2.3; let prev = [this.pos.x, this.pos.z];
-    for (const p of pts) {
-      const ax = prev[0], az = prev[1], bx = p[0] - ax, bz = p[1] - az, L2 = bx * bx + bz * bz || 1, t = Math.max(0, Math.min(1, -(ax * bx + az * bz) / L2)), cx = ax + bx * t, cz = az + bz * t, d = Math.hypot(cx, cz);
-      if (d < R && t > 0 && t < 1) { let nx = cx, nz = cz; if (d < 0.05) { nx = -bz; nz = bx; } const l = Math.hypot(nx, nz) || 1; out.push([nx / l * (R + 0.4), nz / l * (R + 0.4)]); }
-      out.push(p); prev = p;
-    }
-    this.path = out.map(([a, b]) => new THREE.Vector2(a, b));
+    this.path = route(this.pos.x, this.pos.z, x, z).map(([a, b]) => new THREE.Vector2(a, b));
     this.stand();
   }
-  gotoRoom(id) { const r = ROOMS.find(x => x.id === id); if (!r) return; const spot = { lobby: [0, 5.6], trade: [0, -8.6], news: [9, 0], lab: [-9, 0], risk: [0, 9] }[id]; this.routeTo(spot[0], spot[1]); this.face = { lobby: 0, trade: 0, news: -Math.PI / 2, lab: Math.PI / 2, risk: Math.PI }[id]; }
+  gotoRoom(id) {
+    const r = roomById(id); if (!r) return; const [cx, cz] = center(r), from = this.room();
+    let spot, face;
+    if (id === 'trade') { spot = [0, -8.6]; face = 0; }
+    else if (id === 'lobby') { spot = [0, 4.6]; face = 0; }
+    else {
+      const rp = from ? roomPath(from.id, id) : [id], prev = rp[rp.length - 2], d = prev && DOORS.find(x => (x.a === id && x.b === prev) || (x.b === id && x.a === prev));
+      spot = d ? doorInside(d, id, 1.7) : [cx, cz + 4.2];
+      face = Math.atan2(-(cx - spot[0]), -(cz - spot[1]));
+    }
+    this.routeTo(spot[0], spot[1]); this.face = face;
+  }
   // מבט חלק אל נקודה
   lookAt(x, y, z) { const d = new THREE.Vector3(x, y, z).sub(this.pos); this.anim = { yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) }; }
   sitAt(s) { this.path = []; this.pos.set(s.x, 1.22, s.z); this.seated = true; this.anim = { yaw: s.ry, pitch: -0.12 }; }
