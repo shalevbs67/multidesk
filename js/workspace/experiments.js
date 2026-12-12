@@ -34,5 +34,5 @@ function renderExperiments(){const box=$('expRoot');if(!box)return;const f=appDa
  const notes=EXP_CONFLICTS.filter(x=>f[x[0]]&&f[x[1]]).map(x=>`<div class="banner warn">ניסויים ${x[0].slice(3)} ו-${x[1].slice(3)} סותרים: ${esc(x[2])}. פועל רק ${x[0].slice(3)}.</div>`).join('');
  box.innerHTML=`<div class="card"><h3>בדיקות SMC ליד איתות</h3><p class="muted small" style="margin-bottom:8px">מציגות רק הערה קטנה (✓ תומך, ⚠ מתנגש, ○ ניטרלי). לא חוסמות איתות ולא משנות ציון. דולקות כברירת מחדל.</p>
   ${SMC_FLAGS.map(([k,t,d,b])=>row(k,t,d,b,smcOn(k),true)).join('')}</div>
- <div class="card"><h3>ניסויי סידור המסך</h3><p class="muted small" style="margin-bottom:8px">כבויים כברירת מחדל. כשמתג כבוי, המערכת נראית ועובדת בדיוק כמו בלעדיו.</p>${notes}
+ <div class="card"><h3>ניסויי סידור המסך</h3><p class="muted small" style="margin-bottom:8px">כבויים כברירת מחדל. כשמתג כבוי, המערכת נראית ועובדת בדיוק כמו בלעדיו. ניסויים שסותרים זה את זה: ${EXP_CONFLICTS.map(x=>x[0].slice(3)+' ו-'+x[1].slice(3)).join(', ')}. כשהם דלוקים יחד, פועל רק זה שמספרו נמוך.</p>${notes}
   ${EXPS.map(([k,n,t,d,b])=>row(k,t,d,b,!!f[k],false,n)).join('')}</div>`;}

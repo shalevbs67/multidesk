@@ -53,8 +53,11 @@ function chFmt(p){if(p==null||!isFinite(p))return '—';const a=Math.abs(p),d=a>
 function chPct(x,d){return '\u2066'+(x>=0?'+':'')+x.toFixed(d==null?2:d)+'%\u2069';}
 function chHms(t,tz){return new Date(t).toLocaleTimeString('en-GB',{timeZone:tz||'Asia/Jerusalem',hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});}
 function chHm(t,tz){return new Date(t).toLocaleTimeString('en-GB',{timeZone:tz||'Asia/Jerusalem',hour12:false,hour:'2-digit',minute:'2-digit'});}
-function chDayHm(t,tz){return new Date(t).toLocaleString('en-GB',{timeZone:tz||'Asia/Jerusalem',hour12:false,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function chDayHm(t,tz){return '\u2066'+chDayHm0(t,tz)+'\u2069';}
+function chDayHm0(t,tz){return new Date(t).toLocaleString('en-GB',{timeZone:tz||'Asia/Jerusalem',hour12:false,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
 function chAgo(ms){const s=Math.max(0,Math.round(ms/1000));return s<90?s+' שניות':s<5400?Math.round(s/60)+' דקות':Math.round(s/3600)+' שעות';}
+/* טווח מחירים בבידוד LTR */
+function chRange(a,b){return '\u2066'+chFmt(a)+'–'+chFmt(b)+'\u2069';}
 function chDist(p,price){return price>0?chPct((p/price-1)*100):'';}
 
 /* שם הנכס בעברית: n = עם ה' הידיעה, b = "ב...", l = "ל..." (בלי ה' כפולה: "בביטקוין", "ב-S&P 500") */
@@ -114,7 +117,7 @@ function chAnsBos(c,a,nm,tf,tz){const L=c.m.L;if(!L)return chNoData(nm,'מבנה
   marks:[{p:l.level,label:l.kind+(l.d>0?' ▲':' ▼')}]};}
 function chAnsFvg(c,a,nm,tf,tz){const L=c.m.L;if(!L)return chNoData(nm,'FVG');const P=L.price,op=L.fvg.filter(z=>z.status!=='filled').sort((x,y)=>Math.abs((x.lo+x.hi)/2-P)-Math.abs((y.lo+y.hi)/2-P));
  if(!op.length)return {text:`אין כרגע FVG פתוח ${nm.b} (גרף ${CH_TFN[tf]}, ${100} הנרות האחרונים). כל הפערים שנמצאו כבר התמלאו.`,marks:[]};
- const sh=op.slice(0,4);return {text:`פערי FVG פתוחים ${nm.b}, גרף ${CH_TFN[tf]} (${op.length} סה״כ, הקרובים למחיר ${chFmt(P)}):\n`+sh.map(z=>`• ${z.type==='bull'?'פער עולה ▲':'פער יורד ▼'}: אזור ${chFmt(z.lo)}–${chFmt(z.hi)}${z.status==='partial'?' (התמלא חלקית)':''}, נוצר ב-${chDayHm(z.t,tz)}`).join('\n')+'\nהפער מחושב לפי הזנבות (שיא/שפל), והתמלאות = המחיר חזר לתוך האזור.',
+ const sh=op.slice(0,4);return {text:`פערי FVG פתוחים ${nm.b}, גרף ${CH_TFN[tf]} (${op.length} סה״כ, הקרובים למחיר ${chFmt(P)}):\n`+sh.map(z=>`• ${z.type==='bull'?'פער עולה ▲':'פער יורד ▼'}: אזור ${chRange(z.lo,z.hi)}${z.status==='partial'?' (התמלא חלקית)':''}, נוצר ב-${chDayHm(z.t,tz)}`).join('\n')+'\nהפער מחושב לפי הזנבות (שיא/שפל), והתמלאות = המחיר חזר לתוך האזור.',
   marks:sh.map(z=>({lo:z.lo,hi:z.hi,label:'FVG '+(z.type==='bull'?'▲':'▼')}))};}
 function chAnsLiq(c,a,nm,tf,tz){const L=c.m.L;if(!L)return chNoData(nm,'נזילות');const P=L.price,mk=[],ln=[];
  const eq=L.eq.filter(z=>z.status!=='broken');
@@ -144,7 +147,7 @@ function chAnsCtx(c,q){const X=c.cx||{};if(!['vix','dxy'].some(k=>X[k]&&X[k].v!=
  return {text:`מדדי הקשר (מידע בלבד, לא משפיעים על איתותים):\n${ln.join('\n')}\nהנתונים מ-Yahoo דרך קובץ שמתעדכן באתר, באיחור של עד כ-20 דקות ("כמעט חי").`,asOf:at,src:X.src||'Yahoo (קובץ באתר)',marks:[]};}
 function chAnsHeat(c,a,nm,q){const H=c.heat;if(!H)return chNoData('מפת החום');const P=H.price;
  if(H.kind==='vp'){if(H.na)return {text:`פרופיל נפח ${nm.l}: לא זמין כרגע${H.why?' ('+H.why+')':''}.`,marks:[],na:true};
-  return {text:`${nm.l} אין מפת עומק חיה (מדד). במקום זה, פרופיל נפח מחושב מנרות 5 דקות (${H.days} ימי מסחר אחרונים):\nPOC (הרמה עם הכי הרבה נפח): ${chFmt(H.poc)}${P?' ('+chDist(H.poc,P)+')':''}.\nאזורי נפח גבוה: `+H.nodes.map(z=>`${chFmt(z.lo)}–${chFmt(z.hi)}`).join(', ')+`.\nמחושב, לא נתון ישיר מהבורסה.`,asOf:H.t,src:H.src,
+  return {text:`${nm.l} אין מפת עומק חיה (מדד). במקום זה, פרופיל נפח מחושב מנרות 5 דקות (${H.days} ימי מסחר אחרונים):\nPOC (הרמה עם הכי הרבה נפח): ${chFmt(H.poc)}${P?' ('+chDist(H.poc,P)+')':''}.\nאזורי נפח גבוה: `+H.nodes.map(z=>`${chRange(z.lo,z.hi)}`).join(', ')+`.\nמחושב, לא נתון ישיר מהבורסה.`,asOf:H.t,src:H.src,
   marks:[{p:H.poc,label:'POC'},...H.nodes.map(z=>({lo:z.lo,hi:z.hi,label:'נפח גבוה'}))]};}
  if(H.kind==='liq'){if(H.na)return {text:`מפת הליקווידציה ${nm.l}: לא זמין כרגע${H.why?' ('+H.why+')':''}.`,marks:[],na:true};
   const fm=z=>`${chFmt(z.p)} (${chDist(z.p,P)})`;return {text:`מפת הליקווידציה (מודל מנרות Binance Futures, ${H.iv}) ${nm.l}, מחיר ${chFmt(P)}:\nאשכולות מעל המחיר: ${H.up.length?H.up.map(fm).join(', '):'אין'}.\nאשכולות מתחת למחיר: ${H.dn.length?H.dn.map(fm).join(', '):'אין'}.\nזה מודל (מינוף משוער לפי נפח), לא רשימת פוזיציות אמיתית.`,asOf:H.t,src:H.src,

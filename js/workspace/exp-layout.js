@@ -16,7 +16,7 @@ function exp1Html(mood){const now=Date.now(),open=Object.keys(SESS).filter(k=>se
  const rows=lt.slice(0,5).map(s=>{const x=LT.px[s.asset],m=x?ltMetrics(s,x.p):null,p=ASSET_PROFILES[s.asset]||{short:s.asset};
   return `<div class="srow" onclick="openSig('${s.key}')"><b>${esc(p.short)}</b><span class="badge b-pu">${s.eng==='DD'?'יומי':s.tf}</span><span>${s.d>0?'▲':'▼'}</span><span class="${m?(m.R>=0?'g':'r'):'muted'}" style="margin-inline-start:auto">${m?(m.R>=0?'+':'')+m.R.toFixed(2)+'R':'ממתין למחיר'}</span></div>`;}).join('');
  return `<div class="exp1-card two-col"><div class="card"><div class="card-header"><h3>מה מצב השוק</h3></div><p style="font-size:1.15rem;font-weight:700;margin-bottom:8px">${esc(mood)}</p>
-  <div class="kv"><div><span>פחד וחמדנות</span>${HM.fg?HM.fg.v+' · '+esc(HM.fg.l):'—'}</div><div><span>סשנים פתוחים</span>${open.length?esc(open.join(' + ')):'אין'}</div><div><span>ניתוח הבוקר</span>${com}</div></div></div>
+  <div class="kv"><div><span>פחד וחמדנות</span>${HM.fg?HM.fg.v+' · '+esc(CH_FNG[String(HM.fg.l).toLowerCase()]||HM.fg.l):'—'}</div><div><span>סשנים פתוחים</span>${open.length?esc(open.join(' + ')):'אין'}</div><div><span>ניתוח הבוקר</span>${com}</div></div></div>
  <div class="card"><div class="card-header"><h3>מה מצבי</h3><button class="mini-btn" onclick="switchSector('signals',document.querySelector('[data-sec=signals]'))">לאיתותים</button></div>
   <div class="kv"><div><span>עסקאות פתוחות</span>${lt.length}</div><div><span>נסגרו</span>${st.n}</div><div><span>נטו</span><b class="${st.sr>=0?'g':'r'}">${st.n?(st.sr>=0?'+':'')+st.sr.toFixed(1)+'R':'-'}</b></div></div>${rows||'<p class="muted small" style="margin-top:6px">אין עסקה פתוחה.</p>'}</div>
  <div class="exp1-more" style="grid-column:1/-1;text-align:center"><button class="mini-btn" onclick="$('homeRoot').classList.toggle('exp1-all')">הצג/הסתר את שאר דף הבית</button></div></div>`;}
@@ -43,7 +43,7 @@ function exp10Paint(){const sec=$('sector-analysis');if(!sec)return;let r=$('exp
  if(!r){r=document.createElement('div');r.id='exp10Row';r.className='exp10-row';sec.insertBefore(r,sec.firstChild);}
  const keys=Object.keys(ASSET_PROFILES);if(!keys.some(k=>HM.q[k])&&!HM.busy)homeLoad().then(()=>{if(flagOn('exp10'))exp10Paint();});
  r.innerHTML=keys.map(k=>{const q=HM.q[k],p=ASSET_PROFILES[k],s=HM.sp[k],up=q?q.ch>=0:true;
-  return `<button type="button" class="exp10-t ${k===currentAsset?'on':''}" onclick="selectAsset('${k}')" aria-label="${esc(p.short)}"><b>${esc(p.short)}</b><span class="${q?(up?'g':'r'):'muted'}">${q?fmtP(q.p)+' '+(q.ch>=0?'+':'')+q.ch.toFixed(1)+'%':'—'}</span>${s?spark(s.c,up):''}</button>`;}).join('')+`<span class="muted small exp10-src">${HM.t?'עודכן '+new Date(HM.t).toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem'}):''}</span>`;}
+  return `<button type="button" class="exp10-t ${k===currentAsset?'on':''}" onclick="selectAsset('${k}')" aria-label="${esc(p.short)}"><b>${esc(p.short)}</b><span dir="ltr" style="text-align:right" class="${q?(up?'g':'r'):'muted'}">${q?fmtP(q.p)+' '+(q.ch>=0?'+':'')+q.ch.toFixed(1)+'%':'—'}</span>${s?spark(s.c,up):''}</button>`;}).join('')+`<span class="muted small exp10-src">${HM.t?'עודכן '+new Date(HM.t).toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem'}):''}</span>`;}
 
 /* ---------- 12. אקדמיה, מילון ומשחק שחזור בלשונית אחת ---------- */
 const EXP12_PARTS=[['lessons','שיעורים',()=>acLessons()],['gloss','מילון',()=>acGloss()],['replay','משחק שחזור עסקה',()=>acReplay()]];

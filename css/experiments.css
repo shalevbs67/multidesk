@@ -40,5 +40,5 @@ body.exp14 .nav-btn svg{color:inherit}
 body.exp14 .btn-accent{background:rgba(255,255,255,.14);color:inherit;box-shadow:none}
 
 /* 15. מצב פוקוס: מסתיר פרטים משניים. הכפתור מופיע רק כשהמתג דולק */
-.exp15-btn{position:fixed;bottom:18px;inset-inline-end:18px;z-index:60;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--border);background:var(--card,#121822);color:inherit;font:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.exp15-btn{position:fixed;bottom:76px;inset-inline-end:18px;z-index:60;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--border);background:var(--card,#121822);color:inherit;font:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 body.exp15.focus #tickerTape,body.exp15.focus .lx-hero,body.exp15.focus .hero-r,body.exp15.focus .hero-bg,body.exp15.focus #smcCard,body.exp15.focus .sector p.muted.small{display:none!important}
