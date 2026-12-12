@@ -2,7 +2,8 @@
    הנתונים: appData.exp = {id:{on,since}} ו-appData.expLog = [{t,id,on}]. כיבוי ניסוי לא מוחק שום נתון. */
 
 const EXP=[
- {id:'anatomy',n:'אנטומיה',d:'לשונית "🧩 אנטומיה" בחדר הניתוחים: תרחיש מסחר כאובייקט תלת-ממדי מפורק, עד הנתון הגולמי, עם משחק ג׳נגה שמחשב מחדש את פסק הוועדה.',def:1,pl:false}
+ {id:'anatomy',n:'אנטומיה',d:'לשונית "🧩 אנטומיה" בחדר הניתוחים: תרחיש מסחר כאובייקט תלת-ממדי מפורק, עד הנתון הגולמי, עם משחק ג׳נגה שמחשב מחדש את פסק הוועדה.',def:1,pl:false},
+ {id:'floor',n:'הזירה',d:'לשונית "🎬 הזירה" בחדר הניתוחים: עולם מונפש שבו 6 סוכני הוועדה מסתובבים בין תחנות, מביאים "שים לב" מנתונים אמיתיים, מתווכחים ומלמדים.',def:1,pl:false}
 ];
 function expState(id){const E=appData.exp||(appData.exp={});if(!E[id]){const d=EXP.find(x=>x.id===id);E[id]={on:d&&d.def?1:0,since:Date.now()};}return E[id];}
 function expOn(id){return !!expState(id).on;}

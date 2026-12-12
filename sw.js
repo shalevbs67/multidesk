@@ -1,8 +1,8 @@
 // Service worker: מטמון לעבודה בלי רשת.
 // חשוב: בכל שינוי בקבצים יש להעלות את מספר הגרסה ב-C, ולהוסיף כל קובץ חדש ל-F
 // (הבדיקה tests/static.test.js מוודאת שכל קבצי css/ ו-js/ מופיעים כאן).
-const C='md-shell-v21',F=['./','index.html','manifest.json','icon-192.png','icon-512.png','icon-180.png',
-'css/base.css','css/theme-v2.css','css/asset-picker.css','css/theme-v3.css','css/home.css','css/ai-room.css','css/committee.css','css/chat.css','css/anatomy.css',
+const C='md-shell-v22',F=['./','index.html','manifest.json','icon-192.png','icon-512.png','icon-180.png',
+'css/base.css','css/theme-v2.css','css/asset-picker.css','css/theme-v3.css','css/home.css','css/ai-room.css','css/committee.css','css/chat.css','css/anatomy.css','css/floor.css',
 'js/core/utils.js','js/core/state.js','js/core/storage.js','js/core/archive.js',
 'js/data/assets.js','js/data/market.js','js/data/sources.js','js/data/intraday.js',
 'js/signals/indicators.js','js/signals/strategies.js','js/signals/backtest.js','js/signals/signals-ui.js','js/signals/quick-view.js','js/signals/history.js','js/signals/quality-gate.js','js/signals/strategy-report.js','js/signals/live-scenarios.js','js/signals/export.js','js/signals/ma-stack.js','js/signals/day-desk.js','js/signals/day-desk-ui.js',
@@ -10,7 +10,7 @@ const C='md-shell-v21',F=['./','index.html','manifest.json','icon-192.png','icon
 'js/academy/content.js','js/academy/data.js','js/academy/academy.js','js/academy/lessons-extra.js','js/academy/patterns.js','js/academy/scenarios.js',
 'js/news/sessions-events.js','js/news/morning.js',
 'js/workspace/routine.js','js/workspace/performance.js','js/workspace/publish.js','js/workspace/protect.js','js/workspace/experiments.js','js/workspace/lab.js','js/workspace/report.js','js/workspace/arena.js','js/workspace/achievements.js',
-'js/committee/ai-room.js','js/committee/engine.js','js/committee/skills.js','js/committee/signals-bridge.js','js/committee/six.js','js/committee/desk.js','js/committee/anatomy.js',
+'js/committee/ai-room.js','js/committee/engine.js','js/committee/skills.js','js/committee/signals-bridge.js','js/committee/six.js','js/committee/desk.js','js/committee/anatomy.js','js/committee/floor-theme.js','js/committee/floor.js',
 'js/app/shell.js','js/app/asset-picker.js','js/app/nav.js','js/app/home.js','js/app/command-palette.js','js/app/pwa.js','js/app/chat.js','js/app/main.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});

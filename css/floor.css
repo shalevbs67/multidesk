@@ -1,0 +1,20 @@
+/* הזירה (פיילוט): מסגרת הממשק סביב הקנבס. הציור עצמו בקנבס, לפי ערכת העיצוב (floor-theme.js) */
+.fl-root{--fl-bg:#eef0f2;--fl-card:#fff;--fl-ink:#2b3340;--fl-mut:#6f7884;--fl-line:#d5dae0;--fl-gold:#c39a2e;--fl-pro:#2f8f5b;--fl-con:#b3362c;
+ background:var(--fl-bg);color:var(--fl-ink);border-radius:14px;padding:10px;border:1px solid var(--fl-line)}
+.fl-root.fl-dark{--fl-bg:#141a22;--fl-card:#1d252f;--fl-ink:#dfe5ec;--fl-mut:#8c96a3;--fl-line:#2d3743}
+.fl-root .muted{color:var(--fl-mut)}
+.fl-root .mini-btn{background:var(--fl-card);color:var(--fl-ink);border:1px solid var(--fl-line)}
+.fl-root .mini-btn.on{border-color:var(--fl-gold);box-shadow:inset 0 0 0 1px var(--fl-gold)}
+.fl-bar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-bottom:8px}
+.fl-sp{flex:1}
+.fl-note{font-size:.82rem;background:var(--fl-card);border:1px dashed var(--fl-line);border-radius:8px;padding:6px 8px;margin-bottom:8px}
+.fl-stage{position:relative;height:300px;border-radius:12px;overflow:hidden;border:1px solid var(--fl-line);touch-action:none;background:var(--fl-card)}
+.fl-stage canvas{width:100%;height:100%;display:block;cursor:grab}
+.fl-ov{position:absolute;inset:0;pointer-events:none}
+.fl-side{margin-top:8px;background:var(--fl-card);border:1px solid var(--fl-line);border-radius:12px;padding:10px 12px;min-height:44px}
+.fl-side-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}.fl-side-h .mini-btn{margin-inline-start:auto}
+.fl-hint{color:var(--fl-mut);font-size:.88rem}
+.fl-why{margin:6px 0;padding:5px 8px;border-inline-start:3px solid var(--fl-gold);background:rgba(195,154,46,.08);font-size:.88rem}
+.fl-dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+.fl-c-news{background:#c8553d}.fl-c-scan{background:#3d6fb6}.fl-c-time{background:#7b5ea7}.fl-c-exit{background:#2f8f5b}.fl-c-tm{background:#2a9d9a}.fl-c-risk{background:#9c7a22}
+.fl-m{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums}
