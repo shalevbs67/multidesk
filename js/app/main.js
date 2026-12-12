@@ -35,3 +35,4 @@ setInterval(()=>{if(currentSector==='signals'&&!document.hidden)ddRefresh(false)
 setInterval(()=>{if(currentSector==='signals'&&!document.hidden){try{cm6Live();}catch(e){}}},60000); /* ועדת 6 התפקידים: ניהול עסקאות פתוחות */
 /* הזירה: הלולאה נעצרת כשהמסך מוסתר, וחוזרת כשהוא שוב גלוי */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{flWake();}catch(e){}}});
+setInterval(()=>{try{flTickEngine();}catch(e){}},60000); /* הזירה: סריקת "שים לב" כל דקה כשהלשונית פתוחה */

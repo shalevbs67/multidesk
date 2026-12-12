@@ -33,7 +33,8 @@ function fltMake(id,n,pal,cast){return {id,n,pal,cast:cast||FLT_CAST,
   fltPoly(c,V,[[0,0,0],[0,D,0],[0,D,.25],[0,0,.25]],P.wallS,P.line);
   (W.wins||[]).forEach(w=>this.window(c,V,w,W));
   if(W.tide)this.tide(c,V,W.tide,W);
-  if(W.clock)this.clock(c,V,W.clock,W);},
+  if(W.clock)this.clock(c,V,W.clock,W);
+  if(W.wxNo&&W.clock)fltText(c,V,W.clock.x,0,1.05,'מזג אוויר (תנודתיות): אין מקור','600 9px system-ui',P.muted);},
  window(c,V,w,W){const P=pal,x=w.x,z0=2.3,z1=4.3,ww=1.9;
   const a=V.p(x,0,z1),b=V.p(x+ww,0,z0),g=c.createLinearGradient(0,a[1],0,b[1]);
   if(W.sky){g.addColorStop(0,W.sky[0]);g.addColorStop(1,W.sky[1]);}else{g.addColorStop(0,P.noSrc);g.addColorStop(1,P.noSrc);}
