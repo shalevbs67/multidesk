@@ -45,7 +45,7 @@ function agMkt(){const D=AG.d;
 // ===== בדיקת פוזיציה: הסוכנים מתווכחים, מנהל הסיכונים מכריע =====
 const PV={dir:'long',busy:false,cur:null};
 function agRender(){const r=$('agRoot');if(!r)return;
- r.innerHTML=agTabs()+agBody();}
+ r.innerHTML=agTabs()+agBody();if(AG.view==='anat')try{anxAfter();}catch(e){}}
 function pvNum(id){const v=parseFloat(String(($(id)||{}).value||'').replace(/,/g,''));return isFinite(v)?v:NaN;}
 function pvHtml(){const keys=Object.keys(ASSET_PROFILES),P=PV.cur,rk=appData.risk||{};const hist=(appData.posReviews||[]).slice(0,12);
  const f=PV.form||{a:currentAsset in ASSET_PROFILES?currentAsset:'XAUUSD'};
