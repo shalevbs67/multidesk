@@ -1,4 +1,4 @@
-// דמויות הסוכנים: כל חלק גוף מאוחד לרשת אחת עם צבעי קודקודים (מעט קריאות ציור = מהיר).
+// דמויות הסוכנים (רובוטים): כל חלק גוף מאוחד לרשת אחת עם צבעי קודקודים (מעט קריאות ציור = מהיר).
 // מפרקים: אגן, גו, ראש, כתפיים/מרפקים, ירכיים/ברכיים. תנוחות: ישיבה (הקלדה, דיבור) והליכה.
 import * as THREE from '../vendor/three.bundle.js';
 
@@ -38,44 +38,38 @@ export function laptop() {
 export const IDLE = new THREE.MeshBasicMaterial({ color: '#16304f', toneMapped: false });
 
 const HIPY = { sit: 0.56, stand: 0.95 };
+// סוכן = רובוט: מעטפת לבנה מבריקה, מפרקים כהים, מצחייה כהה עם פס עיניים זוהר בצבע הסוכן, ונורת חזה.
+// אותם מפרקים ושמות כמו קודם (pelvis, torso, head, arm/fore, hip/knee), כך שהאנימציה והתנועה לא משתנות.
+const MAT_BOT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.12 });
+const GLOW = {}; const glow = c => GLOW[c] = GLOW[c] || new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+const SHELL = '#e8edf4', SHELL2 = '#cfd7e3', JOINT = '#1a2132', VISOR = '#070b14';
 export function person(ag) {
-  const root = new THREE.Group(), P = {}, sk = ag.skin, sh = ag.shirt, pa = ag.pants || '#262c3a', ha = ag.hair;
+  const root = new THREE.Group(), P = {}, col = ag.color || '#3aa0ff';
   const pelvis = new THREE.Group(); pelvis.position.set(0, HIPY.sit, 0.02); root.add(pelvis); P.pelvis = pelvis;
-  pelvis.add(merged([[BOX(0.34, 0.14, 0.24), pa, [0, 0.02, 0]]]));
-  // רגליים
+  pelvis.add(merged([[BOX(0.3, 0.12, 0.22), JOINT, [0, 0.02, 0]], [BOX(0.32, 0.07, 0.24), SHELL2, [0, -0.03, 0]]], MAT_BOT));
   [-1, 1].forEach(s => {
     const hip = new THREE.Group(); hip.position.set(s * 0.1, 0, 0); pelvis.add(hip);
-    hip.add(merged([[CAP(0.075, 0.3), pa, [0, -0.2, 0]]]));
+    hip.add(merged([[SPH(0.06, 12), JOINT, [0, 0, 0]], [CAP(0.07, 0.26), SHELL, [0, -0.21, 0]]], MAT_BOT));
     const knee = new THREE.Group(); knee.position.y = -0.42; hip.add(knee);
-    knee.add(merged([[CAP(0.062, 0.34), pa, [0, -0.2, 0]], [BOX(0.1, 0.07, 0.22), '#14161b', [0, -0.43, -0.06]]]));
+    knee.add(merged([[SPH(0.055, 12), JOINT, [0, 0, 0]], [CAP(0.058, 0.3), SHELL, [0, -0.2, 0]], [BOX(0.1, 0.06, 0.22), JOINT, [0, -0.43, -0.05]]], MAT_BOT));
     P[s < 0 ? 'hipL' : 'hipR'] = hip; P[s < 0 ? 'kneeL' : 'kneeR'] = knee;
   });
-  // גו
   const torso = new THREE.Group(); torso.position.set(0, 0.06, 0.02); pelvis.add(torso); P.torso = torso;
-  torso.add(merged([[CAP(0.17, 0.3), sh, [0, 0.27, 0], [0, 0, 0], [1.08, 1, 0.72]], [new THREE.TorusGeometry(0.075, 0.018, 6, 16), sh, [0, 0.5, 0], [Math.PI / 2, 0, 0]], [BOX(0.06, 0.08, 0.012), ag.color, [-0.08, 0.32, -0.125]], [CAP(0.05, 0.06), sk, [0, 0.53, 0]]]));
-  // ראש
-  const head = new THREE.Group(); head.position.y = 0.68; torso.add(head); P.head = head;
-  const H = [[SPH(0.115, 24), sk, [0, 0, 0], [0, 0, 0], [0.92, 1.05, 0.98]], [SPH(0.018, 10), sk, [0, -0.01, -0.115], [0, 0, 0], [0.8, 1, 1.2]]];
-  [-1, 1].forEach(s => H.push([SPH(0.017, 10), '#f4f4f4', [s * 0.04, 0.015, -0.1]], [SPH(0.01, 8), '#141414', [s * 0.04, 0.015, -0.114]], [BOX(0.04, 0.008, 0.01), ha, [s * 0.042, 0.045, -0.106], [0, 0, s * 0.12]], [SPH(0.025, 8), sk, [s * 0.108, 0, 0], [0, 0, 0], [0.5, 1, 0.8]]));
-  const hs = ag.hairStyle;
-  if (hs !== 'bald' && hs !== 'mohawk') H.push([new THREE.SphereGeometry(0.124, 24, 14, 0, Math.PI * 2, 0, Math.PI * (hs === 'short' ? 0.42 : 0.5)), ha, [0, 0.01, 0.01], [0.25, 0, 0], [0.95, 1.05, 1.02]]);
-  if (hs === 'long') H.push([CAP(0.1, 0.18), ha, [0, -0.08, 0.06], [0, 0, 0], [1.05, 1, 0.45]]);
-  if (hs === 'bun') H.push([SPH(0.06, 12), ha, [0, 0.1, 0.1]]);
-  if (hs === 'curly') for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; H.push([SPH(0.045, 8), ha, [Math.cos(a) * 0.1, 0.06 + Math.sin(i * 1.7) * 0.03, Math.sin(a) * 0.1 + 0.02]]); }
-  if (hs === 'mohawk') H.push([BOX(0.035, 0.07, 0.2), ha, [0, 0.12, 0.01]]);
-  if (hs === 'bald') H.push([SPH(0.1, 14), ha, [0, -0.07, -0.03], [0, 0, 0], [0.95, 0.55, 0.7]]);
-  if (ag.glasses) [-1, 1].forEach(s => H.push([new THREE.TorusGeometry(0.024, 0.004, 6, 14), '#111', [s * 0.04, 0.015, -0.118]]));
-  head.add(merged(H));
-  const mouth = new THREE.Mesh(BOX(0.04, 0.008, 0.01), new THREE.MeshStandardMaterial({ color: '#7a3b33' })); mouth.position.set(0, -0.05, hs === 'bald' ? -0.118 : -0.105); head.add(mouth); P.mouth = mouth;
-  // ידיים
+  torso.add(merged([[CAP(0.09, 0.12), JOINT, [0, 0.1, 0]], [CAP(0.16, 0.2), SHELL, [0, 0.33, 0], [0, 0, 0], [1.12, 1, 0.74]], [BOX(0.2, 0.05, 0.16), SHELL2, [0, 0.47, 0]], [new THREE.CylinderGeometry(0.035, 0.045, 0.12, 12), JOINT, [0, 0.55, 0]]], MAT_BOT));
+  const core = new THREE.Mesh(new THREE.CircleGeometry(0.03, 20), glow(col)); core.position.set(0, 0.36, -0.124); core.rotation.y = Math.PI; torso.add(core);
+  const head = new THREE.Group(); head.position.y = 0.7; torso.add(head); P.head = head;
+  head.add(merged([[SPH(0.118, 24), SHELL, [0, 0.01, 0.01], [0, 0, 0], [0.95, 1.02, 1.04]], [new THREE.SphereGeometry(0.112, 24, 14, Math.PI * 0.62, Math.PI * 0.76, Math.PI * 0.3, Math.PI * 0.38), VISOR, [0, 0.0, -0.008], [0, 0, 0], [1, 1, 1.06]],
+    [new THREE.CylinderGeometry(0.035, 0.035, 0.03, 16), JOINT, [-0.118, 0, 0], [0, 0, Math.PI / 2]], [new THREE.CylinderGeometry(0.035, 0.035, 0.03, 16), JOINT, [0.118, 0, 0], [0, 0, Math.PI / 2]]], MAT_BOT));
+  // פס עיניים זוהר: "מדבר" = הבהוב, ולכן הוא משמש כמו הפה של הדמות הקודמת
+  const eyes = new THREE.Mesh(BOX(0.12, 0.016, 0.01), glow(col)); eyes.position.set(0, 0.012, -0.121); head.add(eyes); P.mouth = eyes;
+  [-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.RingGeometry(0.02, 0.028, 18), glow(col)); e.position.set(s * 0.135, 0, 0); e.rotation.y = s * Math.PI / 2; head.add(e); });
   [-1, 1].forEach(s => {
-    const shd = new THREE.Group(); shd.position.set(s * 0.21, 0.43, 0); torso.add(shd); shd.rotation.set(0.55, 0, s * 0.12);
-    shd.add(merged([[CAP(0.055, 0.22), sh, [0, -0.14, 0]]]));
+    const shd = new THREE.Group(); shd.position.set(s * 0.215, 0.43, 0); torso.add(shd); shd.rotation.set(0.55, 0, s * 0.12);
+    shd.add(merged([[SPH(0.07, 14), SHELL2, [0, 0, 0]], [CAP(0.05, 0.2), SHELL, [0, -0.15, 0]]], MAT_BOT));
     const el = new THREE.Group(); el.position.y = -0.28; el.rotation.x = 1.15; shd.add(el);
-    el.add(merged([[CAP(0.045, 0.2), sk, [0, -0.12, 0]], [SPH(0.05, 10), sk, [0, -0.26, 0], [0, 0, 0], [0.9, 0.6, 1.2]]]));
+    el.add(merged([[SPH(0.045, 10), JOINT, [0, 0, 0]], [CAP(0.042, 0.18), SHELL, [0, -0.12, 0]], [BOX(0.07, 0.08, 0.04), JOINT, [0, -0.26, 0]]], MAT_BOT));
     P[s < 0 ? 'armL' : 'armR'] = shd; P[s < 0 ? 'foreL' : 'foreR'] = el;
   });
-  // תיבת פגיעה בלתי נראית ללחיצה (במקום לבדוק כל חלק)
   const hit = new THREE.Mesh(BOX(0.6, 1.5, 0.8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(0, 0.75, -0.1); root.add(hit);
   root.userData.parts = P; root.userData.hit = hit; root.userData.pose = 'sit';
   setPose(root, 'sit');
@@ -98,7 +92,7 @@ export function animate(p, t, st, ph) {
     P.kneeL.rotation.x = -Math.max(0, -Math.sin(f)) * 0.7 * w; P.kneeR.rotation.x = -Math.max(0, Math.sin(f)) * 0.7 * w;
     P.armL.rotation.x = -Math.sin(f) * 0.45 * w + (st.talk ? 0.3 : 0); P.armR.rotation.x = Math.sin(f) * 0.45 * w + (st.talk ? 0.6 + Math.sin(t * 3) * 0.2 : 0);
     P.pelvis.position.y = HIPY.stand + Math.abs(Math.sin(f)) * 0.025 * w;
-    P.mouth.scale.y = st.talk ? 1 + Math.abs(Math.sin(t * 13)) * 2.6 : 1;
+    P.mouth.scale.y = st.talk ? 1 + Math.abs(Math.sin(t * 13)) * 1.6 : 1;
     P.head.rotation.y *= 0.9; P.head.rotation.x = st.talk ? Math.sin(t * 5) * 0.03 : 0;
     return;
   }
@@ -107,7 +101,7 @@ export function animate(p, t, st, ph) {
   P.foreL.rotation.x = 1.15 + (typing ? Math.sin(t * 14 + ph) * 0.07 : 0) + (st.talk ? Math.sin(t * 3.1) * 0.25 : 0);
   P.foreR.rotation.x = 1.15 + (typing ? Math.sin(t * 13 + ph + 1.4) * 0.07 : 0) + (st.talk ? Math.sin(t * 2.7 + 1) * 0.2 : 0);
   P.armR.rotation.z = 0.12 + (st.talk ? 0.15 + Math.sin(t * 2) * 0.1 : 0);
-  P.mouth.scale.y = st.talk ? 1 + Math.abs(Math.sin(t * 13)) * 2.6 : 1;
+  P.mouth.scale.y = st.talk ? 1 + Math.abs(Math.sin(t * 13)) * 1.6 : 1;
   let yaw = Math.sin(t * 0.4 + ph) * 0.05, pitch = 0.25;
   if (st.look) {
     P.head.getWorldPosition(tmpV); const d = st.look.clone().sub(tmpV);

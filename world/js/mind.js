@@ -19,11 +19,11 @@ export function dataQuality(id) {
   if (!s || !s.k1h || !s.rep1h) { const q = { score: 0, label: 'אין מקור', why: ['אין נרות לנכס'] }; dqc.set(id, { t: Date.now(), q }); return q; }
   if (s.replay) { sc = 70; why.push('שחזור: נתוני עבר אמיתיים, בלי מחיר חי'); }
   else if (s.live && !/Yahoo/.test(s.src || '')) { sc = 96; why.push('לייב: ' + s.src); }
-  else if (s.live) { sc = 86; why.push('לייב דרך פרוקסי ציבורי (פחות יציב)'); }
+  else if (s.live) { sc = 86; why.push('לייב דרך פרוקסי ציבורי, פחות יציב'); }
   else { sc = 62; why.push('קובץ גיבוי באיחור'); }
   if (/קירוב/.test(s.src || '')) { sc -= 6; why.push('מקור בקירוב'); }
   const k = s.k1h, n = k.length;
-  if (n < 150) { sc -= 25; why.push(`רק ${n} נרות שעה`); } else if (n < 300) { sc -= 10; why.push(`${n} נרות שעה (פחות מ-300)`); }
+  if (n < 150) { sc -= 25; why.push(`רק ${n} נרות שעה`); } else if (n < 300) { sc -= 10; why.push(`${n} נרות שעה, פחות מ-300`); }
   if (!s.replay) {
     const ageH = (Date.now() - k[n - 1].t) / 36e5, d = new Date().getUTCDay(), weekend = (d === 6 || d === 0) && !CRYPTO.has(id);
     if (ageH > 3 && !weekend) { const p = Math.min(30, Math.round((ageH - 2) * 3)); sc -= p; why.push(`הנר האחרון לפני ${ageH.toFixed(0)} שעות`); }
@@ -35,7 +35,7 @@ export function dataQuality(id) {
   const q = { score: sc, label: sc >= 85 ? 'גבוהה' : sc >= 65 ? 'בינונית' : 'נמוכה', why };
   dqc.set(id, { t: Date.now(), q }); return q;
 }
-export const dqTag = id => { const q = dataQuality(id); return `איכות נתונים ${q.score}/100 (${q.label})`; };
+export const dqTag = id => { const q = dataQuality(id); return `איכות נתונים ${q.score}/100, ${q.label}`; };
 
 // ================= מוניטין =================
 // p מכווץ לכיוון 50% במדגם קטן. כיול: האם ביטחון גבוה באמת צודק יותר? כיול הפוך מוריד מוניטין
@@ -44,16 +44,16 @@ export function reputation(agId, assetId) {
   const p = (a.h + 5) / (a.n + 10); let cal = 0;
   const b = (H.cal[agId] || []).filter(x => x.n >= 6); if (b.length >= 2) { const lo = b[0], hi = b[b.length - 1]; cal = hi.h / hi.n >= lo.h / lo.n ? 3 : -3; }
   const score = clamp(Math.round(p * 100 + cal), 5, 95);
-  return { score, n: a.n, p, cal, text: `מוניטין ${score} (${a.n} בדיקות${cal > 0 ? ', ביטחון מכויל' : cal < 0 ? ', ביטחון לא מכויל' : ''})` };
+  return { score, n: a.n, p, cal, text: `מוניטין ${score}, ${a.n} בדיקות${cal > 0 ? ', ביטחון מכויל' : cal < 0 ? ', ביטחון לא מכויל' : ''}` };
 }
 
 // ================= משטר שוק =================
 export function regimeNow(id) { const s = market[id]; return s && s.rep1h ? regimeOf(s.rep1h, s.rep4h) : null; }
 export function regimeFit(agId, id) {
   const reg = regimeNow(id), r = reg && (H.reg[agId] || {})[reg], o = H.acc[agId];
-  if (!reg || !r || r.n < 12 || !o) return { f: 1, reg, text: reg ? `משטר: ${REG_HE[reg]} (אין מדגם לסוכן במשטר הזה)` : '' };
+  if (!reg || !r || r.n < 12 || !o) return { f: 1, reg, text: reg ? `משטר: ${REG_HE[reg]}, אין מדגם לסוכן במשטר הזה` : '' };
   const pr = (r.h + 3) / (r.n + 6), po = (o.h + 5) / (o.n + 10), f = clamp(1 + (pr - po) * 1.5, 0.8, 1.2);
-  return { f, reg, pr, n: r.n, text: `במשטר ${REG_HE[reg]} הדיוק שלי ${pct(pr)} ב-${r.n} בדיקות (בדרך כלל ${pct(po)}), ולכן משקל ×${f.toFixed(2)}` };
+  return { f, reg, pr, n: r.n, text: `במשטר ${REG_HE[reg]} הדיוק שלי ${pct(pr)} ב-${r.n} בדיקות, בדרך כלל ${pct(po)}, ולכן משקל ×${f.toFixed(2)}` };
 }
 
 // ================= כללי זהירות מטעויות =================
@@ -63,7 +63,7 @@ export function cautionRules(agId) {
   const po = (o.h + 5) / (o.n + 10), out = [];
   for (const [c, x] of Object.entries(H.cond[agId] || {})) {
     if (x.n < 15) continue; const pc = (x.h + 3) / (x.n + 6);
-    if (po - pc >= 0.1) out.push({ c, pc, po, n: x.n, cut: Math.min(20, Math.round((po - pc) * 60)), text: `כש${COND_HE[c]}, הדיוק שלי ${pct(pc)} (${x.n} בדיקות) לעומת ${pct(po)} בדרך כלל` });
+    if (po - pc >= 0.1) out.push({ c, pc, po, n: x.n, cut: Math.min(20, Math.round((po - pc) * 60)), text: `כש${COND_HE[c]}, הדיוק שלי ${pct(pc)}, ${x.n} בדיקות לעומת ${pct(po)} בדרך כלל` });
   }
   return out.sort((a, b) => b.cut - a.cut);
 }
@@ -80,7 +80,7 @@ export function think(agId, id) {
     const now = s && s.rep1h ? condsOf(v.stance, s.rep1h, s.rep4h) : [];
     rules = cautionRules(agId).filter(r => now.includes(r.c));
     for (const r of rules) { conf -= r.cut; notes.push(`כלל זהירות: ${r.text}, אז ${r.cut} נקודות פחות. הכיוון נשאר`); }
-    if (dq.score < 65) { conf *= 0.8; notes.push(`איכות נתונים ${dq.label} (${dq.score}): ביטחון ×0.8`); }
+    if (dq.score < 65) { conf *= 0.8; notes.push(`איכות נתונים ${dq.label}, ${dq.score}: ביטחון ×0.8`); }
     conf = clamp(Math.round(conf), 10, 95);
   }
   const r = { v, conf, conf0: v.conf, dq, rep, reg: rf, rules, notes };
@@ -140,14 +140,14 @@ export function recall(id, k = 15) {
 export function recallText(id) {
   const r = recall(id); if (!r) return null;
   const t = r.top[0], when = new Date(t.t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-  return `זיכרון אפיזודי: ${r.n} המצבים הכי דומים ב-${r.assets.length} נכסים (דמיון ${r.sim}, למשל ${byId(t.id).name} ${when}). ב-24 השעות שאחריהם: ${pct(r.up)} עלו, ${pct(r.dn)} ירדו, חציון ${r.med >= 0 ? '+' : ''}${r.med.toFixed(2)} ATR. זה דמיון סטטיסטי, לא הבטחה`;
+  return `זיכרון אפיזודי: ${r.n} המצבים הכי דומים ב-${r.assets.length} נכסים, דמיון ${r.sim}, למשל ${byId(t.id).name} ${when}. ב-24 השעות שאחריהם: ${pct(r.up)} עלו, ${pct(r.dn)} ירדו, חציון ${r.med >= 0 ? '+' : ''}${r.med.toFixed(2)} ATR. זה דמיון סטטיסטי, לא הבטחה`;
 }
 
 // ================= מורכבות ועומק חשיבה =================
 export function complexity(room, id) {
   const s = market[id], why = []; if (!s || !s.rep1h) return { score: 0, depth: 1, why: ['אין נתונים'] };
   let sc = 0; const vs = agentsIn(room).map(a => viewOf(a.id, id)).filter(isDirView), L = vs.filter(v => v.stance === 'long').length, S = vs.length - L;
-  if (vs.length >= 2) { const dis = Math.min(L, S) / Math.max(L, S); if (dis >= 0.5) { sc += 0.35; why.push(`חלוקה ${L}/${S} בחדר`); } else if (dis > 0) { sc += 0.15; why.push(`מיעוט חולק (${Math.min(L, S)})`); } }
+  if (vs.length >= 2) { const dis = Math.min(L, S) / Math.max(L, S); if (dis >= 0.5) { sc += 0.35; why.push(`חלוקה ${L}/${S} בחדר`); } else if (dis > 0) { sc += 0.15; why.push(`מיעוט חולק של ${Math.min(L, S)}`); } }
   const dq = dataQuality(id); if (dq.score < 65) { sc += 0.2; why.push(`איכות נתונים ${dq.label}`); }
   const e = nextEvent(), h = hoursTo(e); if (h > 0 && h < 24) { sc += 0.2; why.push(`אירוע בעוד ${h.toFixed(0)} שעות`); }
   if (regimeNow(id) === 'hivol') { sc += 0.2; why.push('תנודתיות חריגה'); }
@@ -182,7 +182,7 @@ export function torchStatus(t) {
   if (t.level == null || !isFinite(t.level)) return null;
   const p = s.price, a = s.rep1h.atr, d = (p - t.level) / a;
   if (Math.abs(d) > 40) return null; // המספר כנראה לא רמת מחיר
-  return Math.abs(d) < 0.15 ? `המחיר ממש על הרמה (${fmt(t.level)}): ההכרעה קרובה` : `המחיר ${fmt(p)}, ${Math.abs(d).toFixed(2)} ATR ${d > 0 ? 'מעל' : 'מתחת ל-'}${d > 0 ? ' ' : ''}${fmt(t.level)}`;
+  return Math.abs(d) < 0.15 ? `המחיר ממש על הרמה, ${fmt(t.level)}: ההכרעה קרובה` : `המחיר ${fmt(p)}, ${Math.abs(d).toFixed(2)} ATR ${d > 0 ? 'מעל' : 'מתחת ל-'}${d > 0 ? ' ' : ''}${fmt(t.level)}`;
 }
 
 // ================= מניעת חזרות =================

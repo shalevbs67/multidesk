@@ -3,15 +3,15 @@
 import { aggregate, analyze, last } from './ta.js';
 
 export const ASSETS = [
-  { id: 'XAU', name: 'זהב', en: 'XAU/USD', color: '#d9b45a', key: 'XAUUSD', file: 'GC_F', src: [['fut', 'XAUUSDT', 'Binance XAUUSDT'], ['spot', 'PAXGUSDT', 'PAXG (קירוב)']] },
+  { id: 'XAU', name: 'זהב', en: 'XAU/USD', color: '#d9b45a', key: 'XAUUSD', file: 'GC_F', src: [['fut', 'XAUUSDT', 'Binance XAUUSDT'], ['spot', 'PAXGUSDT', 'PAXG, קירוב']] },
   { id: 'XAG', name: 'כסף', en: 'XAG/USD', color: '#b9c2cc', key: 'XAGUSD', file: 'SI_F', src: [['fut', 'XAGUSDT', 'Binance XAGUSDT']] },
   { id: 'BTC', name: 'ביטקוין', en: 'BTC/USD', color: '#e09a45', key: 'BTCUSDT', file: 'BTC_USD', src: [['spot', 'BTCUSDT', 'Binance BTCUSDT'], ['bybit', 'BTCUSDT', 'Bybit']] },
   { id: 'ETH', name: 'את׳ריום', en: 'ETH/USD', color: '#8f9bd6', key: 'ETHUSDT', file: 'ETH_USD', src: [['spot', 'ETHUSDT', 'Binance ETHUSDT'], ['bybit', 'ETHUSDT', 'Bybit']] },
-  { id: 'NQ', name: 'נאסד״ק 100', en: 'NQ100', color: '#5fb3c0', key: 'NAS100', file: '_NDX', src: [['yahoo', '^NDX', 'Yahoo (פרוקסי ציבורי)']] },
-  { id: 'SPX', name: 'S&P 500', en: 'SPX', color: '#7fae86', key: 'US500', file: '_GSPC', src: [['yahoo', '^GSPC', 'Yahoo (פרוקסי ציבורי)']] },
-  { id: 'OIL', name: 'נפט WTI', en: 'USOIL', color: '#a38f86', key: 'USOIL', file: 'CL_F', src: [['yahoo', 'CL=F', 'Yahoo חוזה WTI (פרוקסי ציבורי)']] },
-  { id: 'EUR', name: 'יורו/דולר', en: 'EUR/USD', color: '#7aa6cc', key: 'EURUSD', file: 'EURUSD_X', src: [['spot', 'EURUSDT', 'Binance EURUSDT (קירוב: USDT≈דולר)'], ['yahoo', 'EURUSD=X', 'Yahoo (פרוקסי ציבורי)']] },
-  { id: 'ILS', name: 'דולר/שקל', en: 'USD/ILS', color: '#93b4cf', key: 'USDILS', file: 'ILS_X', src: [['yahoo', 'ILS=X', 'Yahoo (פרוקסי ציבורי)']] },
+  { id: 'NQ', name: 'נאסד״ק 100', en: 'NQ100', color: '#5fb3c0', key: 'NAS100', file: '_NDX', src: [['yahoo', '^NDX', 'Yahoo, פרוקסי ציבורי']] },
+  { id: 'SPX', name: 'S&P 500', en: 'SPX', color: '#7fae86', key: 'US500', file: '_GSPC', src: [['yahoo', '^GSPC', 'Yahoo, פרוקסי ציבורי']] },
+  { id: 'OIL', name: 'נפט WTI', en: 'USOIL', color: '#a38f86', key: 'USOIL', file: 'CL_F', src: [['yahoo', 'CL=F', 'Yahoo חוזה WTI, פרוקסי ציבורי']] },
+  { id: 'EUR', name: 'יורו/דולר', en: 'EUR/USD', color: '#7aa6cc', key: 'EURUSD', file: 'EURUSD_X', src: [['spot', 'EURUSDT', 'Binance EURUSDT, קירוב: USDT≈דולר'], ['yahoo', 'EURUSD=X', 'Yahoo, פרוקסי ציבורי']] },
+  { id: 'ILS', name: 'דולר/שקל', en: 'USD/ILS', color: '#93b4cf', key: 'USDILS', file: 'ILS_X', src: [['yahoo', 'ILS=X', 'Yahoo, פרוקסי ציבורי']] },
 ];
 export const byId = id => ASSETS.find(a => a.id === id);
 

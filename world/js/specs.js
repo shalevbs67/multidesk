@@ -13,7 +13,7 @@ export const DEF = {
   SPX: { sym: 'US500', size: 1, unit: 'יחידות מדד', q: 'USD', move: 10, moveTxt: '10 נקודות', fam: 'index', note: 'יש ברוקרים עם חוזה 10 או 50' },
   OIL: { sym: 'USOIL', size: 1000, unit: 'חביות', q: 'USD', move: 0.1, moveTxt: '10 סנט במחיר', fam: 'energy', note: '0.01 לוט = 10 חביות. יש ברוקרים עם חוזה 100 חביות' },
   EUR: { sym: 'EURUSD', size: 100000, unit: 'יורו', q: 'USD', move: 0.001, moveTxt: '10 פיפס', fam: 'fx', note: 'פיפ = 0.0001. 0.01 לוט: כל פיפ = 0.10$' },
-  ILS: { sym: 'USDILS', size: 100000, unit: 'דולר', q: 'ILS', move: 0.01, moveTxt: 'אגורה (100 פיפס)', fam: 'fx', note: 'הרווח נקבע בשקלים ומומר לדולר לפי השער' },
+  ILS: { sym: 'USDILS', size: 100000, unit: 'דולר', q: 'ILS', move: 0.01, moveTxt: 'אגורה, 100 פיפס', fam: 'fx', note: 'הרווח נקבע בשקלים ומומר לדולר לפי השער' },
 };
 export const SOURCES = ['IG: מפרט סחורות ב-MT5', 'BlackBull: Contract Specifications', 'Blueberry Markets: Top traded products', 'Capital.com: MT5 contract specification', 'IG: USD/ILS'];
 
@@ -34,7 +34,7 @@ export function spec(id) {
   const d = DEF[id]; if (!d) return null;
   const u = user[id] || {}, s = { ...d, ...Object.fromEntries(Object.entries(u).filter(([k, v]) => v != null && v !== '' && k !== 'at')) };
   s.custom = Object.keys(u).some(k => k !== 'at');
-  s.marginBy = u.margin != null ? 'אתה' : d.margin != null ? 'אתה (מהשיחה)' : null;
+  s.marginBy = u.margin != null ? 'אתה' : d.margin != null ? 'אתה, מהשיחה' : null;
   return s;
 }
 const price = id => { const m = market[id]; return m && m.price ? m.price : null; };

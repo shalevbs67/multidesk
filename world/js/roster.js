@@ -1,5 +1,5 @@
 // רשימת הסוכנים במתחם: 76 סוכנים, לפחות 6 בכל חדר רגיל. באולם המועצה יושבים 2 קבועים, והנציגים מגיעים מהחדרים. לכל סוכן "עדשה" (lens): הדרך שבה הוא קורא את השוק.
-// המראה (עור, שיער, חולצה) נגזר אוטומטית מהמזהה, כך שכל סוכן נראה אחרת וקבוע בין ביקורים.
+// כל סוכן הוא רובוט. צבע האור שלו נגזר מהמיקום ברשימה, בסולם כחול-טורקיז-סגול. שדות העור והשיער נשמרו לתאימות, כך שכל סוכן נראה אחרת וקבוע בין ביקורים.
 
 // [id, שם, מין, תפקיד, קיצור, חדר, עדשה, תיאור]
 const R = [
@@ -96,7 +96,7 @@ const R = [
 const SKINS = ['#f1c3a0', '#e0ac8a', '#d9a07c', '#c68863', '#b97a56', '#8d5a3b', '#f3cfb3', '#e6b48f', '#a86b48'];
 const HAIRS = ['#1a1a1a', '#2b1b12', '#3e2a1c', '#6d3b1f', '#d4a24c', '#9e9e9e', '#4e2c16', '#5d4037', '#111'];
 const STY = { f: ['long', 'bun', 'curly', 'long', 'bun'], m: ['short', 'short', 'bald', 'curly', 'mohawk', 'short'] };
-const COLORS = ['#3aa0ff', '#ff9a3c', '#7fae86', '#ba68c8', '#19d3c5', '#ff6b5b', '#ff6fb0', '#90a4ae', '#ffc23d', '#a6e34f', '#ff7a3d', '#99a1c6', '#80deea', '#ce93d8'];
+const COLORS = ['#3aa0ff', '#4fd0ff', '#19d3c5', '#9d7bff', '#5b7cff', '#2ee6d6', '#c06bff', '#7a8cff', '#3fe0c0', '#b07bff', '#5fb8ff', '#d47bff', '#8fd8ff', '#a8b8ff'];
 const PANTS = ['#262c3a', '#2d2a26', '#1f2f45', '#3a3a3a', '#463a2e'];
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = c => Math.max(0, Math.min(255, Math.round(c * k))); return '#' + [f(n >> 16), f(n >> 8 & 255), f(n & 255)].map(x => x.toString(16).padStart(2, '0')).join(''); };

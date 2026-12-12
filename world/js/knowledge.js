@@ -4,7 +4,7 @@
 export const FACTS = [
   { id: 'shorts', tags: ['short', 'risk', 'history'], who: ['risk', 'devil', 'tm'], text: 'בייצוא של 9.12: 28 עסקאות ב-4 ימים, 82% מהן שורטים, ואחוז הצלחה של כ-25% מול נקודת איזון של כ-42%.' },
   { id: 'htf', tags: ['short', 'trend', 'htf'], who: ['risk', 'smc', 'scanner'], text: 'הסיבה הראשונה להפסדים: שורטים נגד המגמה בטווח הגבוה.' },
-  { id: 'dup', tags: ['correlation', 'risk'], who: ['risk'], text: 'איתותים כפולים ומתואמים (זהב וכסף, ביטקוין ואת׳ריום) הכפילו את אותו הימור.' },
+  { id: 'dup', tags: ['correlation', 'risk'], who: ['risk'], text: 'איתותים כפולים ומתואמים, כמו זהב וכסף או ביטקוין ואת׳ריום, הכפילו את אותו הימור.' },
   { id: 'score', tags: ['score', 'stats'], who: ['tm', 'devil'], text: 'הציון לא ניבא תוצאה, והסף 68 מעולם לא נבדק סטטיסטית.' },
   { id: 'sample', tags: ['stats'], who: ['tm', 'devil'], text: 'המדגם קטן מדי לכיוונון: 28 עסקאות לא מספיקות כדי לשנות כללים.' },
   { id: 'cost', tags: ['cost', 'risk'], who: ['risk', 'exit'], text: 'איתותים מלפני תיקון העלויות היו אופטימיים מדי ב-R. עלות מסחר נספרת בכל חישוב.' },

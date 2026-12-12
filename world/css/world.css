@@ -182,7 +182,7 @@ body.cine #top .assets, body.cine #top .room { opacity: .35; }
 .feed-list .pill, #fList .pill { margin-inline-start: 6px; font-size: 11px; }
 
 /* ---------- צבעים חיים: הדגשות וזוהר מתון ---------- */
-:root { --vio: #9d7bff; --pink: #ff5ec4; --cy: #19d3c5; --or: #ff9a3c; --glow: 0 0 18px rgba(58,160,255,.35); }
+:root { --vio: #9d7bff; --pink: #d47bff; --cy: #19d3c5; --or: #4fd0ff; --glow: 0 0 18px rgba(58,160,255,.35); }
 .panel { background: linear-gradient(180deg, rgba(14, 22, 44, .96), rgba(8, 12, 24, .96)); border-inline-start: 2px solid transparent;
   border-image: linear-gradient(180deg, var(--acc), var(--vio), var(--pink)) 1; }
 .panel > header { background: linear-gradient(270deg, rgba(58,160,255,.18), rgba(157,123,255,.08) 60%, transparent); }
@@ -260,3 +260,26 @@ label.b { display: inline-block; }
   #mini, .lfeed { top: calc(122px + env(safe-area-inset-top)); }
   .lfeed { width: 52vw; max-height: 22vh; }
 }
+
+/* ---------- מעבדה: ניווט מהיר, שינוי אחרון, טלמטריה, השערות ---------- */
+.qnav { position: absolute; left: 50%; transform: translateX(-50%); top: calc(104px + env(safe-area-inset-top)); z-index: 6; max-width: min(960px, 94vw); padding: 8px; border-radius: 16px; background: rgba(8,14,32,.86); border: 1px solid rgba(79,208,255,.35); box-shadow: 0 0 30px rgba(58,160,255,.25); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 6px; }
+.qrow { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.qb { flex: none; border: 1px solid rgba(130,170,255,.18); background: rgba(255,255,255,.04); color: var(--tx); border-radius: 10px; padding: 7px 11px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; border-inline-start: 3px solid var(--c, var(--acc)); }
+.qb:hover, .qb.on { background: rgba(58,160,255,.22); border-color: var(--acc); }
+.qb.hot { border-inline-start-color: #c06bff; } .qb.chg { border-inline-start-color: var(--neu); }
+.qb kbd { font: 11px monospace; opacity: .6; margin-inline-end: 5px; }
+.lastchg { position: absolute; left: 50%; transform: translateX(-50%); top: calc(64px + env(safe-area-inset-top)); z-index: 4; max-width: min(720px, 80vw); border: 1px solid rgba(255,194,61,.4); background: rgba(10,14,30,.86); color: var(--tx); border-radius: 12px; padding: 7px 14px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.lastchg b { color: var(--neu); margin-inline-end: 6px; } .lastchg small { color: var(--dim); margin-inline-start: 6px; }
+.lastchg.flash { animation: chgf 1.6s ease-out; }
+@keyframes chgf { 0% { box-shadow: 0 0 0 0 rgba(255,194,61,.7); } 100% { box-shadow: 0 0 0 18px rgba(255,194,61,0); } }
+#rooms button.chg { box-shadow: inset 0 0 0 2px var(--neu), 0 0 14px rgba(255,194,61,.45); }
+.tele { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+.tele > div { padding: 10px; border-radius: 12px; background: rgba(58,160,255,.07); border: 1px solid rgba(79,208,255,.2); display: flex; flex-direction: column; gap: 2px; }
+.tele small { color: var(--dim); font-size: 11px; } .tele b { font-size: 22px; color: #fff; } .tele i { font-style: normal; color: var(--dim); font-size: 11px; }
+.dbar { display: inline-block; width: 70px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.08); vertical-align: middle; overflow: hidden; margin: 0 4px; }
+.dbar i { display: block; height: 100%; background: linear-gradient(90deg, #3aa0ff, #9d7bff); margin-inline-start: auto; }
+.hyp b.long { color: var(--up); } .hyp b.short { color: var(--dn); }
+.heatrows { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.heatrows .hr { position: relative; text-align: start; border: 1px solid rgba(130,170,255,.15); background: rgba(255,255,255,.03); color: var(--tx); border-radius: 9px; padding: 6px 9px; font: inherit; font-size: 12px; cursor: pointer; overflow: hidden; }
+.heatrows .hr span { position: relative; z-index: 1; } .heatrows .hr i { position: absolute; inset-inline-start: 0; top: 0; bottom: 0; opacity: .28; }
+@media (max-width: 760px) { .tele { grid-template-columns: repeat(2, 1fr); } .qnav { top: calc(122px + env(safe-area-inset-top)); } .lastchg { top: auto; bottom: calc(118px + env(safe-area-inset-bottom)); max-width: 62vw; font-size: 12px; } .heatrows { grid-template-columns: 1fr; } }

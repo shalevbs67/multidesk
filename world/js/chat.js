@@ -67,7 +67,7 @@ export function answer(agId, assetId, q, opt = {}) {
     out.push(`תרחיש: ${a.name} ${sc.dir === 'up' ? 'עולה' : 'יורד'} ל-${fmt(sc.target)}. ${sc.c.text}`);
     out.push(sc.sigma > 3 ? 'זו תנועה של יותר מ-3 ATR: חריגה, קורה לעתים רחוקות בשעות ספורות' : sc.sigma > 1.5 ? 'תנועה גדולה אבל לא חריגה' : 'תנועה רגילה לטווח של שעות');
     if (sc.crossed) out.push(`בדרך היא חוצה ${sc.crossed} רמות מפתח`);
-    if (v.stance !== 'neutral') out.push(v.stance === (sc.dir === 'up' ? 'long' : 'short') ? `זה בכיוון של העמדה שלי (${stanceHe(v.stance)})` : `זה נגד העמדה שלי (${stanceHe(v.stance)}). ${v.invalid ? 'מה שמבטל אותה: ' + clean(v.invalid) : 'הייתי יוצא בסטופ'}`);
+    if (v.stance !== 'neutral') out.push(v.stance === (sc.dir === 'up' ? 'long' : 'short') ? `זה בכיוון של העמדה שלי, ${stanceHe(v.stance)}` : `זה נגד העמדה שלי, ${stanceHe(v.stance)}. ${v.invalid ? 'מה שמבטל אותה: ' + clean(v.invalid) : 'הייתי יוצא בסטופ'}`);
     const p = viewOf('exit', assetId).plan; if (p) { const L = p.dir === 'long', name = L ? 'הלונג' : 'השורט', hitStop = L ? sc.target <= p.stop : sc.target >= p.stop, hitTp = L ? sc.target >= p.tps[0] : sc.target <= p.tps[0]; out.push(hitStop ? `שובר את הסטופ ${fmt(p.stop)} של תוכנית ${name}` : hitTp ? `מגיע ליעד הראשון ${fmt(p.tps[0])} של תוכנית ${name}` : `נשאר בין הסטופ ${fmt(p.stop)} ליעד ${fmt(p.tps[0])} של תוכנית ${name}`); }
   } else if (has('סטופ', 'יעד', 'TP', 'יציאה')) { const p = viewOf('exit', assetId).plan; out.push(p ? `סטופ ${fmt(p.stop)}, יעדים ${p.tps.map(fmt).join(' / ')}. הסיכון ${p.rAtr.toFixed(1)} ATR` : 'אין תוכנית יציאה כרגע'); }
   else if (has('לוט', 'גודל', 'כמה לקנות', 'כמה לפתוח')) { const z = viewOf('size', assetId); out.push(z.headline, z.args[0]); }

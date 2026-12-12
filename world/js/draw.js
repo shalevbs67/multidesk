@@ -4,8 +4,8 @@ import { fmt, ema, analogs, last } from './ta.js';
 import { ASSETS, market, byId, morning } from './data.js';
 
 export const FONT = '"Heebo","Rubik","Assistant","Segoe UI","Arial Hebrew",Arial,sans-serif';
-export const HAND = '"Gveret Levin","Segoe Print","Comic Sans MS","Arial Hebrew",' + FONT;
-const C = { bg: '#0a1020', grid: 'rgba(130,170,255,.07)', up: '#22d39a', dn: '#ff4d6a', txt: '#e4e9f0', dim: '#8a95a5', e7: '#ffc23d', e13: '#ff8f3d', e50: '#3aa0ff', e200: '#9d7bff', vw: '#ff6fb0' };
+export const HAND = FONT; // היה כתב יד: הוחלף בגופן טכני אחד
+const C = { bg: '#0a1020', grid: 'rgba(130,170,255,.07)', up: '#22d39a', dn: '#ff4d6a', txt: '#e4e9f0', dim: '#8a95a5', e7: '#ffc23d', e13: '#ffc23d', e50: '#3aa0ff', e200: '#9d7bff', vw: '#d47bff' };
 
 export function txt(ctx, s, x, y, { size = 20, color = C.txt, align = 'right', weight = 500, font = FONT, base = 'alphabetic', max } = {}) {
   ctx.font = `${weight} ${size}px ${font}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = base; ctx.direction = 'rtl';
@@ -23,13 +23,11 @@ function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
 // מחולל אקראי קבוע לרעד של טוש
 function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
 function marker(ctx, pts, color, width = 4, seed = 7) {
-  const r = rng(seed); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (let pass = 0; pass < 2; pass++) {
-    ctx.globalAlpha = pass ? 0.35 : 0.92; ctx.beginPath();
-    pts.forEach((p, i) => { const jx = (r() - 0.5) * 2.2, jy = (r() - 0.5) * 2.2; i ? ctx.lineTo(p[0] + jx, p[1] + jy) : ctx.moveTo(p[0] + jx, p[1] + jy); });
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
+  // קו הולוגרפי חד עם הילה עדינה (היה טוש על לוח לבן)
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.shadowColor = color; ctx.shadowBlur = 10; ctx.globalAlpha = 0.95; ctx.beginPath();
+  pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.globalAlpha = 1;
 }
 function hline(ctx, x1, x2, y, color, w = 3, seed) { const pts = []; for (let x = x1; x <= x2; x += 40) pts.push([x, y]); pts.push([x2, y]); marker(ctx, pts, color, w, seed || Math.round(y)); }
 
@@ -65,7 +63,7 @@ export function chart(ctx, x, y, w, h, k, o = {}) {
   if (o.vwap) { ctx.strokeStyle = C.vw; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.beginPath(); o.vwap.slice(-n).forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))); ctx.stroke(); ctx.setLineDash([]); }
   // נרות
   if (board) {
-    const pts = K.map((q, i) => [X(i), Y(q.c)]); marker(ctx, pts, '#1d3557', 4, 99);
+    const pts = K.map((q, i) => [X(i), Y(q.c)]); marker(ctx, pts, '#cfe0ff', 4, 99);
   } else {
     K.forEach((q, i) => {
       const up = q.c >= q.o, col = up ? C.up : C.dn; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1, cw * 0.12);
@@ -79,13 +77,13 @@ export function chart(ctx, x, y, w, h, k, o = {}) {
   if (o.cone) {
     const a = o.cone, x0 = X(n - 1), fw = right - 10, step = fw / a.horizon, P = v => Y(a.price + v * a.atr);
     if (board) {
-      marker(ctx, a.cone.map((c, i) => [x0 + i * step, P(c.p90)]), '#2a9d8f', 3, 3); marker(ctx, a.cone.map((c, i) => [x0 + i * step, P(c.p10)]), '#e63946', 3, 4); marker(ctx, a.cone.map((c, i) => [x0 + i * step, P(c.p50)]), '#1d3557', 3, 5);
+      marker(ctx, a.cone.map((c, i) => [x0 + i * step, P(c.p90)]), '#22d39a', 3, 3); marker(ctx, a.cone.map((c, i) => [x0 + i * step, P(c.p10)]), '#ff4d6a', 3, 4); marker(ctx, a.cone.map((c, i) => [x0 + i * step, P(c.p50)]), '#cfe0ff', 3, 5);
     } else {
       ctx.fillStyle = 'rgba(58,160,255,.16)'; ctx.beginPath(); a.cone.forEach((c, i) => i ? ctx.lineTo(x0 + i * step, P(c.p90)) : ctx.moveTo(x0, P(c.p90))); for (let i = a.horizon; i >= 0; i--) ctx.lineTo(x0 + i * step, P(a.cone[i].p10)); ctx.closePath(); ctx.fill();
       a.paths.forEach(pp => { ctx.strokeStyle = 'rgba(200,220,255,.12)'; ctx.lineWidth = 1; ctx.beginPath(); pp.forEach((v, i) => i ? ctx.lineTo(x0 + i * step, P(v)) : ctx.moveTo(x0, P(v))); ctx.stroke(); });
       ctx.strokeStyle = '#3aa0ff'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.beginPath(); a.cone.forEach((c, i) => i ? ctx.lineTo(x0 + i * step, P(c.p50)) : ctx.moveTo(x0, P(c.p50))); ctx.stroke(); ctx.setLineDash([]);
     }
-    txt(ctx, 'עתיד: 80% מהמקרים', x0 + fw / 2, P(a.cone[a.horizon].p90) - 8, { align: 'center', size: board ? 20 : 14, color: board ? '#2a9d8f' : '#9fdcff', font: board ? HAND : FONT });
+    txt(ctx, 'עתיד: 80% מהמקרים', x0 + fw / 2, P(a.cone[a.horizon].p90) - 8, { align: 'center', size: board ? 20 : 14, color: board ? '#22d39a' : '#9fdcff', font: board ? HAND : FONT });
   }
   // תווית מחיר
   if (!board) {
@@ -142,7 +140,7 @@ export function tiles(ctx, w, h, sel) {
     txt(ctx, a.name, cx + tw - 26, cy + 42, { size: 24, weight: 700 }); txt(ctx, s && s.price ? fmt(s.price) : (s ? s.src || '…' : '…'), cx + tw - 26, cy + 84, { size: 34, weight: 800 });
     if (s && s.chg != null) txt(ctx, (s.chg >= 0 ? '▲ +' : '▼ ') + s.chg.toFixed(2) + '%', cx + tw - 26, cy + 114, { size: 18, weight: 700, color: s.chg >= 0 ? C.up : C.dn });
     if (s && s.k5) { const K = s.k5.slice(-60), hi = Math.max(...K.map(q => q.c)), lo = Math.min(...K.map(q => q.c)); ctx.strokeStyle = s.chg >= 0 ? C.up : C.dn; ctx.lineWidth = 2.4; ctx.beginPath(); K.forEach((q, j) => { const px = cx + 20 + j / 59 * (tw * 0.42), py = cy + th - 24 - (q.c - lo) / (hi - lo || 1) * (th * 0.5); j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke(); }
-    txt(ctx, s && s.live ? '● לייב' : '○ באיחור', cx + 22, cy + 36, { size: 14, align: 'left', color: s && s.live ? C.up : '#ff9a3c' });
+    txt(ctx, s && s.live ? '● לייב' : '○ באיחור', cx + 22, cy + 36, { size: 14, align: 'left', color: s && s.live ? C.up : '#4fd0ff' });
   });
 }
 
@@ -180,91 +178,91 @@ export function agentScreen(ctx, w, h, ag, v, log = []) {
 
 // ---------- לוחות כתיבה ----------
 function boardBg(ctx, w, h) {
-  const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#eef0f3'); g.addColorStop(1, '#e2e6eb'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  // סימני מחיקה עדינים
-  const r = rng(11); ctx.strokeStyle = 'rgba(120,130,150,.022)'; ctx.lineWidth = 40; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(r() * w, r() * h); ctx.bezierCurveTo(r() * w, r() * h, r() * w, r() * h, r() * w, r() * h); ctx.stroke(); }
+  // לוח זכוכית כהה עם רשת עדינה (היה לוח מחיק לבן)
+  const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#0b1426'); g.addColorStop(1, '#0a0f20'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(90,150,255,.07)'; ctx.lineWidth = 1; for (let x = 0; x < w; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); } for (let y = 0; y < h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(79,208,255,.35)'; ctx.lineWidth = 3; ctx.strokeRect(6, 6, w - 12, h - 12);
 }
-const H = (ctx, s, x, y, size = 34, color = '#1d3557', align = 'right') => txt(ctx, s, x, y, { size, color, weight: 700, font: HAND, align });
+const H = (ctx, s, x, y, size = 34, color = '#cfe0ff', align = 'right') => txt(ctx, s, x, y, { size, color, weight: 700, align });
 
 export function boardLevels(ctx, w, h, assetId) {
   boardBg(ctx, w, h); const a = byId(assetId), s = market[assetId];
-  H(ctx, `${a.name}: תרשים ונקודות ציון`, w - 40, 60, 42, '#e63946');
+  H(ctx, `${a.name}: תרשים ונקודות ציון`, w - 40, 60, 42, '#ff4d6a');
   if (!s || !s.rep1h) { H(ctx, 'אין מקור', w / 2, h / 2, 40, '#888', 'center'); return; }
   const r = s.rep1h;
   chart(ctx, 40, 90, w * 0.62, h - 140, s.k1h, { board: true, bars: 90, levels: levelsOf(r, ['sr', 'fib', 'prev']), structure: r.st.pts.slice(-6) });
   let y = 130; const x = w - 40;
-  H(ctx, 'נקודות ציון', x, y, 30, '#2a9d8f'); y += 46;
+  H(ctx, 'נקודות ציון', x, y, 30, '#22d39a'); y += 46;
   const rows = [['מחיר', fmt(r.price)], ['התנגדות', r.lv.res[0] ? fmt(r.lv.res[0].p) : '—'], ['תמיכה', r.lv.sup[0] ? fmt(r.lv.sup[0].p) : '—'], ['פיבו 61.8%', fmt(r.fb.lv[4].p)], ['גבוה אתמול', fmt(r.ph.pdh)], ['נמוך אתמול', fmt(r.ph.pdl)], ['גבוה שבוע שעבר', fmt(r.ph.pwh)], ['רמה עגולה', fmt(r.psych[1]) + ' / ' + fmt(r.psych[2])], ['EMA50', fmt(r.ma.e50)]];
-  for (const [l, v] of rows) { H(ctx, l + ':', x, y, 24, '#457b9d'); H(ctx, v, x - 210, y, 26, '#1d3557'); y += 40; }
-  if (r.st.bos) { H(ctx, `${r.st.bos.choch ? 'CHoCH!' : 'BOS'} ${r.st.bos.dir === 'up' ? '↑' : '↓'} ${fmt(r.st.bos.level)}`, x, y + 10, 30, '#e63946'); }
+  for (const [l, v] of rows) { H(ctx, l + ':', x, y, 24, '#4fd0ff'); H(ctx, v, x - 210, y, 26, '#cfe0ff'); y += 40; }
+  if (r.st.bos) { H(ctx, `${r.st.bos.choch ? 'CHoCH!' : 'BOS'} ${r.st.bos.dir === 'up' ? '↑' : '↓'} ${fmt(r.st.bos.level)}`, x, y + 10, 30, '#ff4d6a'); }
 }
 
 export function boardBacktest(ctx, w, h, assetId) {
   boardBg(ctx, w, h); const a = byId(assetId), s = market[assetId];
-  H(ctx, `בדיקה היסטורית ועתידית · ${a.name}`, w - 40, 60, 40, '#e63946');
+  H(ctx, `בדיקה היסטורית ועתידית · ${a.name}`, w - 40, 60, 40, '#ff4d6a');
   if (!s || !s.k1h) { H(ctx, 'אין מקור', w / 2, h / 2, 40, '#888', 'center'); return; }
   const bts = s._bt; if (!bts) { H(ctx, 'מכונת הזמן מחשבת…', w / 2, h / 2, 36, '#888', 'center'); return; }
   let y = 120; const x = w - 40, cols = [x, x - 330, x - 430, x - 530, x - 630];
-  ['אסטרטגיה', 'עסקאות', 'הצלחה', 'R ממוצע', 'PF'].forEach((t, i) => H(ctx, t, cols[i], y, 24, '#457b9d')); y += 12; hline(ctx, cols[4] - 70, x, y, '#457b9d', 2, 3); y += 38;
-  for (const b of bts) { H(ctx, b.name, cols[0], y, 22); H(ctx, b.n, cols[1], y, 24); H(ctx, Math.round(b.win * 100) + '%', cols[2], y, 24); H(ctx, (b.avgR >= 0 ? '+' : '') + b.avgR.toFixed(2), cols[3], y, 24, b.avgR >= 0 ? '#2a9d8f' : '#e63946'); H(ctx, b.pf.toFixed(2), cols[4], y, 24); y += 44; }
+  ['אסטרטגיה', 'עסקאות', 'הצלחה', 'R ממוצע', 'PF'].forEach((t, i) => H(ctx, t, cols[i], y, 24, '#4fd0ff')); y += 12; hline(ctx, cols[4] - 70, x, y, '#4fd0ff', 2, 3); y += 38;
+  for (const b of bts) { H(ctx, b.name, cols[0], y, 22); H(ctx, b.n, cols[1], y, 24); H(ctx, Math.round(b.win * 100) + '%', cols[2], y, 24); H(ctx, (b.avgR >= 0 ? '+' : '') + b.avgR.toFixed(2), cols[3], y, 24, b.avgR >= 0 ? '#22d39a' : '#ff4d6a'); H(ctx, b.pf.toFixed(2), cols[4], y, 24); y += 44; }
   // עקומות הון
-  const gx = 40, gy = y + 20, gw = w * 0.5 - 60, gh = h - gy - 40; H(ctx, 'עקומות הון (R)', gx + gw, gy - 4, 24, '#457b9d');
-  const all = bts.flatMap(b => b.curve), mx = Math.max(1, ...all), mn = Math.min(-1, ...all), cl = ['#e63946', '#2a9d8f', '#1d3557', '#f4a261'];
+  const gx = 40, gy = y + 20, gw = w * 0.5 - 60, gh = h - gy - 40; H(ctx, 'עקומות הון (R)', gx + gw, gy - 4, 24, '#4fd0ff');
+  const all = bts.flatMap(b => b.curve), mx = Math.max(1, ...all), mn = Math.min(-1, ...all), cl = ['#ff4d6a', '#22d39a', '#cfe0ff', '#ffc23d'];
   hline(ctx, gx, gx + gw, gy + 10 + (mx / (mx - mn)) * (gh - 10), '#aaa', 1.5, 8);
   bts.forEach((b, j) => marker(ctx, b.curve.map((v, i) => [gx + i / Math.max(1, b.curve.length - 1) * gw, gy + 10 + (mx - v) / (mx - mn) * (gh - 10)]), cl[j], 3, j + 20));
   // קונוס עתידי
   const an = s._an; const fx = w * 0.5 + 20, fw = w * 0.5 - 60;
-  H(ctx, 'מה קרה אחרי מצבים דומים (24 שעות)', fx + fw, gy - 4, 24, '#457b9d');
+  H(ctx, 'מה קרה אחרי מצבים דומים, 24 שעות', fx + fw, gy - 4, 24, '#4fd0ff');
   if (an) {
     chart(ctx, fx, gy + 10, fw, gh - 10, s.k1h, { board: true, bars: 30, cone: an, future: true, mas: false });
-    H(ctx, `${an.n} אנלוגים · ${Math.round(an.up * 100)}% עלו · הערכה, לא הבטחה`, fx + fw, h - 14, 22, '#e63946');
+    H(ctx, `${an.n} אנלוגים · ${Math.round(an.up * 100)}% עלו · הערכה, לא הבטחה`, fx + fw, h - 14, 22, '#ff4d6a');
   } else H(ctx, 'אין מספיק אנלוגים', fx + fw / 2, gy + gh / 2, 28, '#888', 'center');
 }
 
 export function boardScenarios(ctx, w, h, assetId, scen) {
   boardBg(ctx, w, h); const a = byId(assetId);
-  H(ctx, `תרחישים · ${a.name} (הערכה היוריסטית)`, w - 40, 60, 40, '#e63946');
+  H(ctx, `תרחישים · ${a.name}, הערכה היוריסטית`, w - 40, 60, 40, '#ff4d6a');
   if (!scen) { H(ctx, 'אין מקור', w / 2, h / 2, 40, '#888', 'center'); return; }
   scen.forEach((s, i) => {
     const y = 120 + i * ((h - 140) / 4), bw = (w - 420) * s.prob / 100;
-    H(ctx, `${s.name} (${s.dir === 'long' ? 'לונג' : 'שורט'})`, w - 40, y + 30, 30, '#1d3557');
+    H(ctx, `${s.name}, ${s.dir === 'long' ? 'לונג' : 'שורט'}`, w - 40, y + 30, 30, '#cfe0ff');
     ctx.fillStyle = s.dir === 'long' ? 'rgba(42,157,143,.35)' : 'rgba(230,57,70,.3)'; ctx.fillRect(w - 380 - bw, y + 6, bw, 34);
-    marker(ctx, [[w - 380, y + 6], [w - 380 - bw, y + 6], [w - 380 - bw, y + 40], [w - 380, y + 40], [w - 380, y + 6]], s.dir === 'long' ? '#2a9d8f' : '#e63946', 3, i + 40);
-    H(ctx, s.prob + '%', w - 390 - bw, y + 32, 28, '#1d3557', 'right');
-    H(ctx, s.factors.map(f => `${f.t} (${f.w > 0 ? '+' : ''}${f.w})`).join(' · '), w - 40, y + 72, 19, '#457b9d');
+    marker(ctx, [[w - 380, y + 6], [w - 380 - bw, y + 6], [w - 380 - bw, y + 40], [w - 380, y + 40], [w - 380, y + 6]], s.dir === 'long' ? '#22d39a' : '#ff4d6a', 3, i + 40);
+    H(ctx, s.prob + '%', w - 390 - bw, y + 32, 28, '#cfe0ff', 'right');
+    H(ctx, s.factors.map(f => `${f.t}, ${f.w > 0 ? '+' : ''}${f.w}`).join(' · '), w - 40, y + 72, 19, '#4fd0ff');
   });
 }
 
 export function boardEvents(ctx, w, h) {
-  boardBg(ctx, w, h); H(ctx, 'לוח אירועים ומאקרו', w - 40, 60, 42, '#e63946');
+  boardBg(ctx, w, h); H(ctx, 'לוח אירועים ומאקרו', w - 40, 60, 42, '#ff4d6a');
   if (!morning) { H(ctx, 'אין מקור (analyses.json לא נטען)', w / 2, h / 2, 32, '#888', 'center'); return; }
   let y = 120;
   for (const e of (morning.events || []).slice(0, 7)) {
-    const d = new Date(e.t); H(ctx, d.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric' }) + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }), w - 40, y, 24, e.imp === 'גבוה' ? '#e63946' : '#457b9d');
-    ctx.save(); wrap(ctx, e.e, w - 260, y, w - 320, 28, { size: 22, color: '#1d3557', font: HAND, weight: 700, lines: 2 }); ctx.restore(); y += 70;
+    const d = new Date(e.t); H(ctx, d.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric' }) + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }), w - 40, y, 24, e.imp === 'גבוה' ? '#ff4d6a' : '#4fd0ff');
+    ctx.save(); wrap(ctx, e.e, w - 260, y, w - 320, 28, { size: 22, color: '#cfe0ff', font: HAND, weight: 700, lines: 2 }); ctx.restore(); y += 70;
   }
   H(ctx, 'עודכן: ' + new Date(morning.updated).toLocaleString('he-IL'), 40, h - 20, 20, '#888', 'left');
 }
 
 export function boardLessons(ctx, w, h, facts) {
-  boardBg(ctx, w, h); H(ctx, 'לקחים מהביצועים שלך', w - 40, 60, 42, '#e63946');
-  let y = 120; for (const f of facts.slice(0, 8)) { y += 34 * wrap(ctx, '✎ ' + f.text, w - 40, y, w - 80, 34, { size: 25, color: '#1d3557', font: HAND, weight: 700, lines: 2 }) + 16; }
+  boardBg(ctx, w, h); H(ctx, 'לקחים מהביצועים שלך', w - 40, 60, 42, '#ff4d6a');
+  let y = 120; for (const f of facts.slice(0, 8)) { y += 34 * wrap(ctx, '✎ ' + f.text, w - 40, y, w - 80, 34, { size: 25, color: '#cfe0ff', font: HAND, weight: 700, lines: 2 }) + 16; }
 }
 
 // לוח שעם עם פתקים (המודעות של המשתמש)
 export function cork(ctx, w, h, list) {
-  const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#b98b5a'); g.addColorStop(1, '#a67646'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  const r = rng(5); for (let i = 0; i < 1800; i++) { ctx.fillStyle = `rgba(${r() > 0.5 ? '60,35,15' : '230,200,160'},${0.08 + r() * 0.1})`; ctx.fillRect(r() * w, r() * h, 2 + r() * 3, 2 + r() * 3); }
-  txt(ctx, 'לוח מודעות · הערות שלך לסוכנים', w - 30, 50, { size: 30, weight: 800, color: '#fff8e7' });
+  boardBg(ctx, w, h); const r = rng(5);
+  txt(ctx, 'לוח מודעות · הערות שלך לסוכנים', w - 30, 50, { size: 30, weight: 800, color: '#e4e9f0' });
   const notes = list.length ? list : [{ text: 'לחץ על הלוח כדי להוסיף הערה. הסוכנים יקראו אותה ויתייחסו אליה בדיונים.' }];
-  const cols = ['#e6d9a0', '#e6c8bb', '#c8e6c9', '#b3e5fc', '#f8bbd0'];
+  const cols = ['#3aa0ff', '#19d3c5', '#9d7bff', '#4fd0ff', '#c06bff'];
   notes.slice(0, 8).forEach((n, i) => {
-    const cw = (w - 80) / 4, x = w - 30 - (i % 4 + 1) * cw, y = 80 + Math.floor(i / 4) * ((h - 100) / 2), rot = (r() - 0.5) * 0.08;
-    ctx.save(); ctx.translate(x + cw / 2, y + 110); ctx.rotate(rot); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
-    ctx.fillStyle = cols[i % cols.length]; ctx.fillRect(-cw / 2 + 10, -100, cw - 20, 210); ctx.shadowColor = 'transparent';
-    ctx.fillStyle = '#d32f2f'; ctx.beginPath(); ctx.arc(0, -88, 9, 0, 7); ctx.fill();
-    wrap(ctx, n.text, cw / 2 - 26, -54, cw - 56, 30, { size: 22, color: '#2b2b2b', font: HAND, weight: 700, lines: 5 });
-    if (n.asset) txt(ctx, byId(n.asset) ? byId(n.asset).name : '', -cw / 2 + 26, 96, { size: 18, color: '#666', align: 'left', font: HAND });
+    const cw = (w - 80) / 4, x = w - 30 - (i % 4 + 1) * cw, y = 80 + Math.floor(i / 4) * ((h - 100) / 2), col = cols[i % cols.length]; r();
+    ctx.save(); ctx.translate(x + cw / 2, y + 110);
+    ctx.fillStyle = col + '22'; rr(ctx, -cw / 2 + 10, -100, cw - 20, 210, 14); ctx.fill(); ctx.strokeStyle = col + 'aa'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = col; ctx.fillRect(-cw / 2 + 10, -100, 6, 210);
+    wrap(ctx, n.text, cw / 2 - 26, -62, cw - 56, 30, { size: 22, color: '#e4e9f0', weight: 600, lines: 5 });
+    if (n.asset) txt(ctx, byId(n.asset) ? byId(n.asset).name : '', -cw / 2 + 26, 96, { size: 18, color: col, align: 'left' });
     ctx.restore();
   });
 }
@@ -297,10 +295,11 @@ export function nameTag(ctx, w, h, ag) {
 
 // בועת דיבור
 export function bubble(ctx, w, h, text, color) {
-  ctx.clearRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,255,255,.96)'; rr(ctx, 6, 6, w - 12, h - 40, 26); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(w / 2 - 22, h - 36); ctx.lineTo(w / 2, h - 6); ctx.lineTo(w / 2 + 22, h - 36); ctx.fill();
-  ctx.fillStyle = color; ctx.fillRect(w - 18, 22, 6, h - 76);
-  wrap(ctx, text, w - 32, 50, w - 64, 34, { size: 27, weight: 600, color: '#111a2e', lines: 3 });
+  // בועת זכוכית כהה עם מסגרת בצבע הסוכן (בועה לבנה נשרפה בהילה)
+  ctx.clearRect(0, 0, w, h); ctx.fillStyle = 'rgba(9,18,42,.92)'; rr(ctx, 6, 6, w - 12, h - 40, 22); ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(w / 2 - 20, h - 35); ctx.lineTo(w / 2, h - 8); ctx.lineTo(w / 2 + 20, h - 35); ctx.fillStyle = 'rgba(9,18,42,.92)'; ctx.fill();
+  ctx.fillStyle = color; ctx.fillRect(w - 20, 22, 5, h - 76);
+  wrap(ctx, text, w - 34, 50, w - 66, 34, { size: 27, weight: 600, color: '#eaf1ff', lines: 3 });
 }
 
 export { wrap, bg, header, boardBg, H, rr, C as COLORS, age };

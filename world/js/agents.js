@@ -52,7 +52,7 @@ const meta = (headline, args, extra = {}) => Object.assign(lean(null, 0), { head
 function session(t = Date.now()) {
   const d = new Date(t), h = d.getUTCHours() + d.getUTCMinutes() / 60, wd = d.getUTCDay();
   if (wd === 6 || (wd === 0 && h < 22)) return { id: 'weekend', name: 'סוף שבוע', note: 'רק קריפטו נסחר. נזילות נמוכה, תנועות שווא.' };
-  if (h >= 13.5 && h < 20) return { id: 'ny', name: h < 16 ? 'ניו יורק (חפיפה עם לונדון)' : 'ניו יורק', note: h < 16 ? 'השעות הכי תנודתיות ביום: נתונים ופתיחת וול סטריט.' : 'אחר הצהריים בניו יורק: התנועה נרגעת לרוב.' };
+  if (h >= 13.5 && h < 20) return { id: 'ny', name: h < 16 ? 'ניו יורק, חפיפה עם לונדון' : 'ניו יורק', note: h < 16 ? 'השעות הכי תנודתיות ביום: נתונים ופתיחת וול סטריט.' : 'אחר הצהריים בניו יורק: התנועה נרגעת לרוב.' };
   if (h >= 7 && h < 13.5) return { id: 'ldn', name: 'לונדון', note: 'לונדון קובעת לרוב את הכיוון של היום ושוברת את טווח אסיה.' };
   if (h >= 20 && h < 22) return { id: 'close', name: 'סגירת ארה״ב', note: 'מעבר בין סשנים. מרווחים מתרחבים.' };
   return { id: 'asia', name: 'אסיה', note: 'טווח צר בדרך כלל. הטווח של אסיה הוא המטרה של לונדון.' };
@@ -99,15 +99,15 @@ export const VIEWS = {
     const h = s.rep1h, h4 = s.rep4h || h, rk = ranking(), pos = rk.findIndex(x => x.id === a.id) + 1, me = rk.find(x => x.id === a.id) || { sc: 0 };
     const al = h.trend === h4.trend && h.trend !== 'range';
     const v = lean(al ? (h.trend === 'up' ? 'long' : 'short') : null, me.sc);
-    v.headline = `${a.name} מדורג ${pos} מתוך ${rk.length} בסריקה (ציון ${me.sc})`;
+    v.headline = `${a.name} מדורג ${pos} מתוך ${rk.length} בסריקה, ציון ${me.sc}`;
     v.args = [
       `מגמת שעה ${trendHe(h.trend)}, מגמת 4 שעות ${trendHe(h4.trend)}${al ? ': הטווחים מיושרים' : ': הטווחים לא מסכימים'}`,
       `ממוצעים 7/13/50${h.ma.e200 ? '/200' : ''} ${h.stackUp ? 'מסודרים לעלייה' : h.stackDn ? 'מסודרים לירידה' : 'לא מסודרים'}`,
       `שינוי ב-24 נרות: ${h.ch >= 0 ? '+' : ''}${h.ch.toFixed(2)}%`,
     ];
-    const best = rk[0]; v.different = best && best.id !== a.id ? `ההזדמנות הנקייה יותר עכשיו היא ${byId(best.id).name} (ציון ${best.sc}).` : 'זה הנכס עם הסידור הכי נקי בסריקה כרגע.';
+    const best = rk[0]; v.different = best && best.id !== a.id ? `ההזדמנות הנקייה יותר עכשיו היא ${byId(best.id).name}, ציון ${best.sc}.` : 'זה הנכס עם הסידור הכי נקי בסריקה כרגע.';
     v.reinforce = al ? 'כששני הטווחים מסכימים, עסקאות בכיוון המגמה הגבוהה עבדו טוב יותר אצלך מאשר נגדה.' : 'כשהטווחים לא מסכימים אני מעדיפה לחכות ליישור.';
-    v.invalid = al ? `סגירת שעה ${h.trend === 'up' ? 'מתחת' : 'מעל'} EMA50 (${fmt(h.ma.e50)})` : 'יישור של שני הטווחים';
+    v.invalid = al ? `סגירת שעה ${h.trend === 'up' ? 'מתחת' : 'מעל'} EMA50, ${fmt(h.ma.e50)}` : 'יישור של שני הטווחים';
     v.watching = rk.map(x => ({ label: byId(x.id).name, value: x.sc + (x.dir ? ' · ' + dirHe(x.dir) : '') }));
     v.tags = ['trend', 'ma'];
     return v;
@@ -121,7 +121,7 @@ export const VIEWS = {
     v.headline = e ? `האירוע הבא: ${cut(e.e, 60)} · בעוד ${hrs < 48 ? hrs.toFixed(1) + ' שעות' : Math.round(hrs / 24) + ' ימים'}` : 'אין אירוע מאקרו ידוע בלוח';
     v.args = [];
     if (m) v.args.push(m.macro && m.macro.key ? m.macro.key : m.technical.trend);
-    if (hist) v.args.push(`פסק הבוקר (${hist.d}): ${hist.v}, הטיה ${hist.bias}`);
+    if (hist) v.args.push(`פסק הבוקר, ${hist.d}: ${hist.v}, הטיה ${hist.bias}`);
     if (e) v.args.push(`${e.imp === 'גבוה' ? 'אירוע בחשיבות גבוהה' : 'אירוע בחשיבות ' + (e.imp || 'לא ידועה')} ב-${new Date(e.ts).toLocaleString('he-IL', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}`);
     if (!m) v.args.push(`לניתוח הבוקר אין סעיף על ${a.name}. אין מקור, אז אני לא ממציא רקע מאקרו.`);
     v.reinforce = m && m.macro && m.macro.drivers ? m.macro.drivers.slice(0, 2).map(d => `${d.n}: ${d.impact}`).join(' · ') : 'החדשות לא אמורות להחליף את הגרף, רק לתזמן אותו.';
@@ -142,9 +142,9 @@ export const VIEWS = {
     const v = lean(dir, conf + (g && ((g.dir === 'up') === (dir === 'long')) ? 8 : 0));
     v.headline = dir ? `יש נקודת כניסה ל${dirHe(dir)} על משיכה בגרף 5 דקות` : 'אין כניסה טובה כרגע: לא רודפים אחרי מחיר';
     v.args = [
-      `5 דקות: המחיר ${aboveV ? 'מעל' : 'מתחת'} VWAP (${fmt(m.vwap)}), RSI ${m.rsi.toFixed(0)}`,
+      `5 דקות: המחיר ${aboveV ? 'מעל' : 'מתחת'} VWAP, ${fmt(m.vwap)}, RSI ${m.rsi.toFixed(0)}`,
       g ? `FVG ${g.dir === 'up' ? 'עולה' : 'יורד'} פתוח בין ${fmt(g.bot)} ל-${fmt(g.top)}` : 'אין FVG פתוח קרוב',
-      `מרחק מ-EMA13 (5 דק'): ${((m.price - m.ma.e13) / m.atr).toFixed(1)} ATR`,
+      `מרחק מ-EMA13 ב-5 דק': ${((m.price - m.ma.e13) / m.atr).toFixed(1)} ATR`,
     ];
     v.reinforce = dir ? 'המשיכה מגיעה לממוצע המהיר בכיוון המגמה של שעה. זה בדיוק הסוג שאני אוהבת.' : `אני מחכה ל${h.trend === 'up' ? 'משיכה ל-EMA13 או למילוי ה-FVG' : h.trend === 'down' ? 'עלייה חזרה ל-EMA13' : 'פריצה ברורה מהטווח'}.`;
     v.different = Math.abs(h.stretch) > 2.5 ? `המחיר מתוח ${h.stretch.toFixed(1)} ATR מ-EMA50 בשעה. גם אם הכיוון נכון, הכניסה כאן יקרה.` : `ה-VWAP הוא קו המגע שלי: ${aboveV ? 'הקונים שולטים ביום' : 'המוכרים שולטים ביום'}.`;
@@ -159,9 +159,9 @@ export const VIEWS = {
     const v = lean(h.trend === 'range' ? null : (clear ? d : null), clear ? 55 : 30);
     v.headline = `תוכנית ${dirHe(d)}: סטופ ${fmt(p.stop)}, TP1 ${fmt(p.tps[0])}, TP2 ${fmt(p.tps[1])}, TP3 ${fmt(p.tps[2])}`;
     v.args = [
-      `הסיכון לעסקה: ${fmt(p.r)} (${p.rAtr.toFixed(1)} ATR)`,
+      `הסיכון לעסקה: ${fmt(p.r)}, ${p.rAtr.toFixed(1)} ATR`,
       clear ? 'הדרך ל-TP1 פנויה מרמות' : `יש ${d === 'long' ? 'התנגדות' : 'תמיכה'} ב-${fmt(p.obstacle)} לפני TP1. זה ייקח מהעסקה את ה-1.5R`,
-      liq ? `בריכת נזילות ב-${fmt(liq.p)} (${liq.n} נגיעות): יעד טבעי` : 'אין בריכת נזילות ברורה בכיוון',
+      liq ? `בריכת נזילות ב-${fmt(liq.p)}, ${liq.n} נגיעות: יעד טבעי` : 'אין בריכת נזילות ברורה בכיוון',
     ];
     v.reinforce = `פיבו ${h.fb.down ? '61.8% של התיקון' : '61.8%'} ב-${fmt(h.fb.lv[4].p)}. ${h.atrRatio > 1.6 ? 'ה-ATR גבוה פי ' + h.atrRatio.toFixed(1) + ', אז מרחיב יעדים פי 1.15.' : 'תנודתיות רגילה, יעדים רגילים.'}`;
     v.different = 'אני לא שואל אם המחיר יעלה. אני שואל אם יש מספיק מקום עד היעד. בלי מקום, אין עסקה.';
@@ -179,9 +179,9 @@ export const VIEWS = {
     const v = lean(dir, 30 + Math.abs(an.up - 0.5) * 120 * Math.min(1, an.n / 20));
     v.headline = `ב-${an.n} מצבים דומים בעבר: ${Math.round(an.up * 100)}% עלו אחרי 24 שעות, חציון ${an.med >= 0 ? '+' : ''}${an.med.toFixed(2)} ATR`;
     v.args = [
-      `טווח 80% מהמקרים: ${an.cone[24].p10.toFixed(1)} עד ${an.cone[24].p90 >= 0 ? '+' : ''}${an.cone[24].p90.toFixed(1)} ATR (≈ ${fmt(an.price + an.cone[24].p10 * an.atr)} עד ${fmt(an.price + an.cone[24].p90 * an.atr)})`,
+      `טווח 80% מהמקרים: ${an.cone[24].p10.toFixed(1)} עד ${an.cone[24].p90 >= 0 ? '+' : ''}${an.cone[24].p90.toFixed(1)} ATR, ≈ ${fmt(an.price + an.cone[24].p10 * an.atr)} עד ${fmt(an.price + an.cone[24].p90 * an.atr)}`,
       `האסטרטגיה הכי טובה בשעה על ${a.name}: ${best.name}: ${best.n} עסקאות, ${Math.round(best.win * 100)}% הצלחה, ${best.avgR >= 0 ? '+' : ''}${best.avgR.toFixed(2)}R בממוצע`,
-      `הכי חלשה: ${bts[bts.length - 1].name} (${bts[bts.length - 1].avgR.toFixed(2)}R)`,
+      `הכי חלשה: ${bts[bts.length - 1].name}, ${bts[bts.length - 1].avgR.toFixed(2)}R`,
     ];
     v.reinforce = `המצב הנוכחי (RSI, מתיחה מ-EMA50, שיפוע) הכי דומה למה שהיה ב-${an.when.slice(0, 2).map(t => new Date(t).toLocaleDateString('he-IL')).join(' וב-')}.`;
     v.different = an.n < 15 ? 'המדגם קטן. אני מציגה את זה כהערכה, לא כחוק.' : 'ההיסטוריה לא יודעת על האירועים של השבוע. היא רק אומרת מה קורה בדרך כלל.';
@@ -202,7 +202,7 @@ export const VIEWS = {
     v.args = [
       `ATR שעה ${fmt(h.atr)}, פי ${h.atrRatio.toFixed(2)} מהממוצע${h.atrRatio > 1.6 ? ': תנודתיות גבוהה' : ''}`,
       e ? `האירוע הבא בעוד ${hrs.toFixed(1)} שעות${hrs < 1 ? ': בתוך חלון 60 הדקות, לא נכנסים' : ''}` : 'אין אירוע ידוע קרוב',
-      ps && ps.rep1h ? `${byId(pair).name} באותו כיוון (${trendHe(ps.rep1h.trend)}). ${corrSame ? 'שתי עסקאות = אותו הימור פעמיים' : 'אין כפילות'}` : 'אין נתון על הנכס המתואם',
+      ps && ps.rep1h ? `${byId(pair).name} באותו כיוון, ${trendHe(ps.rep1h.trend)}. ${corrSame ? 'שתי עסקאות = אותו הימור פעמיים' : 'אין כפילות'}` : 'אין נתון על הנכס המתואם',
     ];
     v.reinforce = FACTS.find(f => f.id === 'htf').text;
     v.different = FACTS.find(f => f.id === 'shorts').text + (htfDir === 'long' ? ' כרגע המגמה הגבוהה עולה, אז שורט כאן חוזר על אותה טעות.' : '');
@@ -221,7 +221,7 @@ export const VIEWS = {
     const labs = st.pts.slice(-4).map(p => p.lab).join(' → ');
     v.headline = b ? `${b.choch ? 'CHoCH' : 'BOS'} ${b.dir === 'up' ? 'עולה: סגירה מעל' : 'יורד: סגירה מתחת ל-'}${b.dir === 'up' ? ' ' : ''}${fmt(b.level)}` : `מבנה ${st.bias === 'up' ? 'עולה' : st.bias === 'down' ? 'יורד' : 'צדדי'}: ${labs}`;
     v.args = [
-      `רצף נקודות הקיצון האחרונות (שעה): ${labs || 'אין'}`,
+      `רצף נקודות הקיצון האחרונות, שעה: ${labs || 'אין'}`,
       liqUp ? `נזילות מעל: שיאים שווים ב-${fmt(liqUp.p)}` : 'אין שיאים שווים מעל',
       liqDn ? `נזילות מתחת: שפלים שווים ב-${fmt(liqDn.p)}` : 'אין שפלים שווים מתחת',
     ];
@@ -266,7 +266,7 @@ Object.assign(VIEWS, {
     if (h.rsi > 78 || h.rsi < 22) conf -= 10;
     const v = lean(dir, conf);
     v.headline = dir ? `המומנטום ${dir === 'long' ? 'עולה' : 'יורד'}: RSI ${h.rsi.toFixed(0)}, MACD ${h.macdH > 0 ? 'חיובי' : 'שלילי'}${(dir === 'long') === (accel > 0) ? ' ומתחזק' : ' אבל נחלש'}` : `אין מומנטום ברור: RSI ${h.rsi.toFixed(0)} באמצע`;
-    v.args = [`קצב שינוי 12 נרות: ${sg(roc, 1)} ATR`, `היסטוגרמת MACD ${sg(h.macdH, 3)} (לפני נר: ${sg(h.macdPrev || 0, 3)})`, h.rsi > 70 ? 'RSI מעל 70: קנייה מוגזמת. מומנטום חזק, אבל כניסה חדשה כאן יקרה' : h.rsi < 30 ? 'RSI מתחת ל-30: מכירה מוגזמת' : 'RSI בטווח הרגיל, אין קיצון'];
+    v.args = [`קצב שינוי 12 נרות: ${sg(roc, 1)} ATR`, `היסטוגרמת MACD ${sg(h.macdH, 3)}, לפני נר: ${sg(h.macdPrev || 0, 3)}`, h.rsi > 70 ? 'RSI מעל 70: קנייה מוגזמת. מומנטום חזק, אבל כניסה חדשה כאן יקרה' : h.rsi < 30 ? 'RSI מתחת ל-30: מכירה מוגזמת' : 'RSI בטווח הרגיל, אין קיצון'];
     v.reinforce = 'מומנטום שמתחזק בכיוון המגמה הוא הסימן שהתנועה עוד לא נגמרה.';
     v.different = accel && dir && ((dir === 'long') !== (accel > 0)) ? 'הכוח יורד גם אם הכיוון נכון. זה לא זמן להיכנס, זה זמן לחכות למשיכה.' : 'אני מסתכל על הקצב, לא על הרמה. מחיר יכול להיות גבוה ועדיין להמשיך.';
     v.invalid = `היסטוגרמת MACD שמחליפה סימן`;
@@ -280,7 +280,7 @@ Object.assign(VIEWS, {
     const dir = !hasV ? (above ? 'long' : 'short') : (above && obvUp ? 'long' : !above && !obvUp ? 'short' : null);
     const v = lean(dir, hasV ? (dir ? 52 : 30) : 30);
     v.headline = `${above ? 'הקונים' : 'המוכרים'} שולטים ביום: המחיר ${above ? 'מעל' : 'מתחת ל'}-VWAP ${fmt(m.vwap)}`;
-    v.args = [hasV ? `נפח הנר האחרון פי ${(lastV / avg).toFixed(1)} מהממוצע של 20 נרות` : 'אין נתוני נפח במקור הזה (אין מקור), אז אני נשען רק על VWAP', hasV ? `OBV ב-40 נרות: ${obvUp ? 'עולה, כסף נכנס' : 'יורד, כסף יוצא'}` : 'OBV לא זמין', `מרחק מ-VWAP: ${((m.price - m.vwap) / m.atr).toFixed(1)} ATR`];
+    v.args = [hasV ? `נפח הנר האחרון פי ${(lastV / avg).toFixed(1)} מהממוצע של 20 נרות` : 'אין נתוני נפח במקור הזה, אין מקור, אז אני נשען רק על VWAP', hasV ? `OBV ב-40 נרות: ${obvUp ? 'עולה, כסף נכנס' : 'יורד, כסף יוצא'}` : 'OBV לא זמין', `מרחק מ-VWAP: ${((m.price - m.vwap) / m.atr).toFixed(1)} ATR`];
     v.reinforce = hasV && lastV > avg * 1.8 ? 'זינוק נפח מאשר שהתנועה אמיתית ולא רק מרווח דק.' : 'בלי נפח חריג, תנועה חדה יכולה להיות שווא.';
     v.different = 'הגרף מראה לאן המחיר הלך. הנפח מראה כמה אנשים באמת הסכימו.';
     v.invalid = `חזרה ${above ? 'מתחת' : 'מעל'} ל-VWAP עם נפח`;
@@ -295,10 +295,10 @@ Object.assign(VIEWS, {
     if (pos > 0.5 && pos < 0.79 && dAtr < 0.6) { dir = f.down ? 'short' : 'long'; conf = 55; }
     const v = lean(dir, conf);
     v.headline = `${f.down ? 'תיקון עולה בתוך ירידה' : 'תיקון יורד בתוך עלייה'}: המחיר ב-${(pos * 100).toFixed(0)}% מהתנועה`;
-    v.args = [`הרמה הקרובה: ${(near.r * 100).toFixed(1)}% ב-${fmt(near.p)} (${dAtr.toFixed(1)} ATR)`, `התנועה: מ-${fmt(f.down ? f.hi : f.lo)} ל-${fmt(f.down ? f.lo : f.hi)}`, `רמה עגולה קרובה: ${fmt(ps)}`];
-    v.reinforce = pos > 0.5 && pos < 0.79 ? 'אזור 50%–61.8% הוא המקום שבו תיקון בתוך מגמה נוטה להיעצר. כאן הסיכוי הכי טוב.' : 'מחוץ לאזור הזהב (50%–61.8%) היחס בין סיכון לסיכוי פחות טוב.';
+    v.args = [`הרמה הקרובה: ${(near.r * 100).toFixed(1)}% ב-${fmt(near.p)}, ${dAtr.toFixed(1)} ATR`, `התנועה: מ-${fmt(f.down ? f.hi : f.lo)} ל-${fmt(f.down ? f.lo : f.hi)}`, `רמה עגולה קרובה: ${fmt(ps)}`];
+    v.reinforce = pos > 0.5 && pos < 0.79 ? 'אזור 50%–61.8% הוא המקום שבו תיקון בתוך מגמה נוטה להיעצר. כאן הסיכוי הכי טוב.' : 'מחוץ לאזור הזהב של 50%–61.8% היחס בין סיכון לסיכוי פחות טוב.';
     v.different = 'פיבו עובד כשהוא חופף לרמה אחרת. רמת פיבו לבד היא רק קו.';
-    v.invalid = `סגירה מעבר ל-78.6% (${fmt(f.lv[5].p)}): התיקון הפך להיפוך`;
+    v.invalid = `סגירה מעבר ל-78.6%, ${fmt(f.lv[5].p)}: התיקון הפך להיפוך`;
     v.watching = f.lv.map(x => ({ label: (x.r * 100).toFixed(1) + '%', value: fmt(x.p) }));
     v.tags = ['levels', 'fib']; return v;
   },
@@ -307,7 +307,7 @@ Object.assign(VIEWS, {
     if (!p || !p.rep1h) return meta(`אין נתונים על ${byId(pid).name}`, ['אין מקור'], { tags: ['correlation'] });
     const same = p.rep1h.trend === h.trend && h.trend !== 'range', dir = same ? (h.trend === 'up' ? 'long' : 'short') : null;
     const v = lean(dir, same ? 50 : 30);
-    v.headline = `${a.name} ו${byId(pid).name}: ${same ? 'מאשרים זה את זה' : 'לא מסכימים'}${c ? ` (מתאם ${c.r.toFixed(2)})` : ''}`;
+    v.headline = `${a.name} ו${byId(pid).name}: ${same ? 'מאשרים זה את זה' : 'לא מסכימים'}${c ? `, מתאם ${c.r.toFixed(2)}` : ''}`;
     v.args = [`מגמת שעה: ${a.name} ${trendHe(h.trend)}, ${byId(pid).name} ${trendHe(p.rep1h.trend)}`, c ? `מתאם תשואות שעתיות ב-${c.n} נרות: ${c.r.toFixed(2)}${c.r > 0.7 ? ': כמעט אותו נכס' : c.r < 0.3 ? ': נפרדים' : ''}` : 'אין מספיק נרות חופפים למתאם', `שינוי 24 נרות: ${a.name} ${sg(h.ch)}%, ${byId(pid).name} ${sg(p.rep1h.ch)}%`];
     v.reinforce = same ? 'כששני הנכסים הקשורים זזים יחד, התנועה רחבה ולא מקרית.' : `כשהזוג לא מסכים, אחד מהם טועה. לרוב זה ${Math.abs(h.ch) < Math.abs(p.rep1h.ch) ? a.name : byId(pid).name} שמפגר.`;
     v.different = ag && ag.room === 'risk' ? fact('dup') : 'אני לא מסתכל על הגרף. אני מסתכל אם השכן מסכים איתו.';
@@ -319,7 +319,7 @@ Object.assign(VIEWS, {
     const h = s.rep1h, er = effRatio(h.series.c, 20), vol = h.atrRatio > 1.6, kind = vol ? 'תנודתי' : er > 0.35 ? 'מגמתי' : 'צדדי';
     const dir = kind === 'מגמתי' && h.trend !== 'range' ? (h.trend === 'up' ? 'long' : 'short') : null;
     const v = lean(dir, kind === 'מגמתי' ? 50 : 25);
-    v.headline = `המשטר עכשיו: ${kind} (יעילות ${er.toFixed(2)}, ATR פי ${h.atrRatio.toFixed(1)})`;
+    v.headline = `המשטר עכשיו: ${kind}, יעילות ${er.toFixed(2)}, ATR פי ${h.atrRatio.toFixed(1)}`;
     v.args = [`יחס יעילות 20 נרות: ${er.toFixed(2)}. מעל 0.35 = תנועה ישרה, מתחת = זיגזג`, `תנודתיות: ATR פי ${h.atrRatio.toFixed(2)} מהממוצע של 100 נרות`, kind === 'מגמתי' ? 'במשטר מגמתי: משיכות לממוצע ופריצות עובדות' : kind === 'צדדי' ? 'במשטר צדדי: קונים בתחתית הטווח, מוכרים בראש. פריצות נכשלות' : 'במשטר תנודתי: סטופ רחב יותר וגודל קטן יותר'];
     v.reinforce = 'אותה אסטרטגיה יכולה להרוויח במשטר אחד ולהפסיד באחר. קודם מזהים את המשטר.';
     v.different = kind === 'צדדי' ? 'מי שמחפש פריצה עכשיו ייתפס בשווא.' : kind === 'תנודתי' ? 'הכל נכון, רק שהרעש גדול. הסטופ הרגיל ייפגע מרעש.' : 'אל תילחמו במגמה.';
@@ -344,7 +344,7 @@ Object.assign(VIEWS, {
     const dir = up >= 2 && dn === 0 ? 'long' : dn >= 2 && up === 0 ? 'short' : null;
     const v = lean(dir, dir ? 40 + 12 * Math.max(up, dn) : 25);
     v.headline = `5 דק' ${trendHe(m.trend)} · שעה ${trendHe(h.trend)} · 4 שעות ${trendHe(h4.trend)}`;
-    v.args = [up === 3 || dn === 3 ? 'שלושת הטווחים מיושרים. זה המצב הכי נקי' : dir ? 'שני טווחים מסכימים והשלישי לא נגד' : 'הטווחים לא מסכימים', `4 שעות: המחיר ${h4.price > h4.ma.e50 ? 'מעל' : 'מתחת ל'}-EMA50 (${fmt(h4.ma.e50)})`, `RSI: 5 דק' ${m.rsi.toFixed(0)}, שעה ${h.rsi.toFixed(0)}, 4 שעות ${h4.rsi.toFixed(0)}`];
+    v.args = [up === 3 || dn === 3 ? 'שלושת הטווחים מיושרים. זה המצב הכי נקי' : dir ? 'שני טווחים מסכימים והשלישי לא נגד' : 'הטווחים לא מסכימים', `4 שעות: המחיר ${h4.price > h4.ma.e50 ? 'מעל' : 'מתחת ל'}-EMA50, ${fmt(h4.ma.e50)}`, `RSI: 5 דק' ${m.rsi.toFixed(0)}, שעה ${h.rsi.toFixed(0)}, 4 שעות ${h4.rsi.toFixed(0)}`];
     v.reinforce = fact('htf');
     v.different = 'הטווח הנמוך אומר מתי. הטווח הגבוה אומר אם בכלל.';
     v.invalid = 'מגמת 4 שעות שמתהפכת';
@@ -354,7 +354,7 @@ Object.assign(VIEWS, {
   pattern(a, s, o, ag) {
     const k = s.k1h, cd = candle(k, k.length - 1), h = s.rep1h, atLvl = (h.lv.sup[0] && h.price - h.lv.sup[0].p < 0.6 * h.atr) || (h.lv.res[0] && h.lv.res[0].p - h.price < 0.6 * h.atr);
     const v = lean(cd.dir, cd.dir ? (atLvl ? 52 : 38) : 20);
-    v.headline = `הנר האחרון (שעה): ${cd.name}${atLvl && cd.dir ? ' ליד רמה' : ''}`;
+    v.headline = `הנר האחרון, שעה: ${cd.name}${atLvl && cd.dir ? ' ליד רמה' : ''}`;
     v.args = [cd.what, atLvl ? 'הנר נוצר ליד תמיכה או התנגדות, וזה נותן לו משקל' : 'הנר לא ליד רמה, אז המשקל שלו קטן', `נר קודם: ${candle(k, k.length - 2).name}`];
     v.reinforce = 'תבנית נר היא טריגר, לא סיבה. היא עובדת כשהיא במקום הנכון.';
     v.different = 'נר אחד לא מבטל מגמה. הוא רק אומר מה קרה בשעה האחרונה.';
@@ -378,7 +378,7 @@ Object.assign(VIEWS, {
   scen(a, s, o, ag) {
     const sc = scenarios(s.rep1h), t = sc[0];
     const v = lean(t.prob > 35 ? t.dir : null, t.prob);
-    v.headline = `התרחיש המוביל: ${t.name} (${t.prob}%, הערכה)`;
+    v.headline = `התרחיש המוביל: ${t.name}, ${t.prob}%, הערכה`;
     v.args = sc.map(x => `${x.name}: ${x.prob}% · ${x.factors.filter(f => f.w > 0).map(f => f.t).slice(0, 2).join(', ') || 'אין גורם תומך'}`).slice(0, 3);
     v.reinforce = t.desc + '.';
     v.different = fact('heur');
@@ -391,7 +391,7 @@ Object.assign(VIEWS, {
     const near = Math.min(dr, ds), dir = near > 1 ? null : dr < ds ? (h.trend === 'up' ? 'long' : 'short') : (h.trend === 'down' ? 'short' : 'long');
     const v = lean(dir, near < 0.4 ? 48 : 30);
     v.headline = `הטריגר הקרוב: ${dr < ds ? 'התנגדות ' + fmt(r && r.p) : 'תמיכה ' + fmt(sp && sp.p)} במרחק ${near.toFixed(2)} ATR`;
-    v.args = [r ? `התנגדות ${fmt(r.p)} (${r.n} נגיעות), ${dr.toFixed(2)} ATR` : 'אין התנגדות קרובה', sp ? `תמיכה ${fmt(sp.p)} (${sp.n} נגיעות), ${ds.toFixed(2)} ATR` : 'אין תמיכה קרובה', b ? `${b.choch ? 'CHoCH' : 'BOS'} אחרון ב-${fmt(b.level)}` : 'אין שבירת מבנה אחרונה'];
+    v.args = [r ? `התנגדות ${fmt(r.p)}, ${r.n} נגיעות, ${dr.toFixed(2)} ATR` : 'אין התנגדות קרובה', sp ? `תמיכה ${fmt(sp.p)}, ${sp.n} נגיעות, ${ds.toFixed(2)} ATR` : 'אין תמיכה קרובה', b ? `${b.choch ? 'CHoCH' : 'BOS'} אחרון ב-${fmt(b.level)}` : 'אין שבירת מבנה אחרונה'];
     v.reinforce = 'כשהמחיר במרחק פחות מחצי ATR מרמה, ההחלטה מתקרבת. כאן כדאי להיות ער.';
     v.different = 'אני לא אומר לאן. אני אומר איפה. הכיוון יתברר שם.';
     v.invalid = '';
@@ -422,7 +422,7 @@ Object.assign(VIEWS, {
     const n = ms.length, avg = n ? ms.reduce((x, y) => x + y, 0) / n : 0, up = n ? ms.filter(x => x > 0).length / n : 0.5;
     const dir = n >= 20 && Math.abs(up - 0.5) > 0.1 ? (up > 0.5 ? 'long' : 'short') : null;
     const v = lean(dir, 25 + Math.abs(up - 0.5) * 100);
-    v.headline = `בשעה ${String((hr + 2) % 24).padStart(2, '0')}:00 (שעון ישראל): ${Math.round(up * 100)}% מהפעמים ${a.name} עלה בשלוש השעות הבאות`;
+    v.headline = `בשעה ${String((hr + 2) % 24).padStart(2, '0')}:00, שעון ישראל: ${Math.round(up * 100)}% מהפעמים ${a.name} עלה בשלוש השעות הבאות`;
     v.args = [`ממוצע התנועה: ${sg(avg)} ATR`, `מדגם: ${n} ימים${n < 30 ? '. קטן מדי, לא חוק' : ''}`, `סשן: ${session().name}`];
     v.reinforce = 'יש שעות שהנכס נוטה לזוז בהן. זה עוזר לתזמן, לא לבחור כיוון.';
     v.different = 'עונתיות היא החלשה מכל הראיות. אם היא סותרת את המגמה, המגמה מנצחת.';
@@ -432,7 +432,7 @@ Object.assign(VIEWS, {
   volatility(a, s, o, ag) {
     const k = s.k1h, h = s.rep1h, rngs = k.slice(-300).map(x => x.h - x.l).sort((x, y) => x - y), cur = k[k.length - 1].h - k[k.length - 1].l, pc = rngs.findIndex(x => x >= cur) / (rngs.length || 1);
     const v = lean(null, 0);
-    v.headline = `התנודתיות ${h.atrRatio > 1.6 ? 'גבוהה' : h.atrRatio < 0.75 ? 'נמוכה' : 'רגילה'}: ATR ${fmt(h.atr)} (פי ${h.atrRatio.toFixed(2)})`;
+    v.headline = `התנודתיות ${h.atrRatio > 1.6 ? 'גבוהה' : h.atrRatio < 0.75 ? 'נמוכה' : 'רגילה'}: ATR ${fmt(h.atr)}, פי ${h.atrRatio.toFixed(2)}`;
     v.args = [`הנר האחרון באחוזון ${Math.round(pc * 100)} של 300 הנרות האחרונים`, h.atrRatio > 1.6 ? fact('atrx') : h.atrRatio < 0.75 ? 'תנודתיות נמוכה לרוב באה לפני פריצה. לא יודעים לאיזה כיוון.' : 'אין צורך לשנות יעדים או גודל', `ATR באחוזים: ${(h.atr / h.price * 100).toFixed(2)}% מהמחיר`];
     v.reinforce = 'תנודתיות קובעת את גודל הסטופ, וגודל הסטופ קובע את גודל הפוזיציה.';
     v.different = 'אני לא בוחר כיוון. אני אומר כמה רעש יש בדרך.';
@@ -444,7 +444,7 @@ Object.assign(VIEWS, {
     const ah = asia.length ? Math.max(...asia.map(x => x.h)) : null, al = asia.length ? Math.min(...asia.map(x => x.l)) : null;
     const v = lean(null, 0);
     v.headline = `הסשן עכשיו: ${ss.name}`;
-    v.args = [ss.note, ah ? `טווח אסיה היום: ${fmt(al)}–${fmt(ah)} (${((ah - al) / h.atr).toFixed(1)} ATR). המחיר ${h.price > ah ? 'מעליו' : h.price < al ? 'מתחתיו' : 'בתוכו'}` : 'אין עדיין טווח אסיה להיום', a.id === 'NQ' || a.id === 'SPX' ? 'המדדים נסחרים בשעות המסחר של וול סטריט בלבד (בנתוני Yahoo)' : a.id === 'BTC' || a.id === 'ETH' ? 'קריפטו נסחר 24/7, אבל הנזילות הכי גבוהה בחפיפת לונדון וניו יורק' : 'זהב וכסף פעילים בעיקר בלונדון ובניו יורק'];
+    v.args = [ss.note, ah ? `טווח אסיה היום: ${fmt(al)}–${fmt(ah)}, ${((ah - al) / h.atr).toFixed(1)} ATR. המחיר ${h.price > ah ? 'מעליו' : h.price < al ? 'מתחתיו' : 'בתוכו'}` : 'אין עדיין טווח אסיה להיום', a.id === 'NQ' || a.id === 'SPX' ? 'המדדים נסחרים בשעות המסחר של וול סטריט בלבד, בנתוני Yahoo' : a.id === 'BTC' || a.id === 'ETH' ? 'קריפטו נסחר 24/7, אבל הנזילות הכי גבוהה בחפיפת לונדון וניו יורק' : 'זהב וכסף פעילים בעיקר בלונדון ובניו יורק'];
     v.reinforce = 'אותו איתות בשעה אחרת הוא איתות אחר.';
     v.different = ss.id === 'asia' || ss.id === 'weekend' ? 'בשעות שקטות פריצות נכשלות יותר.' : 'זה הזמן שבו התנועות האמיתיות קורות.';
     v.invalid = ''; v.watching = [{ label: 'סשן', value: ss.name }, { label: 'אסיה גבוה', value: fmt(ah) }, { label: 'אסיה נמוך', value: fmt(al) }];
@@ -453,11 +453,11 @@ Object.assign(VIEWS, {
   macro(a, s, o, ag) {
     const m = morning && MKEY[a.id] ? morning.assets[MKEY[a.id]] : null, nw = (morning && morning.news) || [];
     const fed = nw.find(x => /ריבית|פד/.test(x.h));
-    if (!m) return meta(`אין לי ניתוח מאקרו על ${a.name}`, [`לניתוח הבוקר יש סעיפים רק על ${Object.values((morning && morning.assets) || {}).map(x => x.name).join(' ו') || 'אף נכס'}. אין מקור, אז לא ממציאה`, fed ? `הרקע הכללי: ${cut(fed.h, 80)} (${fed.s})` : 'אין כותרת ריבית בניתוח'], { tags: ['macro'], reinforce: fact('nosrc') });
+    if (!m) return meta(`אין לי ניתוח מאקרו על ${a.name}`, [`לניתוח הבוקר יש סעיפים רק על ${Object.values((morning && morning.assets) || {}).map(x => x.name).join(' ו') || 'אף נכס'}. אין מקור, אז לא ממציאה`, fed ? `הרקע הכללי: ${cut(fed.h, 80)}, ${fed.s}` : 'אין כותרת ריבית בניתוח'], { tags: ['macro'], reinforce: fact('nosrc') });
     const ind = (m.technical.indicators || []).filter(x => /DXY|דולר|תשואה|אג"ח/.test(x.n));
     const v = lean(null, 0);
     v.headline = cut(m.macro && m.macro.key ? m.macro.key : m.technical.trend, 90);
-    v.args = ind.map(x => `${x.n}: ${cut(x.v, 60)}`).concat(fed ? [`${cut(fed.h, 70)} (${fed.s})`] : []).slice(0, 3);
+    v.args = ind.map(x => `${x.n}: ${cut(x.v, 60)}`).concat(fed ? [`${cut(fed.h, 70)}, ${fed.s}`] : []).slice(0, 3);
     v.reinforce = ind[0] ? cut(ind[0].what, 140) : '';
     v.different = 'המאקרו לא אומר מתי. הוא אומר לאיזה כיוון הרוח נושבת.';
     v.invalid = 'הפתעה בנתון הבא'; v.watching = ind.map(x => ({ label: x.n, value: cut(x.v, 30) }));
@@ -479,7 +479,7 @@ Object.assign(VIEWS, {
     const risk = ['BTC', 'ETH', 'NQ', 'SPX'].filter(id => market[id] && market[id].rep1h), riskUp = risk.filter(id => market[id].rep1h.ch > 0).length;
     const v = lean(null, 0);
     v.headline = `רוחב השוק: ${ups.length} מתוך ${all.length} נכסים עלו ב-24 שעות`;
-    v.args = [`נכסי סיכון (קריפטו ומדדים): ${riskUp}/${risk.length} עולים. ${riskUp >= 3 ? 'תיאבון לסיכון' : riskUp <= 1 ? 'בריחה מסיכון' : 'מעורב'}`, `זהב: ${market.XAU && market.XAU.rep1h ? sg(market.XAU.rep1h.ch) + '%' : 'אין מקור'}`, 'מדד פחד וחמדנות וזרימות ETF: אין מקור חי, אז אני לא מצטט מספר'];
+    v.args = [`נכסי סיכון, קריפטו ומדדים: ${riskUp}/${risk.length} עולים. ${riskUp >= 3 ? 'תיאבון לסיכון' : riskUp <= 1 ? 'בריחה מסיכון' : 'מעורב'}`, `זהב: ${market.XAU && market.XAU.rep1h ? sg(market.XAU.rep1h.ch) + '%' : 'אין מקור'}`, 'מדד פחד וחמדנות וזרימות ETF: אין מקור חי, אז אני לא מצטט מספר'];
     v.reinforce = 'כשהכל עולה יחד, זה סנטימנט. כשנכס אחד עולה לבד, זו סיבה ספציפית.';
     v.different = 'הסנטימנט טוב לזיהוי קיצון. באמצע הוא רק רעש.';
     v.invalid = ''; v.watching = all.map(x => ({ label: x.name, value: sg(market[x.id].rep1h.ch) + '%' }));
@@ -488,8 +488,8 @@ Object.assign(VIEWS, {
   headlines(a, s, o, ag) {
     const nw = (morning && morning.news) || [], src = (morning && morning.sources) || [], up = morning ? new Date(morning.updated) : null;
     const v = lean(null, 0);
-    v.headline = nw.length ? `${nw.length} כותרות בניתוח הבוקר, מ-${new Set(nw.map(x => x.s)).size} מקורות` : 'אין כותרות (אין מקור)';
-    v.args = nw.slice(0, 3).map(x => `${cut(x.h, 70)} (${x.s})`);
+    v.headline = nw.length ? `${nw.length} כותרות בניתוח הבוקר, מ-${new Set(nw.map(x => x.s)).size} מקורות` : 'אין כותרות, אין מקור';
+    v.args = nw.slice(0, 3).map(x => `${cut(x.h, 70)}, ${x.s}`);
     v.reinforce = `לכל טענה בניתוח יש קישור: ${src.length} מקורות. ${up ? 'עודכן ' + up.toLocaleString('he-IL', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : ''}`;
     v.different = 'כותרת היא לא סיבה. אני שואלת: האם המחיר כבר הגיב?';
     v.invalid = ''; v.watching = nw.slice(0, 6).map(x => ({ label: x.s, value: cut(x.h, 40) }));
@@ -498,9 +498,9 @@ Object.assign(VIEWS, {
   quant(a, s, o, ag) {
     const b = btsOf(s), best = b[0], worst = b[b.length - 1];
     const v = lean(null, 0);
-    v.headline = `בדיקות עבר על ${a.name}: ${best.name} מובילה (${sg(best.avgR)}R ב-${best.n} עסקאות)`;
+    v.headline = `בדיקות עבר על ${a.name}: ${best.name} מובילה, ${sg(best.avgR)}R ב-${best.n} עסקאות`;
     v.args = b.slice(0, 3).map(x => `${x.name}: ${x.n} עסקאות, ${Math.round(x.win * 100)}%, ${sg(x.avgR)}R, PF ${x.pf.toFixed(2)}`);
-    v.reinforce = `הכי חלשה: ${worst.name} (${sg(worst.avgR)}R). עלות 0.05R כלולה בכל עסקה.`;
+    v.reinforce = `הכי חלשה: ${worst.name}, ${sg(worst.avgR)}R. עלות 0.05R כלולה בכל עסקה.`;
     v.different = best.n < 20 ? 'פחות מ-20 עסקאות. זה רמז, לא הוכחה.' : 'הבדיקה על כל ההיסטוריה. מחוץ למדגם זה עשוי להיראות אחרת.';
     v.invalid = ''; v.bts = b; v.watching = b.map(x => ({ label: x.name, value: `${x.n} · ${sg(x.avgR)}R` }));
     v.tags = ['stats', 'history']; return v;
@@ -527,7 +527,7 @@ Object.assign(VIEWS, {
   walkfwd(a, s, o, ag) {
     const k = s.k1h, cut65 = Math.floor(k.length * 0.65), rows = Object.keys(FAMS).map(f => { const g = { fam: f, a: f === 'emaX' ? 7 : f === 'pull' ? 50 : f === 'rsiR' ? 14 : 20, b: f === 'emaX' ? 13 : f === 'pull' ? 10 : f === 'rsiR' ? 30 : 0, stop: 1.2, tgt: 2, hold: 40 }; return { f, tr: backtestG(k, g, 60, cut65), te: backtestG(k, g, cut65, k.length) }; });
     const held = rows.filter(r => r.tr.avgR > 0 && r.te.avgR > 0 && r.te.n >= 10);
-    const v = meta(`${held.length} מתוך ${rows.length} אסטרטגיות הבסיס החזיקו גם מחוץ למדגם`, rows.map(r => `${FAMS[r.f].name}: אימון ${sg(r.tr.avgR)}R (${r.tr.n}) → בדיקה ${sg(r.te.avgR)}R (${r.te.n})`).slice(0, 4), { tags: ['stats'] });
+    const v = meta(`${held.length} מתוך ${rows.length} אסטרטגיות הבסיס החזיקו גם מחוץ למדגם`, rows.map(r => `${FAMS[r.f].name}: אימון ${sg(r.tr.avgR)}R, ${r.tr.n} → בדיקה ${sg(r.te.avgR)}R, ${r.te.n}`).slice(0, 4), { tags: ['stats'] });
     v.reinforce = 'אימון = 65% הראשונים. בדיקה = 35% האחרונים, שהאסטרטגיה לא ראתה.';
     v.different = 'אם התוצאה נעלמת מחוץ למדגם, היא לא הייתה אמיתית.';
     v.watching = rows.map(r => ({ label: FAMS[r.f].name, value: `${sg(r.tr.avgR)} → ${sg(r.te.avgR)}` }));
@@ -542,9 +542,9 @@ Object.assign(VIEWS, {
     return v;
   },
   sizing(a, s, o, ag) {
-    const h = s.rep1h, d = h.trend === 'down' ? 'short' : 'long', p = plan(h, d), acct = specAccount(), eq = acct || 10000, risk = eq * 0.01, lf = lotsFor(a.id, risk, p.r), sp = spec(a.id), eqTxt = eq.toLocaleString('en-US') + '$' + (acct ? '' : ' (דוגמה)');
+    const h = s.rep1h, d = h.trend === 'down' ? 'short' : 'long', p = plan(h, d), acct = specAccount(), eq = acct || 10000, risk = eq * 0.01, lf = lotsFor(a.id, risk, p.r), sp = spec(a.id), eqTxt = eq.toLocaleString('en-US') + '$' + (acct ? '' : ', דוגמה');
     const lotsTxt = lf ? (lf.lots >= 0.01 ? lf.lots.toFixed(2) + ' לוט' : 'פחות מ-0.01 לוט') : 'אין מחיר';
-    const v = meta(`לסכן 1% מ-${eqTxt}: ${lotsTxt} ב-${sp ? sp.sym : a.en}`, [`מרחק סטופ: ${fmt(p.r)} (${p.rAtr.toFixed(1)} ATR). כל 0.01 לוט מסכן ${lf ? specMoney(lf.per) : 'אין מקור'}`, sp ? `מפרט: לוט = ${sp.size.toLocaleString('en-US')} ${sp.unit}${sp.custom ? ' (עדכנת)' : ' (מפרט נפוץ. בדוק אצל הברוקר שלך)'}` : 'מפרט: אין מקור', lf && lf.lots < 0.01 ? 'הסטופ רחב מדי לסיכון הזה: גם הלוט הקטן ביותר מסכן יותר מ-1%' : `שווי הפוזיציה: ${lf ? specMoney((notional(a.id, lf.lots) || 0)) : '—'}`], { tags: ['risk'] });
+    const v = meta(`לסכן 1% מ-${eqTxt}: ${lotsTxt} ב-${sp ? sp.sym : a.en}`, [`מרחק סטופ: ${fmt(p.r)}, ${p.rAtr.toFixed(1)} ATR. כל 0.01 לוט מסכן ${lf ? specMoney(lf.per) : 'אין מקור'}`, sp ? `מפרט: לוט = ${sp.size.toLocaleString('en-US')} ${sp.unit}${sp.custom ? ', עדכנת' : ', מפרט נפוץ. בדוק אצל הברוקר שלך'}` : 'מפרט: אין מקור', lf && lf.lots < 0.01 ? 'הסטופ רחב מדי לסיכון הזה: גם הלוט הקטן ביותר מסכן יותר מ-1%' : `שווי הפוזיציה: ${lf ? specMoney((notional(a.id, lf.lots) || 0)) : '—'}`], { tags: ['risk'] });
     v.reinforce = 'סטופ רחב = פוזיציה קטנה. ככה הסיכון נשאר 1% בכל מצב.';
     v.different = 'אף אחד לא מפסיד חשבון מעסקה אחת. מפסידים מגודל לא נכון שחוזר על עצמו.';
     v.watching = [{ label: 'סטופ', value: fmt(p.r) }, { label: 'לוטים ל-1%', value: lf ? lf.lots.toFixed(2) : '—' }, { label: '0.01 לוט מסכן', value: lf ? specMoney(lf.per) : '—' }];
@@ -568,7 +568,7 @@ Object.assign(VIEWS, {
   },
   evo(a, s, o, ag) {
     const S = evoState(a.id), best = evoBest(a.id), proven = S.hall.length;
-    const v = meta(`דור ${S.gen} על ${a.name}: ${proven} גרסאות מוכחות`, [best ? `המובילה: ${best.desc}` : 'עוד לא התחלנו', best ? `אימון ${sg(best.train.avgR)}R (${best.train.n}) · בדיקה ${sg(best.test.avgR)}R (${best.test.n})` : 'אין מקור', S.log.length ? `אחרון: ${S.log[S.log.length - 1].how} → ${S.log[S.log.length - 1].verdict}` : ''], { tags: ['evo'] });
+    const v = meta(`דור ${S.gen} על ${a.name}: ${proven} גרסאות מוכחות`, [best ? `המובילה: ${best.desc}` : 'עוד לא התחלנו', best ? `אימון ${sg(best.train.avgR)}R, ${best.train.n} · בדיקה ${sg(best.test.avgR)}R, ${best.test.n}` : 'אין מקור', S.log.length ? `אחרון: ${S.log[S.log.length - 1].how} → ${S.log[S.log.length - 1].verdict}` : ''], { tags: ['evo'] });
     v.reinforce = 'שינוי אחד בכל דור, כדי לדעת מה עזר.'; v.different = 'רוב המוטציות נכשלות. זה בסדר, זה המחיר של למידה.';
     v.watching = S.log.slice(-5).reverse().map(l => ({ label: '#' + l.id, value: l.verdict + ' · ' + sg(l.test) + 'R' }));
     return v;
@@ -626,7 +626,7 @@ Object.assign(VIEWS, {
     const k = s.k1h, c = k.map(x => x.c), e200 = ema(c, Math.min(200, Math.floor(k.length / 3))), t = btsOf(s).find(x => x.id === 'emaX') || btsOf(s)[0];
     const al = t.trades.filter(x => e200[x.i] != null && Math.sign(c[x.i] - e200[x.i]) === x.dir), ag2 = t.trades.filter(x => e200[x.i] != null && Math.sign(c[x.i] - e200[x.i]) !== x.dir);
     const av = arr => arr.length ? arr.reduce((q, x) => q + x.r, 0) / arr.length : 0;
-    const v = meta(`בדיקת הלקח "לא נגד המגמה הגבוהה" על ${a.name}: עם המגמה ${sg(av(al))}R, נגדה ${sg(av(ag2))}R`, [`${t.name}: ${al.length} עסקאות עם המגמה (מעל/מתחת EMA200), ${ag2.length} נגדה`, av(al) > av(ag2) ? 'הנתונים מאשרים את הלקח' : 'על הנכס הזה הנתונים לא מאשרים את הלקח. כדאי לבדוק שוב', al.length + ag2.length < 30 ? 'מדגם קטן: זו הערכה' : 'מדגם סביר'], { tags: ['memory', 'stats'] });
+    const v = meta(`בדיקת הלקח "לא נגד המגמה הגבוהה" על ${a.name}: עם המגמה ${sg(av(al))}R, נגדה ${sg(av(ag2))}R`, [`${t.name}: ${al.length} עסקאות עם המגמה, מעל/מתחת EMA200, ${ag2.length} נגדה`, av(al) > av(ag2) ? 'הנתונים מאשרים את הלקח' : 'על הנכס הזה הנתונים לא מאשרים את הלקח. כדאי לבדוק שוב', al.length + ag2.length < 30 ? 'מדגם קטן: זו הערכה' : 'מדגם סביר'], { tags: ['memory', 'stats'] });
     v.reinforce = 'לקח שלא נבדק מול נתונים הוא רק דעה.'; v.different = 'לפעמים לקח נכון בנכס אחד ושגוי באחר.';
     return v;
   },
@@ -639,7 +639,7 @@ Object.assign(VIEWS, {
   },
   history(a, s, o, ag) {
     const hs = (morning && morning.history || []).filter(x => x.a === MKEY[a.id]), ph = s.rep1h.ph;
-    const v = meta(hs.length ? `${hs.length} פסקי בוקר על ${a.name}. האחרון: ${hs[hs.length - 1].v} (${hs[hs.length - 1].bias})` : `אין פסקי בוקר על ${a.name} (אין מקור)`, [ph.pdh ? `אתמול: גבוה ${fmt(ph.pdh)}, נמוך ${fmt(ph.pdl)}` : 'אין נתון על אתמול', ph.pwh ? `שבוע שעבר: גבוה ${fmt(ph.pwh)}, נמוך ${fmt(ph.pwl)}` : 'אין נתון על השבוע שעבר', ...hs.slice(-2).map(x => `${x.d}: ${x.v} ב-${fmt(x.p)}`)], { tags: ['history'] });
+    const v = meta(hs.length ? `${hs.length} פסקי בוקר על ${a.name}. האחרון: ${hs[hs.length - 1].v}, ${hs[hs.length - 1].bias}` : `אין פסקי בוקר על ${a.name}, אין מקור`, [ph.pdh ? `אתמול: גבוה ${fmt(ph.pdh)}, נמוך ${fmt(ph.pdl)}` : 'אין נתון על אתמול', ph.pwh ? `שבוע שעבר: גבוה ${fmt(ph.pwh)}, נמוך ${fmt(ph.pwl)}` : 'אין נתון על השבוע שעבר', ...hs.slice(-2).map(x => `${x.d}: ${x.v} ב-${fmt(x.p)}`)], { tags: ['history'] });
     v.reinforce = 'גבוה ונמוך של אתמול הם רמות שכולם רואים.'; v.different = 'השוק זוכר רמות, לא סיפורים.';
     v.watching = [{ label: 'PDH', value: fmt(ph.pdh) }, { label: 'PDL', value: fmt(ph.pdl) }, { label: 'PWH', value: fmt(ph.pwh) }, { label: 'PWL', value: fmt(ph.pwl) }];
     return v;
@@ -655,9 +655,9 @@ Object.assign(VIEWS, {
   },
   stopguard(a, s, o, ag) {
     const t = trades().open.find(x => x.asset === a.id), h = s.rep1h;
-    if (!t) { const p = plan(h, h.trend === 'down' ? 'short' : 'long'); return meta(`סטופ סביר עכשיו: ${p.rAtr.toFixed(1)} ATR (${fmt(p.r)})`, ['סטופ מתחת ל-0.8 ATR נפגע מרעש', 'סטופ מעל 2 ATR דורש פוזיציה קטנה', `ATR שעה: ${fmt(h.atr)}`], { tags: ['risk'] }); }
+    if (!t) { const p = plan(h, h.trend === 'down' ? 'short' : 'long'); return meta(`סטופ סביר עכשיו: ${p.rAtr.toFixed(1)} ATR, ${fmt(p.r)}`, ['סטופ מתחת ל-0.8 ATR נפגע מרעש', 'סטופ מעל 2 ATR דורש פוזיציה קטנה', `ATR שעה: ${fmt(h.atr)}`], { tags: ['risk'] }); }
     const st = tradeStatus(t, nextEvent()), moved = (t.stop - t.stop0) * (t.dir === 'long' ? 1 : -1);
-    const v = meta(`הסטופ ${moved < 0 ? 'זז נגדך!' : moved > 0 ? 'זז לטובתך' : 'במקומו'}: ${fmt(t.stop)} (${st.dStop.toFixed(2)} ATR מהמחיר)`, [`סטופ מקורי: ${fmt(t.stop0)}`, moved < 0 ? 'כלל: סטופ זז רק לכיוון העסקה, אף פעם לא נגדה' : 'בסדר', st.dStop < 0.3 ? 'קרוב מאוד לסטופ' : 'מרחק סביר'], { tags: ['risk', 'trade'] });
+    const v = meta(`הסטופ ${moved < 0 ? 'זז נגדך!' : moved > 0 ? 'זז לטובתך' : 'במקומו'}: ${fmt(t.stop)}, ${st.dStop.toFixed(2)} ATR מהמחיר`, [`סטופ מקורי: ${fmt(t.stop0)}`, moved < 0 ? 'כלל: סטופ זז רק לכיוון העסקה, אף פעם לא נגדה' : 'בסדר', st.dStop < 0.3 ? 'קרוב מאוד לסטופ' : 'מרחק סביר'], { tags: ['risk', 'trade'] });
     return v;
   },
   trail(a, s, o, ag) {
@@ -674,7 +674,7 @@ Object.assign(VIEWS, {
   capital(a, s, o, ag) {
     const T = trades(), open = T.open, risk = open.map(t => ({ t, r: Math.abs(t.entry - t.stop) * (t.size || 0) }));
     const tot = risk.reduce((q, x) => q + x.r, 0), pairs = open.filter(t => open.some(u => u !== t && PAIR[u.asset] === t.asset && u.dir === t.dir));
-    const v = meta(open.length ? `${open.length} עסקאות פתוחות. סיכון כולל: ${tot ? tot.toFixed(0) + '$' : 'לא ידוע (חסר גודל)'}` : 'אין עסקאות פתוחות. ההון כולו מוגן', [pairs.length ? fact('dup') : 'אין כפילות בין נכסים מתואמים', 'כלל אצבע: עד 3% סיכון פתוח בו-זמנית', `עסקאות סגורות ביומן המתחם: ${T.closed.length}`], { tags: ['risk'] });
+    const v = meta(open.length ? `${open.length} עסקאות פתוחות. סיכון כולל: ${tot ? tot.toFixed(0) + '$' : 'לא ידוע, חסר גודל'}` : 'אין עסקאות פתוחות. ההון כולו מוגן', [pairs.length ? fact('dup') : 'אין כפילות בין נכסים מתואמים', 'כלל אצבע: עד 3% סיכון פתוח בו-זמנית', `עסקאות סגורות ביומן המתחם: ${T.closed.length}`], { tags: ['risk'] });
     return v;
   },
   teacher(a, s, o, ag) {
@@ -683,7 +683,7 @@ Object.assign(VIEWS, {
       ind: [`RSI עכשיו ${h.rsi.toFixed(0)}`, 'RSI מודד כמה חזקה הייתה התנועה ב-14 הנרות האחרונים, מ-0 עד 100. מעל 70 = קנייה מוגזמת, מתחת ל-30 = מכירה מוגזמת.', `ATR ${fmt(h.atr)}: התנועה הממוצעת בנר. ממנו נגזר גודל הסטופ.`],
       candle: [`הנר האחרון: ${candle(k, k.length - 1).name}`, candle(k, k.length - 1).what, 'נר מספר מי ניצח בשעה האחרונה: הגוף = פתיחה וסגירה, הזנבות = עד לאן ניסו.'],
       struct: [`המבנה עכשיו: ${h.st.pts.slice(-4).map(p => p.lab).join(' → ') || 'אין'}`, 'HH = שיא גבוה יותר, HL = שפל גבוה יותר: מגמה עולה. LH ו-LL: מגמה יורדת.', 'BOS = שבירת מבנה בכיוון המגמה. CHoCH = שבירה נגד המגמה, סימן ראשון להיפוך.'],
-      risk: [`דוגמה על ${a.name}: סטופ ${fmt(plan(h, 'long').r)}`, 'R = כמה אתה מסכן בעסקה. אם הסטופ 100$ ממך, אז 1R = 100$, ו-TP1 ב-1.5R = רווח של 150$.', 'נקודת איזון: ביעד 1.5R צריך לצדוק ב-40% מהעסקאות כדי לא להפסיד (לפני עלויות).'],
+      risk: [`דוגמה על ${a.name}: סטופ ${fmt(plan(h, 'long').r)}`, 'R = כמה אתה מסכן בעסקה. אם הסטופ 100$ ממך, אז 1R = 100$, ו-TP1 ב-1.5R = רווח של 150$.', 'נקודת איזון: ביעד 1.5R צריך לצדוק ב-40% מהעסקאות כדי לא להפסיד, לפני עלויות.'],
       dict: ['FVG: פער בין נרות שהמחיר נוטה לחזור למלא', 'VWAP: המחיר הממוצע של היום, משוקלל בנפח', 'EMA: ממוצע נע שנותן משקל גבוה יותר לנרות האחרונים'],
       quiz: [`שאלה: המחיר ${h.price > h.ma.e50 ? 'מעל' : 'מתחת ל'}-EMA50 ו-RSI ${h.rsi.toFixed(0)}. מה המגמה?`, `תשובה: ${trendHe(h.trend)}. ${h.stackUp ? 'כל הממוצעים מסודרים לעלייה' : h.stackDn ? 'כל הממוצעים מסודרים לירידה' : 'הממוצעים לא מסודרים, אז זה לא חד-משמעי'}`, 'הטעות הנפוצה: לקבוע מגמה לפי נר אחד.'],
     }[tp] || ['אין שיעור'];
@@ -693,7 +693,7 @@ Object.assign(VIEWS, {
   },
   accuracy(a, s, o, ag) {
     const lg = league(a.id);
-    const v = meta(H.ready ? `דיוק היסטורי על ${a.name}: ${lg.length} סוכנים עם מדגם של 5 לפחות` : `מחשבת דיוק היסטורי: ${H.done}/${H.total || '?'} נקודות`, lg.slice(0, 3).map(x => `${agentById(x.id).name} (${agentById(x.id).short}): ${x.h}/${x.n} = ${Math.round(x.p * 100)}%`), { tags: ['perf'] });
+    const v = meta(H.ready ? `דיוק היסטורי על ${a.name}: ${lg.length} סוכנים עם מדגם של 5 לפחות` : `מחשבת דיוק היסטורי: ${H.done}/${H.total || '?'} נקודות`, lg.slice(0, 3).map(x => `${agentById(x.id).name}, ${agentById(x.id).short}: ${x.h}/${x.n} = ${Math.round(x.p * 100)}%`), { tags: ['perf'] });
     v.reinforce = 'צדק = המחיר זז יותר מרבע ATR בכיוון שאמר, תוך 24 שעות.'; v.different = 'סוכן שאומר "ניטרלי" כל הזמן לא נספר. רק מי שמתחייב.';
     v.watching = lg.slice(0, 6).map(x => ({ label: agentById(x.id).name, value: Math.round(x.p * 100) + '% / ' + x.n }));
     return v;
@@ -705,7 +705,7 @@ Object.assign(VIEWS, {
   },
   report(a, s, o, ag) {
     const vs = verdictStats();
-    const v = meta(vs.n ? `${vs.n} פסקי ועדה נבדקו אחרי 24 שעות: ${vs.h} צדקו (${Math.round(vs.h / vs.n * 100)}%)` : `אין עדיין פסקים שנבדקו. ${vs.pending} ממתינים ל-24 שעות`, Object.entries(vs.byV).map(([k2, x]) => `${k2}: ${x.h}/${x.n}`), { tags: ['perf'] });
+    const v = meta(vs.n ? `${vs.n} פסקי ועדה נבדקו אחרי 24 שעות: ${vs.h} צדקו, ${Math.round(vs.h / vs.n * 100)}%` : `אין עדיין פסקים שנבדקו. ${vs.pending} ממתינים ל-24 שעות`, Object.entries(vs.byV).map(([k2, x]) => `${k2}: ${x.h}/${x.n}`), { tags: ['perf'] });
     v.reinforce = 'כל דיון שמסתיים בפסק נשמר ונבדק מול המחיר אחרי 24 שעות.'; return v;
   },
   bias(a, s, o, ag) {
@@ -716,7 +716,7 @@ Object.assign(VIEWS, {
   calib(a, s, o, ag) {
     const bins = [0, 0, 0, 0, 0].map(() => ({ h: 0, n: 0 }));
     for (const id in H.cal) H.cal[id].forEach((c, i) => { bins[i].h += c.h; bins[i].n += c.n; });
-    const v = meta('כיול: כשסוכן אומר X% ביטחון, באיזה אחוז הוא צודק?', bins.map((b, i) => b.n ? `ביטחון ${i * 20}–${i * 20 + 20}%: צדקו ${Math.round(b.h / b.n * 100)}% (${b.n})` : '').filter(Boolean).slice(-3), { tags: ['perf'] });
+    const v = meta('כיול: כשסוכן אומר X% ביטחון, באיזה אחוז הוא צודק?', bins.map((b, i) => b.n ? `ביטחון ${i * 20}–${i * 20 + 20}%: צדקו ${Math.round(b.h / b.n * 100)}%, ${b.n}` : '').filter(Boolean).slice(-3), { tags: ['perf'] });
     if (!v.args.length) v.args = ['אין עדיין מספיק נתונים'];
     v.reinforce = 'אם ביטחון גבוה לא צודק יותר מביטחון נמוך, המספר לא אומר כלום.'; return v;
   },
@@ -726,7 +726,7 @@ Object.assign(VIEWS, {
   },
   league(a, s, o, ag) {
     const lg = league();
-    const v = meta(lg.length ? `מוביל הליגה: ${agentById(lg[0].id).name} (${Math.round(lg[0].p * 100)}% ב-${lg[0].n})` : 'הליגה מתמלאת', lg.slice(0, 3).map((x, i) => `${i + 1}. ${agentById(x.id).name}, ${agentById(x.id).short}: ${Math.round(x.p * 100)}% (${x.n})`), { tags: ['perf'] });
+    const v = meta(lg.length ? `מוביל הליגה: ${agentById(lg[0].id).name}, ${Math.round(lg[0].p * 100)}% ב-${lg[0].n}` : 'הליגה מתמלאת', lg.slice(0, 3).map((x, i) => `${i + 1}. ${agentById(x.id).name}, ${agentById(x.id).short}: ${Math.round(x.p * 100)}%, ${x.n}`), { tags: ['perf'] });
     v.watching = lg.slice(0, 8).map(x => ({ label: agentById(x.id).name, value: Math.round(x.p * 100) + '%' })); return v;
   },
   challenger(a, s, o, ag) {
@@ -737,10 +737,10 @@ Object.assign(VIEWS, {
   },
   publisher(a, s, o, ag) {
     const h = s.rep1h;
-    return meta(`ניתוח ${a.name} מוכן לפרסום`, [`מחיר ${fmt(h.price)} (${s.src}), מגמה ${trendHe(h.trend)}, RSI ${h.rsi.toFixed(0)}`, `תמיכה ${fmt(h.lv.sup[0] && h.lv.sup[0].p)}, התנגדות ${fmt(h.lv.res[0] && h.lv.res[0].p)}`, 'לא ייעוץ השקעות. ניתוח לימודי'], { tags: ['arena'] });
+    return meta(`ניתוח ${a.name} מוכן לפרסום`, [`מחיר ${fmt(h.price)}, ${s.src}, מגמה ${trendHe(h.trend)}, RSI ${h.rsi.toFixed(0)}`, `תמיכה ${fmt(h.lv.sup[0] && h.lv.sup[0].p)}, התנגדות ${fmt(h.lv.res[0] && h.lv.res[0].p)}`, 'לא ייעוץ השקעות. ניתוח לימודי'], { tags: ['arena'] });
   },
   editor(a, s, o, ag) {
-    return meta('כל מספר בניתוח מגיע עם מקור', [`מקור המחיר: ${s.src}${s.live ? ' (חי)' : ''}`, `מקור הרקע: ${morning ? 'ניתוח הבוקר, ' + new Date(morning.updated).toLocaleDateString('he-IL') : 'אין מקור'}`, fact('nosrc')], { tags: ['arena'] });
+    return meta('כל מספר בניתוח מגיע עם מקור', [`מקור המחיר: ${s.src}${s.live ? ', חי' : ''}`, `מקור הרקע: ${morning ? 'ניתוח הבוקר, ' + new Date(morning.updated).toLocaleDateString('he-IL') : 'אין מקור'}`, fact('nosrc')], { tags: ['arena'] });
   },
   referee(a, s, o, ag) {
     const done = preds().filter(p => p.res && p.asset === a.id).slice(-3);
@@ -793,7 +793,7 @@ const vc = new Map();
 export function viewOf(agentId, assetId, others) {
   const a = byId(assetId), s = market[assetId], ag = agentById(agentId);
   if (!ag) return null;
-  if (!s || !s.rep1h) return { agent: agentId, asset: assetId, stance: 'neutral', conf: 0, headline: `אין נתונים על ${a.name} (${s ? s.src || 'אין מקור' : 'טוען'})`, args: ['אין מקור'], reinforce: '', different: '', invalid: '', watching: [], tags: [], point: 'אין מקור' };
+  if (!s || !s.rep1h) return { agent: agentId, asset: assetId, stance: 'neutral', conf: 0, headline: `אין נתונים על ${a.name}: ${s ? s.src || 'אין מקור' : 'טוען'}`, args: ['אין מקור'], reinforce: '', different: '', invalid: '', watching: [], tags: [], point: 'אין מקור' };
   const f = VIEWS[ag.lens];
   let v;
   try { v = f ? f(a, s, others, ag) : meta(ag.role, [ag.desc]); }

@@ -10,6 +10,9 @@ import { answer } from './chat.js';
 import { status, heat, roundReport, rounds, closeRound, summarize, FOCUS, councilLog, state as CST, diversity } from './council.js';
 import { notes, addNote, archiveNote, updateNote, NOTE_TYPES, putImage, getImage, shrinkImage, learned, learn, FACTS } from './knowledge.js';
 import { agentName } from './debate.js';
+import { hypotheses, allHypotheses, changes } from './hypo.js';
+import { classic, stats as cStats, openSignals, CLASSIC_ID } from './classic.js';
+import { hasBook, bookSummary } from './live.js';
 
 const $ = s => document.querySelector(s);
 const stCls = s => s === 'long' ? 'long' : s === 'short' ? 'short' : 'neu';
@@ -195,7 +198,7 @@ Object.assign(UI.prototype, {
           ${(n.concl || []).length ? `<ul class="concl">${n.concl.map(c => `<li>${esc(c.text)} <small>${(agentById(c.by) || {}).name || ''} · ${(roomById(c.room) || {}).name || ''}</small></li>`).join('')}</ul>` : ''}
           <div class="row"><button class="b sm" data-a="talk">🗣️ ${n.status === 'discussed' ? 'דיון נוסף' : 'פתח לדיון'}</button>${(n.concl || []).length ? `<button class="b sm${n.learned ? ' on' : ''}" data-a="learn">${n.learned ? '✓ נלמד' : '🧠 למד'}</button>` : ''}${n.room ? `<button class="b sm" data-a="go">לחדר הדיון</button>` : ''}<button class="b sm" data-a="arch">הסר לארכיון</button></div>
         </div>`).join('') || '<p class="muted">הלוח ריק. הצמד הערה, הוראה או משהו לבדיקה.</p>'}</div>
-      <h4 class="sec">מה הסוכנים למדו מהלוח (${L.length})</h4>${L.length ? `<ul class="facts">${L.slice(0, 12).map(x => `<li>${esc(x.text)} <small class="muted">${(x.tags || []).join(', ')}${x.uses ? ` · שימשו ${x.uses} פעמים` : ''}</small></li>`).join('')}</ul>` : '<p class="muted">עדיין כלום. פתח פריט לדיון ואז לחץ "למד".</p>'}
+      <h4 class="sec">מה הסוכנים למדו מהלוח, ${L.length}</h4>${L.length ? `<ul class="facts">${L.slice(0, 12).map(x => `<li>${esc(x.text)} <small class="muted">${(x.tags || []).join(', ')}${x.uses ? ` · שימשו ${x.uses} פעמים` : ''}</small></li>`).join('')}</ul>` : '<p class="muted">עדיין כלום. פתח פריט לדיון ואז לחץ "למד".</p>'}
       <h4 class="sec">מה הסוכנים יודעים מהמידע שאספת</h4><ul class="facts">${FACTS.map(f => `<li>${esc(f.text)}</li>`).join('')}</ul>`, 'wide');
     let file = null;
     $('#nI').onchange = e => { file = e.target.files[0] || null; $('#nIs').textContent = file ? `${file.name} · ${Math.round(file.size / 1024)}KB` : 'אין תמונה'; $('#nDr').hidden = !file; };
@@ -225,6 +228,10 @@ Object.assign(UI.prototype, {
       ['🏛️ המועצה והמפקח', ['המועצה מתכנסת כשיש מחלוקת גדולה בין העדשות או לפני אירוע מאקרו. נציג מכל חדר הולך לאולם, מדווח, והיו״ר מסכמת משוקלל.', 'המפקח אלי עובר בין החדרים ובודק שהדיון מגוון. אם כולם על אותו נכס או אותה זווית, הוא מבקש להחליף.']],
       ['🧠 החשיבה', ['כל סוכן מקבל משקל לפי הדיוק שלו בעבר ולפי המשטר. טעויות חוזרות הופכות לכללי זהירות שמורידים ביטחון, לא הופכים כיוון.', 'מצב מורכב מפעיל בקשת חיזוק או פיצול חקירה. נקודה פתוחה עוברת כלפיד לסוכן אחר.', 'אסטרטגיה "מוכחת" רק אם החזיקה מחוץ למדגם.']],
       ['📌 לוח המודעות', ['הערה, הוראה או נקודה לבדיקה, עם תמונה ותיאור. "פתח לדיון" שולח את הפריט לחדר המתאים. "למד" שומר את המסקנות בזיכרון הסוכנים.', 'אין ניתוח תמונה אוטומטי: הסוכנים עובדים מהתיאור שלך.']],
+      ['🧪 המעבדה', ['מעל כל שולחן מרחף מוח הולוגרפי. ככל שהדיון בחדר חם יותר, הוא מסתובב ומאיר יותר, וגם פס האור בתקרה.', 'המסכים השקופים סביב המוח הם מרכז השולחן: ההשערות בחדר, ההודעות האחרונות ומי בדרך לחדר או ממנו. לחיצה מקפלת ופותחת אותם.', 'קו אור עם נקודה נעה מחבר בין מי שמדברים, מסוכן שהולך לחדר היעד שלו, ובהעברת לפיד.']],
+      ['🧩 השערות וראיות', ['כל חדר מנהל השערות מתחרות: נכס וכיוון. כל הודעה עם עמדה מוסיפה ראיה בעד, או נגד אם היא בכיוון ההפוך.', 'עומק ראיות 0 עד 100: כמה עדשות שונות תומכות, חיזוקים, חיזוק מחדר אחר, ותרחיש נגדי. זו הערכה של עומק הבדיקה, לא הסתברות.', 'כשהשערה צוברת עומק בלי שמישהו בדק מה יפיל אותה, סוכן שלא תמך בה מריץ בדיקת תרחיש נגדי מול המחיר.']],
+      ['🔗 מהמערכת הקלאסית', ['לוח האיתותים והיסטוריית האיתותים נקראים מהמערכת הקלאסית בקריאה בלבד: המתחם לא כותב לשם כלום.', 'נזילות, מפת ליקווידציות ומפת חום מחושבות במתחם עצמו מאותם מקורות, כי הקלאסית לא שומרת אותן. נזילות חיה יש רק לזהב, כסף, ביטקוין ואת׳ריום.']],
+      ['🧭 ניווט וטלמטריה', ['🧭 פותח סרגל ניווט מהיר: חדרים, נכסים, החדר הכי חם והשינוי האחרון. במקלדת: 1 עד 9 מחליפים נכס, [ ו-] עוברים בין חדרים.', '📡 טלמטריה: קצב פריימים, מקורות נתונים, הודעות בדקה, מי בתנועה, השערות ומצב הגשר לקלאסית.', 'השינוי המשמעותי האחרון מופיע למעלה. לחיצה עליו קופצת לחדר ולנכס.']],
       ['💲 מפרט ונתונים', ['💲 מפרט החוזים של MT5: שווי 0.01 לוט, שווי תנועה, מרווח ולוטים לסכן 1%. מעדכנים לפי הברוקר שלך.', 'נתונים: Binance ו-Bybit, Yahoo דרך פרוקסי, ואם אין מקור חי, קובץ הנרות באתר. אין מקור = "אין מקור".']],
     ];
     this.open('עזרה', `${T.map(([h, L], i) => `<details class="hq"${i < 2 ? ' open' : ''}><summary>${h}</summary><ul class="facts">${L.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details>`).join('')}<div class="row"><button class="b" id="tourAgain">▶ סיור של 20 שניות</button></div>`);
@@ -232,3 +239,49 @@ Object.assign(UI.prototype, {
   },
 });
 void councilLog; void CST; void diversity; void heat; void answer;
+
+const ago = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'עכשיו' : m < 60 ? `לפני ${m} דק'` : `לפני ${Math.round(m / 60)} שע'`; };
+const hypRow = x => `<li><b class="${stCls(x.stance)}">${byId(x.asset).name} ${stanceHe(x.stance)}</b> <span class="dbar"><i style="width:${x.depth}%"></i></span> עומק ${x.depth}, ${x.label} · ${x.lenses} עדשות · ${x.reinf} חיזוקים${x.against ? ` · ${x.against} נגד` : ''}${x.tested ? x.tested.held ? ' · עבר תרחיש נגדי' : ' · נחלש בתרחיש נגדי' : ''}</li>`;
+
+Object.assign(UI.prototype, {
+  // ---------- טלמטריה חיה ----------
+  telemetry() {
+    const go = () => {
+      const T = this.h.telemetry(), C = classic(), H = allHypotheses().slice(0, 5), mpm = feed.filter(m => m.t > Date.now() - 6e4).length;
+      this.body.innerHTML = `
+        <div class="tele">
+          <div><small>קצב פריימים</small><b>${T.fps}</b><i>${T.quality} · רזולוציה ${Math.round(T.dyn * 100)}%</i></div>
+          <div><small>הודעות בדקה</small><b>${mpm}</b><i>${feed.length} בזיכרון</i></div>
+          <div><small>בתנועה</small><b>${T.walkers.length}</b><i>${T.paused ? 'מושהה' : 'פעיל'}</i></div>
+          <div><small>השערות</small><b>${allHypotheses().length}</b><i>${H[0] ? 'הכי עמוקה ' + H[0].depth : 'אין עדיין'}</i></div>
+        </div>
+        <h4 class="sec">מקורות נתונים</h4><table class="cmp"><tbody>${ASSETS.map(a => { const s = market[a.id]; const bs = hasBook(a.id) ? bookSummary(a.id) : null;
+          return `<tr><th style="color:${a.color}">${a.name}</th><td>${s && s.k5 ? (s.live ? '● חי' : '○ באיחור') : 'אין מקור'}</td><td class="muted">${s ? esc(s.src || '') : ''}</td><td>${s && s.updated ? ago(s.updated) : '—'}</td><td>${hasBook(a.id) ? bs ? 'ספר פקודות ' + ago(bs.t) : 'ספר פקודות: נמשך כשהנכס נבחר' : 'אין ספר פקודות'}</td></tr>`; }).join('')}</tbody></table>
+        <h4 class="sec">בתנועה עכשיו</h4>${T.walkers.length ? `<ul class="facts">${T.walkers.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '<p class="muted">אף סוכן לא בדרך כרגע</p>'}
+        <h4 class="sec">עומס דיון בכל חדר</h4><div class="heatrows">${ROOMS.filter(r => agentsIn(r.id).length).map(r => `<button class="hr" data-go="${r.id}"><span>${status(r.id).icon} ${r.name}</span><i style="width:${Math.round(heat(r.id) * 100)}%;background:${r.color}"></i></button>`).join('')}</div>
+        <h4 class="sec">ההשערות העמוקות במתחם</h4>${H.length ? `<ul class="facts hyp">${H.map(x => hypRow(x).replace('</li>', ` · ${roomById(x.room).name}</li>`)).join('')}</ul>` : '<p class="muted">עוד אין השערות עם ראיות</p>'}
+        <h4 class="sec">שינויים משמעותיים</h4>${changes.length ? `<ul class="log">${changes.slice(0, 6).map(c => `<li><time>${ago(c.t)}</time>${esc(c.text)}</li>`).join('')}</ul>` : '<p class="muted">אין עדיין</p>'}
+        <h4 class="sec">גשר למערכת הקלאסית</h4><p>${C.ok ? `קריאה בלבד מ-${C.from}${C.backup ? ', גיבוי' : ''}: ${C.signals.length} איתותים, ${openSignals().length} פתוחים, נקרא ${ago(C.at)}` : esc(C.why)}</p>`;
+      this.body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => this.h.goto(b.dataset.go));
+    };
+    this.open('📡 טלמטריה חיה', '', 'wide'); go(); this.live = { t: 0, every: 1500, go };
+  },
+
+  // ---------- השערות בחדר ----------
+  hypos(room) {
+    room = room || this.h.curRoom(); const L = hypotheses(room), r = roomById(room);
+    this.open('השערות מתחרות · ' + r.name, `<p>נכס וכיוון שהחדר בודק, עם עומק הראיות. עומק הוא הערכה של כמה הבדיקה רחבה, לא הסתברות שההשערה נכונה.</p>
+      ${L.length ? `<ul class="facts hyp">${L.map(hypRow).join('')}</ul>` : '<p class="muted">עוד אין השערות עם ראיות בחדר הזה</p>'}`);
+  },
+
+  // ---------- לוח האיתותים מהמערכת הקלאסית ----------
+  classicSignals() {
+    const C = classic(true);
+    if (!C.ok) { this.open('איתותים מהמערכת הקלאסית', `<p>${esc(C.why)}</p><p class="muted">פתח את המערכת הקלאסית באותו דפדפן והפעל את סקטור האיתותים. המתחם רק קורא, לא משנה כלום.</p>`); return; }
+    const O = openSignals(), st = cStats(C.signals), row = s => `<tr><td>${new Date(s.t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${s.asset ? byId(s.asset).name : esc(s.raw)}</td><td>${esc(s.tf)}</td><td class="${s.d > 0 ? 'long' : 'short'}">${s.d > 0 ? 'לונג' : 'שורט'}</td><td>${s.e}</td><td>${s.sl}</td><td>${esc(s.st)}</td><td>${s.done ? (s.R >= 0 ? '+' : '') + s.R + 'R' : ''}</td></tr>`;
+    this.open('איתותים מהמערכת הקלאסית', `<p class="muted">קריאה בלבד. ${C.signals.length} איתותים, ${st.done} סגורים, הצלחה ${st.wr != null ? st.wr.toFixed(0) + '%' : 'אין'}, סך ${st.sumR >= 0 ? '+' : ''}${st.sumR.toFixed(1)}R. נפט ודולר/שקל לא קיימים במערכת הקלאסית.</p>
+      <h4 class="sec">פתוחים</h4><table class="cmp"><tbody>${O.slice(0, 20).map(row).join('') || '<tr><td class="muted">אין</td></tr>'}</tbody></table>
+      <h4 class="sec">היסטוריה אחרונה</h4><table class="cmp"><tbody>${C.signals.filter(s => s.done).slice(0, 30).map(row).join('') || '<tr><td class="muted">אין</td></tr>'}</tbody></table>`, 'wide');
+  },
+});
+void CLASSIC_ID;

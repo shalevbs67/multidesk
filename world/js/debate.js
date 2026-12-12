@@ -164,9 +164,9 @@ export class Debate {
 
   summaryText(r) {
     const a = byId(this.asset), changed = Object.entries(this.stances).filter(([, s]) => s.changed).map(([id]) => name(id));
-    let t = `סיכום על ${a.name}: ${r.v}. ${r.cons}% מהמשקל ב${stanceHe(r.dir)} (לונג ${r.L} · שורט ${r.S} · ניטרלי ${r.N}).`;
+    let t = `סיכום על ${a.name}: ${r.v}. ${r.cons}% מהמשקל ב${stanceHe(r.dir)}, לונג ${r.L} · שורט ${r.S} · ניטרלי ${r.N}.`;
     const dq = dataQuality(this.asset), reinf = this.msgs.filter(m => m.kind === 'support').length;
-    t += ` איכות נתונים ${dq.score}/100 (${dq.label}).${reinf ? ` ${reinf} חיזוקים בדיון.` : ''}`;
+    t += ` איכות נתונים ${dq.score}/100, ${dq.label}.${reinf ? ` ${reinf} חיזוקים בדיון.` : ''}`;
     if (r.why.length) t += ` הרוב ב${stanceHe(r.dir)}, אבל יש בלמים: ${r.why.join(', ')}. לכן לחכות לכניסה טובה יותר.`;
     if (changed.length) t += ` שינו עמדה בדיון: ${changed.join(', ')}.`;
     if (r.plan && r.v !== 'לוותר') t += ` אם נכנסים: ${stanceHe(r.plan.dir)} ב-${fmt(r.plan.entry)}, סטופ ${fmt(r.plan.stop)}, יעדים ${r.plan.tps.map(fmt).join(' / ')}.`;
@@ -186,7 +186,7 @@ export class Debate {
     if (r.why.length) { out.push(`מה לומדים: כשהרוב ב${stanceHe(r.dir)} אבל ${r.why[0]}, נכון לחכות לכניסה טובה יותר ולא לרדוף`); addLesson({ key: 'brake|' + r.why[0].replace(/[\d.]+/g, '#'), text: `כשהרוב בכיוון מסוים אבל ${r.why[0].replace(/[\d.]+ /g, '')}, מחכים לכניסה טובה יותר ולא רודפים.`, src: 'דיון על ' + a.name, room: 'trade', by: this.ids[0], evidence: r.why.join(', ') }); }
     if (changed.length) out.push(`${changed.map(name).join(' ו')} ${changed.length > 1 ? 'שינו' : G(agentById(changed[0]), 'שינה', 'שינתה')} עמדה מול נתון של מישהו אחר. זה בדיוק הרעיון: דעה זזה כשמגיעה ראיה`);
     const top = r.rows.filter(x => x.stance !== 'neutral').sort((x, y) => y.w - x.w)[0];
-    if (top && top.w > 1.1) out.push(`המשקל הכי גבוה בהצבעה היה ל${name(top.id)} (×${top.w.toFixed(2)}) בזכות דיוק בעבר על ${a.name}`);
+    if (top && top.w > 1.1) out.push(`המשקל הכי גבוה בהצבעה היה ל${name(top.id)}, ×${top.w.toFixed(2)} בזכות דיוק בעבר על ${a.name}`);
     if (r.cons < 35) out.push('אין הסכמה, כלומר אין יתרון. גם "לא לעשות כלום" זו החלטה');
     return out.length ? j(...out.slice(0, 2)) : '';
   }
@@ -216,8 +216,8 @@ export class Debate {
   connect(x, y) {
     const vx = viewOf(x, this.asset, this.views), vy = viewOf(y, this.asset, this.views), X = agentById(x), Y = agentById(y), seq = [];
     seq.push({ who: 'you', kind: 'question', text: `${name(x)} ו${name(y)}, תתווכחו ביניכם.` });
-    seq.push({ who: x, kind: 'argue', text: `${name(y)}, אני ב${stanceHe(vx.stance)} (${vx.conf}%). ${vx.args[0]}.`, to: y, stance: vx.stance, conf: vx.conf });
-    seq.push({ who: y, kind: vx.stance === vy.stance ? 'support' : 'challenge', text: vx.stance === vy.stance ? `${G(Y, 'מסכים', 'מסכימה')}, ו${G(Y, 'מוסיף', 'מוסיפה')}: ${vy.args[1] || vy.reinforce}` : `ואני ב${stanceHe(vy.stance)} (${vy.conf}%). ${vy.different || vy.args[0]}`, to: x, stance: vy.stance, conf: vy.conf });
+    seq.push({ who: x, kind: 'argue', text: `${name(y)}, אני ב${stanceHe(vx.stance)}, ${vx.conf}%. ${vx.args[0]}.`, to: y, stance: vx.stance, conf: vx.conf });
+    seq.push({ who: y, kind: vx.stance === vy.stance ? 'support' : 'challenge', text: vx.stance === vy.stance ? `${G(Y, 'מסכים', 'מסכימה')}, ו${G(Y, 'מוסיף', 'מוסיפה')}: ${vy.args[1] || vy.reinforce}` : `ואני ב${stanceHe(vy.stance)}, ${vy.conf}%. ${vy.different || vy.args[0]}`, to: x, stance: vy.stance, conf: vy.conf });
     seq.push({ who: x, kind: 'reply', text: j(vx.reinforce || vx.args[1]) + ' מה ישכנע אותך?', to: y });
     seq.push({ who: y, kind: 'reply', text: `${vy.invalid ? vy.invalid + '. ' : ''}${vy.conf < vx.conf ? `${G(Y, 'מודה', 'מודה')} שהטיעון שלך חזק יותר כרגע.` : `עד אז ${G(Y, 'אני נשאר', 'אני נשארת')} בעמדה.`}`, to: x });
     seq.push({ who: 'system', kind: 'system', text: `פער ביטחון: ${name(x)} ${vx.conf}% מול ${name(y)} ${vy.conf}%. ${vx.stance === vy.stance ? 'מסכימים על הכיוון.' : 'מחלוקת פתוחה.'}` });

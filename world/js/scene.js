@@ -8,17 +8,17 @@ export const WALL_H = 4.2;
 export const ROOMS = [
   { id: 'lobby', name: 'לובי', sub: 'מרכז המתחם', x1: -7, x2: 7, z1: -7, z2: 7, color: '#3aa0ff', floor: 'stone', kind: 'lobby' },
   { id: 'trade', name: 'חדר המסחר', sub: '14 סוכנים, הגרף והדיונים', x1: -11, x2: 11, z1: -25, z2: -7, color: '#5b7cff', floor: 'wood', kind: 'trade' },
-  { id: 'news', name: 'חדר החדשות', sub: 'אירועים, מאקרו, סשנים', x1: 7, x2: 19, z1: -7, z2: 7, color: '#ff9a3c', floor: 'carpetBlue', kind: 'round' },
+  { id: 'news', name: 'חדר החדשות', sub: 'אירועים, מאקרו, סשנים', x1: 7, x2: 19, z1: -7, z2: 7, color: '#4fd0ff', floor: 'carpetBlue', kind: 'round' },
   { id: 'lab', name: 'מכונת הזמן', sub: 'אנלוגים, בדיקות עבר ושחזור', x1: -19, x2: -7, z1: -7, z2: 7, color: '#19d3c5', floor: 'tiles', kind: 'round' },
-  { id: 'risk', name: 'חדר הסיכונים', sub: 'תנודתיות, גודל, עלויות', x1: -7, x2: 7, z1: 7, z2: 19, color: '#ff6b5b', floor: 'carpetRed', kind: 'round' },
-  { id: 'signals', name: 'חדר האיתותים', sub: 'איתותים, תרחישים, טריגרים', x1: 11, x2: 23, z1: -19, z2: -7, color: '#22d39a', floor: 'tiles', kind: 'round' },
+  { id: 'risk', name: 'חדר הסיכונים', sub: 'תנודתיות, גודל, עלויות', x1: -7, x2: 7, z1: 7, z2: 19, color: '#b07bff', floor: 'carpetRed', kind: 'round' },
+  { id: 'signals', name: 'חדר האיתותים', sub: 'איתותים, תרחישים, טריגרים', x1: 11, x2: 23, z1: -19, z2: -7, color: '#2ee6d6', floor: 'tiles', kind: 'round' },
   { id: 'evo', name: 'מעבדת האבולוציה', sub: 'אסטרטגיות שמשתפרות', x1: -23, x2: -11, z1: -19, z2: -7, color: '#9d7bff', floor: 'tiles', kind: 'round' },
-  { id: 'memory', name: 'חדר הזיכרון', sub: 'לקחים ומסקנות', x1: -19, x2: -7, z1: 7, z2: 19, color: '#ffc23d', floor: 'wood', kind: 'round' },
-  { id: 'protect', name: 'הגנה על ההון', sub: 'עסקה חיה במעקב', x1: 7, x2: 19, z1: 7, z2: 19, color: '#ff7a3d', floor: 'carpetRed', kind: 'round' },
-  { id: 'academy', name: 'האקדמיה', sub: 'מושגים עם דוגמה חיה', x1: -7, x2: 7, z1: 19, z2: 31, color: '#4fd0ff', floor: 'wood', kind: 'round' },
-  { id: 'perf', name: 'ביצועים ודיוק', sub: 'מי צודק, משקלים, כיול', x1: 7, x2: 19, z1: 19, z2: 31, color: '#a6e34f', floor: 'carpetBlue', kind: 'round' },
-  { id: 'arena', name: 'זירה ופרסום', sub: 'ליגת סוכנים, שיתוף', x1: -19, x2: -7, z1: 19, z2: 31, color: '#ff5ec4', floor: 'carpetBlue', kind: 'round' },
-  { id: 'council', name: 'אולם המועצה', sub: 'סיכום רוחבי ברגעי הכרעה', x1: 19, x2: 31, z1: -7, z2: 7, color: '#ffd166', floor: 'carpetRed', kind: 'round' },
+  { id: 'memory', name: 'חדר הזיכרון', sub: 'לקחים ומסקנות', x1: -19, x2: -7, z1: 7, z2: 19, color: '#7a8cff', floor: 'wood', kind: 'round' },
+  { id: 'protect', name: 'הגנה על ההון', sub: 'עסקה חיה במעקב', x1: 7, x2: 19, z1: 7, z2: 19, color: '#c06bff', floor: 'carpetRed', kind: 'round' },
+  { id: 'academy', name: 'האקדמיה', sub: 'מושגים עם דוגמה חיה', x1: -7, x2: 7, z1: 19, z2: 31, color: '#5fb8ff', floor: 'wood', kind: 'round' },
+  { id: 'perf', name: 'ביצועים ודיוק', sub: 'מי צודק, משקלים, כיול', x1: 7, x2: 19, z1: 19, z2: 31, color: '#3fe0c0', floor: 'carpetBlue', kind: 'round' },
+  { id: 'arena', name: 'זירה ופרסום', sub: 'ליגת סוכנים, שיתוף', x1: -19, x2: -7, z1: 19, z2: 31, color: '#d47bff', floor: 'carpetBlue', kind: 'round' },
+  { id: 'council', name: 'אולם המועצה', sub: 'סיכום רוחבי ברגעי הכרעה', x1: 19, x2: 31, z1: -7, z2: 7, color: '#a8b8ff', floor: 'carpetRed', kind: 'round' },
 ];
 export const DOORS = [
   ['lobby', 'trade', 0, -7], ['lobby', 'news', 7, 0], ['lobby', 'lab', -7, 0], ['lobby', 'risk', 0, 7],
@@ -92,26 +92,24 @@ function canvasTex(w, h, fn, repeat) {
 export { canvasTex };
 function noise(ctx, w, h, n, a, light) { for (let i = 0; i < n; i++) { ctx.fillStyle = `rgba(${light ? '255,255,255' : '0,0,0'},${Math.random() * a})`; ctx.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); } }
 const FLOORS = {
-  wood: () => canvasTex(1024, 1024, (x) => {
-    const cols = ['#5a3b24', '#64422a', '#4e331f', '#6b4830', '#583a25'];
-    for (let r = 0; r < 8; r++) for (let s = 0; s < 3; s++) {
-      const off = (r % 2) * 170, px = s * 341 - off; x.fillStyle = cols[(r * 3 + s) % cols.length]; x.fillRect(px, r * 128, 341, 128); x.fillRect(px + 1023, r * 128, 341, 128);
-      x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 3; x.strokeRect(px, r * 128, 341, 128);
-      for (let g = 0; g < 14; g++) { x.strokeStyle = `rgba(30,15,5,${0.05 + Math.random() * 0.12})`; x.lineWidth = 1 + Math.random() * 2; x.beginPath(); const y = r * 128 + Math.random() * 128; x.moveTo(px, y); x.bezierCurveTo(px + 100, y + 6, px + 220, y - 6, px + 341, y + 2); x.stroke(); }
-    }
+  // לוחות רצפה טכניים כהים עם קווי תאורה דקים (במקום עץ)
+  wood: () => canvasTex(1024, 1024, (x, w, h) => {
+    x.fillStyle = '#121828'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#151c2e' : '#131a2b'; x.fillRect(i * 256 + 3, j * 256 + 3, 250, 250); }
+    noise(x, w, h, 6000, 0.05, true); x.strokeStyle = 'rgba(90,140,255,.16)'; x.lineWidth = 2;
+    for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 256, 0); x.lineTo(i * 256, h); x.moveTo(0, i * 256); x.lineTo(w, i * 256); x.stroke(); }
   }),
   stone: () => canvasTex(1024, 1024, (x, w, h) => {
-    x.fillStyle = '#23272f'; x.fillRect(0, 0, w, h); noise(x, w, h, 9000, 0.12, true);
-    for (let i = 0; i < 26; i++) { x.strokeStyle = `rgba(200,210,225,${0.08 + Math.random() * 0.14})`; x.lineWidth = 1 + Math.random() * 2; x.beginPath(); let px = Math.random() * w, py = Math.random() * h; x.moveTo(px, py); for (let j = 0; j < 6; j++) { px += (Math.random() - 0.5) * 200; py += (Math.random() - 0.5) * 200; x.lineTo(px, py); } x.stroke(); }
-    x.strokeStyle = 'rgba(80,90,100,.35)'; x.lineWidth = 3; x.strokeRect(0, 0, w, h); x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke();
+    x.fillStyle = '#111726'; x.fillRect(0, 0, w, h); noise(x, w, h, 9000, 0.06, true);
+    x.strokeStyle = 'rgba(80,150,255,.22)'; x.lineWidth = 3; x.strokeRect(0, 0, w, h); x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke();
   }),
-  tiles: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#1d2430'; x.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#262f3d' : '#222a37'; x.fillRect(i * 128 + 2, j * 128 + 2, 124, 124); } noise(x, w, h, 3000, 0.08, true); }),
-  carpetBlue: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#16224a'; x.fillRect(0, 0, w, h); noise(x, w, h, 30000, 0.12, true); noise(x, w, h, 20000, 0.2); }),
-  carpetRed: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#3a1a32'; x.fillRect(0, 0, w, h); noise(x, w, h, 30000, 0.1, true); noise(x, w, h, 20000, 0.2); for (let i = 0; i < 512; i += 64) { x.fillStyle = 'rgba(255,200,150,.04)'; x.fillRect(i, 0, 4, h); } }),
+  tiles: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#10182a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#172238' : '#141d31'; x.fillRect(i * 128 + 2, j * 128 + 2, 124, 124); } noise(x, w, h, 3000, 0.08, true); }),
+  carpetBlue: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#101a36'; x.fillRect(0, 0, w, h); noise(x, w, h, 30000, 0.08, true); noise(x, w, h, 20000, 0.2); }),
+  carpetRed: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#181636'; x.fillRect(0, 0, w, h); noise(x, w, h, 30000, 0.07, true); noise(x, w, h, 20000, 0.2); for (let i = 0; i < 512; i += 64) { x.fillStyle = 'rgba(160,120,255,.05)'; x.fillRect(i, 0, 4, h); } }),
 };
 const FLOOR_CACHE = {};
 const floorTex = k => { if (!FLOOR_CACHE[k]) { const t = FLOORS[k](); t.wrapS = t.wrapT = THREE.RepeatWrapping; FLOOR_CACHE[k] = t; } return FLOOR_CACHE[k]; };
-const wallTex = (base = '#232b42') => canvasTex(512, 512, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); noise(x, w, h, 12000, 0.05); noise(x, w, h, 6000, 0.025, true); for (let i = 0; i < w; i += 128) { x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(i, 0, 2, h); } }, [3, 1]);
+const wallTex = (base = '#161d33') => canvasTex(512, 512, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); noise(x, w, h, 12000, 0.05); noise(x, w, h, 6000, 0.025, true); for (let i = 0; i < w; i += 128) { x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(i, 0, 2, h); } }, [3, 1]);
 
 // ---------- Surface: מסך או לוח. ה-canvas נוצר רק כשהחדר נראה, ומשתחרר כשמתרחקים (חיסכון בזיכרון) ----------
 const BLANK = new THREE.MeshBasicMaterial({ color: '#0a0f1a' });
@@ -140,21 +138,21 @@ export class Surface {
   render() { if (!this.alive) return; if (this.draw) { this.ctx.save(); try { this.draw(this.ctx, this.canvas.width, this.canvas.height); } catch (e) { console.warn(e); } this.ctx.restore(); this.tex.needsUpdate = true; } this.dirty = false; }
 }
 const FRAME_M = new THREE.MeshStandardMaterial({ color: '#0a0c10', roughness: 0.3, metalness: 0.6 });
-const BOARD_M = new THREE.MeshStandardMaterial({ color: '#b8bec8', roughness: 0.3, metalness: 0.85 });
-const BACK_M = new THREE.MeshStandardMaterial({ color: '#ccd2da' });
+const BOARD_M = new THREE.MeshStandardMaterial({ color: '#2a3654', roughness: 0.3, metalness: 0.85 });
+const BACK_M = new THREE.MeshStandardMaterial({ color: '#0c1222' });
 
 // ---------- בניית העולם ----------
 export function buildWorld(scene) {
-  const W = { colliders: [], clickables: [], surfaces: [], agents: [], seats: [], roomGroups: {}, standing: {} };
+  const W = { colliders: [], clickables: [], surfaces: [], agents: [], seats: [], roomGroups: {}, standing: {}, strips: {} };
   const statics = new THREE.Group(); scene.add(statics); W.statics = statics;
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex(), roughness: 0.85 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: '#2a3140', roughness: 0.4, metalness: 0.5 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: '#1a2440', roughness: 0.35, metalness: 0.6 });
   const addCol = (x1, z1, x2, z2) => W.colliders.push({ x1: Math.min(x1, x2), z1: Math.min(z1, z2), x2: Math.max(x1, x2), z2: Math.max(z1, z2) });
   for (const r of ROOMS) { const g = new THREE.Group(); g.userData.room = r.id; scene.add(g); W.roomGroups[r.id] = g; }
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({ color: '#0d1118', roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; statics.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({ color: '#070a12', roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; statics.add(ground);
 
-  const panelM = new THREE.MeshBasicMaterial({ color: '#c9dcff', toneMapped: false }), ceilM = new THREE.MeshStandardMaterial({ color: '#1b202b', roughness: 0.95 });
+  const panelM = new THREE.MeshBasicMaterial({ color: '#a9c6ff', toneMapped: false }), ceilM = new THREE.MeshStandardMaterial({ color: '#0f1424', roughness: 0.95 });
   for (const r of ROOMS) {
     const w = r.x2 - r.x1, d = r.z2 - r.z1, [cx, cz] = center(r), G = W.roomGroups[r.id];
     const ft = floorTex(r.floor).clone(); ft.needsUpdate = true; const sc = r.floor === 'stone' ? 3.5 : r.floor === 'wood' ? 4.5 : 2; ft.repeat.set(w / sc, d / sc);
@@ -165,7 +163,7 @@ export function buildWorld(scene) {
     const geos = [];
     for (let ix = 1; ix < Math.round(w / 4); ix++) for (let iz = 1; iz < Math.round(d / 4); iz++) { const p = new THREE.PlaneGeometry(0.9, 0.9); p.rotateX(Math.PI / 2); p.translate(r.x1 + ix * w / Math.round(w / 4), WALL_H - 0.01, r.z1 + iz * d / Math.round(d / 4)); geos.push(p); }
     if (geos.length) statics.add(new THREE.Mesh(mergeSimple(geos), panelM));
-    const strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(r.color), toneMapped: false }), sg = [];
+    const strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(r.color), toneMapped: false }), sg = []; W.strips[r.id] = { mat: strip, base: new THREE.Color(r.color) };
     [[cx, r.z1 + 0.06, w, 0], [cx, r.z2 - 0.06, w, 0], [r.x1 + 0.06, cz, d, 1], [r.x2 - 0.06, cz, d, 1]].forEach(([x, z, len, rot]) => { const b = new THREE.BoxGeometry(rot ? 0.04 : len, 0.04, rot ? len : 0.04); b.translate(x, WALL_H - 0.08, z); sg.push(b); });
     G.add(new THREE.Mesh(mergeSimple(sg), strip));
   }
@@ -214,22 +212,28 @@ export function buildWorld(scene) {
 
   // ---------- עזרי ריהוט ----------
   const M = {
-    walnut: new THREE.MeshStandardMaterial({ color: '#3b2516', roughness: 0.32, metalness: 0.05 }),
+    walnut: new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.55, metalness: 0.35 }),
     steel: new THREE.MeshStandardMaterial({ color: '#8b95a5', roughness: 0.3, metalness: 0.85 }),
     black: new THREE.MeshStandardMaterial({ color: '#12151c', roughness: 0.5, metalness: 0.3 }),
     leaf: new THREE.MeshStandardMaterial({ color: '#2f8a4e', roughness: 0.75 }),
     pot: new THREE.MeshStandardMaterial({ color: '#7d8088', roughness: 0.8 }),
-    sofa: new THREE.MeshStandardMaterial({ color: '#283a6e', roughness: 0.95 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: '#cfe8ff', roughness: 0.05, transparent: true, opacity: 0.35 }),
+    sofa: new THREE.MeshStandardMaterial({ color: '#1a2547', roughness: 0.8 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: '#9fd0ff', roughness: 0.05, transparent: true, opacity: 0.3 }),
+    glow: new THREE.MeshBasicMaterial({ color: '#3aa0ff', toneMapped: false }),
     gold: new THREE.MeshStandardMaterial({ color: '#f3c04f', roughness: 0.22, metalness: 1 }),
     silver: new THREE.MeshStandardMaterial({ color: '#d6dbe2', roughness: 0.2, metalness: 1 }),
   };
   W.M = M;
   const box = (g, w, h, d, m, x, y, z, ry = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.y = ry; b.castShadow = true; b.receiveShadow = true; g.add(b); return b; };
+  // עמוד אור/שרת דק במקום עציץ: מתאים למעבדה ולא מעמיס
+  const PL = {};
   function plant(g, x, z, s = 1) {
-    const p = new THREE.Group(), pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * s, 0.17 * s, 0.45 * s, 20), M.pot); pot.position.y = 0.225 * s; pot.castShadow = true; p.add(pot);
-    const lg = []; for (let i = 0; i < 14; i++) { const l = new THREE.SphereGeometry(0.16 * s, 10, 8); const a = i * 2.4; l.scale(0.5, 1.4, 0.25); l.rotateX(Math.cos(a) * 0.5); l.rotateY(a); l.translate(Math.cos(a) * 0.14 * s, (0.6 + (i % 5) * 0.12) * s, Math.sin(a) * 0.14 * s); lg.push(l); }
-    const leaves = new THREE.Mesh(mergeSimple(lg), M.leaf); leaves.castShadow = true; p.add(leaves);
+    const col = (ROOMS.find(r => r.id === g.userData.room) || {}).color || '#3aa0ff';
+    const lm = PL[col] = PL[col] || new THREE.MeshBasicMaterial({ color: col, toneMapped: false });
+    const p = new THREE.Group(), h = 1.9 * s;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, h, 0.34), M.black); body.position.y = h / 2; body.castShadow = true; p.add(body);
+    [[0.171, 0], [-0.171, 0], [0, 0.171], [0, -0.171]].forEach(([dx, dz]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(dx ? 0.004 : 0.04, h * 0.8, dz ? 0.004 : 0.04), lm); l.position.set(dx, h / 2, dz); p.add(l); });
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.36), lm); cap.position.y = h + 0.015; p.add(cap);
     p.position.set(x, 0, z); g.add(p); addCol(x - 0.3, z - 0.3, x + 0.3, z + 0.3);
   }
   function surfaceOn(g, sf, x, y, z, ry) { sf.group.position.set(x, y, z); sf.group.rotation.y = ry; g.add(sf.group); W.surfaces.push(sf); sf.room = g.userData.room; W.clickables.push(sf.mesh); sf.group.children.forEach(c => { if (c !== sf.mesh && c.userData.action) W.clickables.push(c); }); return sf; }
@@ -248,7 +252,7 @@ export function buildWorld(scene) {
     W.agents.push(rec); addCol(x - 0.33, z - 0.33, x + 0.33, z + 0.33);
     return rec;
   };
-  W.emptySeat = (roomId, x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; const c = chair('#3a2a1e'); g.add(c); W.roomGroups[roomId].add(g); const s = { x, z, ry }; W.seats.push(s); c.userData.action = { type: 'seat', seat: s }; W.clickables.push(c); return s; };
+  W.emptySeat = (roomId, x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; const c = chair('#1d2433'); g.add(c); W.roomGroups[roomId].add(g); const s = { x, z, ry }; W.seats.push(s); c.userData.action = { type: 'seat', seat: s }; W.clickables.push(c); return s; };
   W.posterAt = (g, title, lines, color, x, z, ry, action) => { const sf = new Surface(1.3, 1.85, 420, 600, { frame: 'screen', emissive: true, keep: true, action: action || { type: 'poster', title, lines }, draw: (c, w, h) => poster(c, w, h, title, lines, color) }); surfaceOn(g, sf, x, 1.65, z, ry); sf.render(); return sf; };
   return W;
 }

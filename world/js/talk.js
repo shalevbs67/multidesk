@@ -73,7 +73,7 @@ export class Talk {
   opener(A, asset, T) {
     const a = byId(asset), v = T.v, k = this.n % Math.max(1, v.args.length);
     if (!isDirView(v)) return j(v.headline, v.args[k]);
-    return j(`${a.name}: ${v.point}`, `ביטחון ${T.conf}%${T.conf !== T.conf0 ? ` (מ-${T.conf0}% אחרי התאמות)` : ''}`, T.dq.score < 85 ? `${'איכות נתונים'} ${T.dq.score}/100` : '');
+    return j(`${a.name}: ${v.point}`, `ביטחון ${T.conf}%${T.conf !== T.conf0 ? `, היה ${T.conf0}% לפני התאמות` : ''}`, T.dq.score < 85 ? `${'איכות נתונים'} ${T.dq.score}/100` : '');
   }
 
   // שיחה אחת בחדר. עומק החשיבה לפי מורכבות: 1 = החלפת דעות, 2 = בקשת חיזוק יזומה, 3 = פיצול חקירה וסיכום משוקלל
@@ -135,7 +135,7 @@ export class Talk {
     const rule = T.rules[0];
     if (rule) {
       this.say(room, A.id, 'caution', j(`כלל זהירות שלמדתי מטעויות עבר: ${rule.text}`, `אז ${G(A, 'אני מוריד', 'אני מורידה')} ${rule.cut} נקודות ביטחון. לא מבטל את הכיוון`), { asset });
-      const l = addLesson({ key: `caution|${A.id}|${rule.c}`, text: `${nm(A.id)} (${agentById(A.id).short}): ${rule.text}. מוריד ביטחון ב-${rule.cut} נקודות בתנאי הזה`, src: 'כלל זהירות', room, by: A.id, evidence: `${rule.n} בדיקות עבר` });
+      const l = addLesson({ key: `caution|${A.id}|${rule.c}`, text: `${nm(A.id)}, ${agentById(A.id).short}: ${rule.text}. מוריד ביטחון ב-${rule.cut} נקודות בתנאי הזה`, src: 'כלל זהירות', room, by: A.id, evidence: `${rule.n} בדיקות עבר` });
       if (l) { const ar = agentsIn('memory')[0]; if (ar) this.say('memory', ar.id, 'lesson', j(`כלל זהירות חדש מ${nm(A.id)}:`, rule.text, 'מחכה לאישור שלך'), { asset }); }
     } else if (Math.abs(T.reg.f - 1) >= 0.05 && T.reg.text && fresh(room, T.reg.text, 60)) this.say(room, A.id, 'regime', T.reg.text, { asset });
   }
@@ -148,7 +148,7 @@ export class Talk {
     if (far && cx.depth >= 2 && Math.random() < 0.3 && this.walkTo(A.id, R.id, asset, `${G(A, 'אני צריך', 'אני צריכה')} חיזוק או הפרכה מהזווית שלך על ${a.name}: האם זה ${stanceHe(T.v.stance)} גם אצלך?`, 'צורך', `${cx.why[0] || 'מצב מורכב'}`)) return;
     this.say(room, A.id, 'share', j(open, cx.why.length ? `זה לא פשוט: ${cx.why.join(', ')}` : ''), { asset, stance: T.v.stance, conf: T.conf, ...this.tag(T) });
     this.selfNotes(room, A, asset, T);
-    this.say(room, A.id, 'request', j(`${nm(R.id)}${far ? ` (${roomName(R.room)})` : ''}, ${G(A, 'מבקש', 'מבקשת')} חיזוק או הפרכה מהזווית של ${R.short}:`, `האם זה ${stanceHe(T.v.stance)} גם אצלך ב${a.name}?`), { to: R.id, asset });
+    this.say(room, A.id, 'request', j(`${nm(R.id)}${far ? ` מ${roomName(R.room)}` : ''}, ${G(A, 'מבקש', 'מבקשת')} חיזוק או הפרכה מהזווית של ${R.short}:`, `האם זה ${stanceHe(T.v.stance)} גם אצלך ב${a.name}?`), { to: R.id, asset });
     let conf = T.conf, n = 0;
     if (TR && isDirView(TR.v) && TR.v.stance === T.v.stance) {
       const up = Math.round(6 * weightNow(R.id, asset)); conf = Math.min(95, conf + up); n++;
@@ -179,7 +179,7 @@ export class Talk {
     if (mem && mem.stance !== 'neutral') { const w = 30 * (mem.sim === 'גבוה' ? 1 : 0.6); if (mem.stance === 'long') L += w; else S += w; }
     const tot = L + S || 1, lead = L >= S ? 'long' : 'short', share = Math.max(L, S) / tot, reinfN = votes.filter(([, t]) => t.v.stance === T.v.stance).length - 1 + (mem && mem.stance === T.v.stance ? 1 : 0);
     const dq = dataQuality(asset);
-    this.say(room, A.id, 'synth', j(`סיכום משוקלל (מוניטין × משטר × ביטחון): ${share < 0.6 ? 'אין הכרעה' : 'נטייה ל' + stanceHe(lead)}, ${Math.round(share * 100)}% מהמשקל`, reinfN ? `${reinfN} חיזוקים לעמדה שלי` : 'בלי חיזוקים לעמדה שלי', `איכות נתונים ${dq.score}/100 (${dq.label})`), { asset, stance: share >= 0.6 ? lead : null, conf: Math.round(share * 100), reinfN });
+    this.say(room, A.id, 'synth', j(`סיכום משוקלל לפי מוניטין, משטר וביטחון: ${share < 0.6 ? 'אין הכרעה' : 'נטייה ל' + stanceHe(lead)}, ${Math.round(share * 100)}% מהמשקל`, reinfN ? `${reinfN} חיזוקים לעמדה שלי` : 'בלי חיזוקים לעמדה שלי', `איכות נתונים ${dq.score}/100, ${dq.label}`), { asset, stance: share >= 0.6 ? lead : null, conf: Math.round(share * 100), reinfN });
     const q = T.v.invalid || team.map(([, t]) => t.v.invalid).find(Boolean), next = team[team.length - 1][0];
     if (q) { this.say(room, A.id, 'torch', j(`הנקודה הפתוחה: ${clean(q)}`, `${nm(next.id)}, ${G(next, 'תמשיך', 'תמשיכי')} איתה ותעדכן${next.g === 'f' ? 'י' : ''} כשתהיה תשובה`), { to: next.id, asset }); const t = leaveTorch(room, A.id, asset, q); if (t) t.to = next.id; }
     return true;
@@ -249,7 +249,7 @@ export class Talk {
     const a = byId(asset), ags = agentsIn(room), L = (by, key, text, evidence) => {
       if (!fresh(room, text, 90)) return false;
       const l = addLesson({ key, text, src: 'שיחה ב' + room, room, by, evidence });
-      this.say(room, by, 'lesson', j(text, evidence ? '(' + evidence + ')' : ''), { asset, lesson: !!l });
+      this.say(room, by, 'lesson', j(text, evidence ? 'ראיה: ' + evidence : ''), { asset, lesson: !!l });
       if (l) { const ar = agentsIn('memory')[0]; if (ar) this.say('memory', ar.id, 'lesson', j(`לקח חדש הגיע מ${nm(by)}:`, text, 'מחכה לאישור שלך'), { asset }); }
       return true;
     };

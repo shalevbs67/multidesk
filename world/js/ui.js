@@ -52,14 +52,14 @@ export class UI {
       </div>
       <h4 class="sec">מנוע החשיבה</h4><div class="cards" id="agMind"></div>
       <div class="row"><span>השווה עם</span>${this.agentSel('cmpWith', id === 'risk' ? 'devil' : 'risk', id)}<button class="b" id="cmpGo">השווה</button><button class="b" id="conGo">חבר לוויכוח</button></div>
-      <h4 class="sec">יומן סריקה (חי)</h4><ol class="log" id="agLog"></ol>
+      <h4 class="sec">יומן סריקה, חי</h4><ol class="log" id="agLog"></ol>
       <p class="src">מקור: ${esc(v.src || 'אין מקור')}. מנוע חוקים, לא בינה מלאכותית. כל מספר מחושב מהנרות.</p>`, 'wide');
     const draw = () => { const vv = viewOf(id, $('#agAsset').value, ag.lens === 'devil' ? agentsIn(ag.room).filter(a => a.id !== id).map(a => viewOf(a.id, $('#agAsset').value)) : undefined); D.agentScreen($('#agCv').getContext('2d'), 1600, 1000, ag, vv, S.logs[id] || []); $('#agLog').innerHTML = (S.logs[id] || []).slice(-12).reverse().map(l => `<li><time>${new Date(l.t).toLocaleTimeString('he-IL')}</time> <i class="${stCls(l.stance)}"></i>${esc(l.text)}</li>`).join(''); };
     const mind = () => { const as = $('#agAsset').value, T = think(id, as); if (!T) return; const rules = cautionRules(id), cx = complexity(ag.room, as), mem = recallText(as), tor = torchList(ag.room).filter(t => t.id === as);
-      $('#agMind').innerHTML = `<div class="card"><h4>מוניטין ומשקל</h4><p>${esc(T.rep.text)}</p><p class="muted">משקל בדיון: ×${weightNow(id, as).toFixed(2)} (דיוק × התאמה למשטר)</p></div>
-        <div class="card"><h4>ביטחון אחרי התאמות</h4><p><b>${T.conf}%</b> (גולמי ${T.conf0}%)</p>${T.notes.length ? `<ul>${T.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p class="muted">בלי התאמות כרגע</p>'}</div>
-        <div class="card"><h4>איכות נתונים: ${T.dq.score}/100 (${T.dq.label})</h4><ul>${T.dq.why.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>
-        <div class="card"><h4>כללי זהירות שנלמדו</h4>${rules.length ? `<ul>${rules.map(r => `<li>${esc(r.text)} → מינוס ${r.cut}</li>`).join('')}</ul>` : '<p class="muted">אין: אין תנאי שבו הדיוק נמוך משמעותית (או שהמדגם קטן)</p>'}<p class="muted">כלל זהירות מוריד ביטחון. הוא לא הופך כיוון.</p></div>
+      $('#agMind').innerHTML = `<div class="card"><h4>מוניטין ומשקל</h4><p>${esc(T.rep.text)}</p><p class="muted">משקל בדיון: ×${weightNow(id, as).toFixed(2)}, דיוק × התאמה למשטר</p></div>
+        <div class="card"><h4>ביטחון אחרי התאמות</h4><p><b>${T.conf}%</b>, גולמי ${T.conf0}%</p>${T.notes.length ? `<ul>${T.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p class="muted">בלי התאמות כרגע</p>'}</div>
+        <div class="card"><h4>איכות נתונים: ${T.dq.score}/100, ${T.dq.label}</h4><ul>${T.dq.why.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>
+        <div class="card"><h4>כללי זהירות שנלמדו</h4>${rules.length ? `<ul>${rules.map(r => `<li>${esc(r.text)} → מינוס ${r.cut}</li>`).join('')}</ul>` : '<p class="muted">אין: אין תנאי שבו הדיוק נמוך משמעותית, או שהמדגם קטן</p>'}<p class="muted">כלל זהירות מוריד ביטחון. הוא לא הופך כיוון.</p></div>
         <div class="card"><h4>זיכרון אפיזודי</h4><p>${esc(mem || 'אין מספיק היסטוריה להשוואה')}</p></div>
         <div class="card"><h4>עומק חשיבה בחדר</h4><p>רמה ${cx.depth} מתוך 3${cx.why.length ? ': ' + esc(cx.why.join(', ')) : ''}</p>${tor.length ? `<p class="muted">נקודות פתוחות: ${tor.map(t => esc(t.q)).join(' · ')}</p>` : ''}</div>`; };
     mind(); draw(); this.live = { go: draw, every: 1500, t: 0 };
@@ -75,7 +75,7 @@ export class UI {
   askBox(id, assetId) {
     const ag = agentById(id), Q = ['למה?', 'מה יבטל את זה?', 'מה ההיסטוריה אומרת?', 'איפה הסטופ והיעדים?', 'מה אתה רואה אחרת?', 'מה עם החדשות?', 'מה המבנה אומר?'];
     const box = document.createElement('div'); box.className = 'ask';
-    box.innerHTML = `<div class="qs">${Q.map(q => `<button class="chip">${q}</button>`).join('')}</div><div class="row"><input id="askT" placeholder="שאלה חופשית (מילות מפתח: סטופ, היסטוריה, חדשות, מבנה, כניסה, סיכון, RSI, ממוצעים…)"><button class="b" id="askGo">שאל</button></div><div id="askA"></div>`;
+    box.innerHTML = `<div class="qs">${Q.map(q => `<button class="chip">${q}</button>`).join('')}</div><div class="row"><input id="askT" placeholder="שאלה חופשית, מילות מפתח: סטופ, היסטוריה, חדשות, מבנה, כניסה, סיכון, RSI, ממוצעים…"><button class="b" id="askGo">שאל</button></div><div id="askA"></div>`;
     this.body.prepend(box);
     const d = new Debate(assetId, [id]);
     const ans = q => { const v = viewOf(id, assetId); const t = d.answer(ag, v, q); box.querySelector('#askA').innerHTML = `<div class="msg"><b style="color:${ag.color}">${ag.name}:</b> ${esc(t)}</div>` + box.querySelector('#askA').innerHTML; };
@@ -125,7 +125,7 @@ export class UI {
       <div class="seats" id="dSeats">${ids.map(id => { const g = agentById(id); return `<div class="seat" data-id="${id}" style="--c:${g.color}"><b>${g.name}</b><small>${g.short}</small><span class="pill neu">…</span></div>`; }).join('')}</div>
       <div class="feed" id="dFeed"></div>
       <div class="intervene">
-        <div class="row"><span>שאל את</span>${`<select id="iWho">${ids.map(i => `<option value="${i}">${agentName(i)}</option>`).join('')}</select>`}<input id="iQ" placeholder="שאלה (למשל: מה יבטל את זה? / איפה הסטופ? / מה ההיסטוריה אומרת?)"><button class="b" id="iAsk">שאל</button></div>
+        <div class="row"><span>שאל את</span>${`<select id="iWho">${ids.map(i => `<option value="${i}">${agentName(i)}</option>`).join('')}</select>`}<input id="iQ" placeholder="שאלה, למשל: מה יבטל את זה? / איפה הסטופ? / מה ההיסטוריה אומרת?"><button class="b" id="iAsk">שאל</button></div>
         <div class="qs">${['למה?', 'מה יבטל את זה?', 'מה ההיסטוריה אומרת?', 'איפה הסטופ והיעדים?', 'מה אתה רואה אחרת?'].map(q => `<button class="chip">${q}</button>`).join('')}</div>
         <div class="row"><span>חבר</span>${this.agentSel('iA', ids[0])}<span>עם</span>${this.agentSel('iB', ids[1] || 'devil')}<button class="b" id="iCon">חבר לוויכוח</button><button class="b" id="iCmp">השווה</button></div>
       </div>`, 'debate');
@@ -167,13 +167,13 @@ export class UI {
   }
   explain(id) {
     const T = {
-      wall: 'נרות שעה, ממוצעים 7 (צהוב) / 13 (כתום) / 50 (תכלת) / 200 (סגול), התנגדות ותמיכה מאשכולות של נקודות קיצון, פיבונאצ׳י 38.2/50/61.8, FVG (אזורים צבועים) ותוויות מבנה HH/HL/LH/LL.',
-      m5: 'נרות 5 דקות עם VWAP (קו ורוד מקווקו): המחיר הממוצע של היום משוקלל בנפח. מעליו הקונים שולטים ביום, מתחתיו המוכרים.',
-      bScen: 'ארבעה תרחישים. ההסתברות היא הערכה יחסית מגורמים גלויים (כל גורם והמשקל שלו כתובים), לא סטטיסטיקה.',
+      wall: 'נרות שעה, ממוצעים 7, צהוב / 13, כתום / 50, תכלת / 200, סגול, התנגדות ותמיכה מאשכולות של נקודות קיצון, פיבונאצ׳י 38.2/50/61.8, FVG, אזורים צבועים ותוויות מבנה HH/HL/LH/LL.',
+      m5: 'נרות 5 דקות עם VWAP, קו ורוד מקווקו: המחיר הממוצע של היום משוקלל בנפח. מעליו הקונים שולטים ביום, מתחתיו המוכרים.',
+      bScen: 'ארבעה תרחישים. ההסתברות היא הערכה יחסית מגורמים גלויים, כל גורם והמשקל שלו כתובים, לא סטטיסטיקה.',
       bBT: 'בדיקת עבר על נרות שעה: סטופ 1.2 ATR, יעד 2R, יציאה בזמן אחרי 40 נרות, עלות 0.05R לעסקה. בצד שמאל: מה קרה ב-24 השעות אחרי מצבים דומים בעבר (RSI, מתיחה מ-EMA50, שיפוע).',
       bBT2: 'אותה בדיקת עבר כמו בחדר המסחר. האנלוגים מחושבים לפי מרחק בין שלושה מאפיינים: RSI, מתיחה מ-EMA50 ושיפוע EMA50.',
       cone: 'הקונוס: אחוזונים 10/50/90 של התנועה ב-ATR אחרי מצבים דומים. הקווים הדקים הם המקרים עצמם.',
-      riskDash: 'מגמת 4 שעות קובעת איזה כיוון "מותר" (לקח מהביצועים: שורטים נגד המגמה הגבוהה). יחס ATR מעל 1.6 = תנודתיות גבוהה. מתיחה מעל 3 ATR מ-EMA50 = אזהרה.',
+      riskDash: 'מגמת 4 שעות קובעת איזה כיוון "מותר", לקח מהביצועים: שורטים נגד המגמה הגבוהה. יחס ATR מעל 1.6 = תנודתיות גבוהה. מתיחה מעל 3 ATR מ-EMA50 = אזהרה.',
       bPos: 'כללי ניהול העסקה שלך: ב-1R סטופ לכניסה, ב-1.5R מימוש חלקי, סטופ נגרר EMA13 פחות 0.25 ATR.',
       ctx: 'VIX ו-DXY: הקשר בלבד. אין למתחם מקור חי ל-DXY, ולכן מוצג רק הערך מניתוח הבוקר עם הסימון "לא חי".',
     };
@@ -193,10 +193,10 @@ export class UI {
     const A = this.h.audio, on = k => localStorage.getItem(k) !== '0';
     this.open('הגדרות', `
       <label class="tog"><input type="checkbox" id="sSound"${A.on ? ' checked' : ''}><div><b>צליל ואווירה</b><p>רחש משרד, הקלדה בחדר שאתה בו, וצליל בהתראה.</p></div></label>
-      <label class="tog"><input type="checkbox" id="sVoice"${A.voice ? ' checked' : ''}><div><b>קול לסוכנים (עברית)</b><p>הסוכנים בחדר שלך מקריאים את מה שהם אומרים. ${window.speechSynthesis ? (A.heVoice ? 'נמצא קול עברי במכשיר.' : 'לא נמצא קול עברי במכשיר, ייתכן שיוקרא במבטא זר.') : 'הדפדפן לא תומך בהקראה.'}</p></div></label>
+      <label class="tog"><input type="checkbox" id="sVoice"${A.voice ? ' checked' : ''}><div><b>קול לסוכנים, עברית</b><p>הסוכנים בחדר שלך מקריאים את מה שהם אומרים. ${window.speechSynthesis ? (A.heVoice ? 'נמצא קול עברי במכשיר.' : 'לא נמצא קול עברי במכשיר, ייתכן שיוקרא במבטא זר.') : 'הדפדפן לא תומך בהקראה.'}</p></div></label>
       <label class="tog"><input type="checkbox" id="sFeed"${on('mdw.feed') ? ' checked' : ''}><div><b>הזנה חיה בפינה</b><p>חמש ההודעות האחרונות מכל המתחם.</p></div></label>
       <label class="tog"><input type="checkbox" id="sAlerts"${on('mdw.alerts') ? ' checked' : ''}><div><b>התראות</b><p>נורה מעל הדלת, הודעה קופצת: אירוע מתקרב, אזהרה בעסקה, גרסה מוכחת, לקח חדש.</p></div></label>
-      <label class="tog"><input type="checkbox" id="sNotify"${localStorage.getItem('mdw.notify') === '1' ? ' checked' : ''}><div><b>התראות מערכת</b><p>גם כשהלשונית ברקע (מבקש הרשאה מהדפדפן).</p></div></label>
+      <label class="tog"><input type="checkbox" id="sNotify"${localStorage.getItem('mdw.notify') === '1' ? ' checked' : ''}><div><b>התראות מערכת</b><p>גם כשהלשונית ברקע, מבקש הרשאה מהדפדפן.</p></div></label>
       <div class="row"><button class="b" id="sCine">🎬 מצלמה קולנועית</button><span class="muted">המצלמה עוברת בין מי שמדבר. הקשה במסך חוזרת אליך.</span></div>`);
     $('#sSound').onchange = e => A.setSound(e.target.checked);
     $('#sVoice').onchange = e => { A.setVoice(e.target.checked); if (e.target.checked) A.speak('שלום, אני מדבר עברית', 'm'); };
@@ -210,13 +210,13 @@ export class UI {
   specs() {
     const S = this.S;
     this.open('מפרט חוזים MT5: כמה שווה כל תנועה', `
-      <p><b>לוט</b> = יחידת הגודל של עסקה ב-MT5. <b>גודל חוזה</b> = כמה יחידות של הנכס יש בלוט אחד (בזהב 100 אונקיות, ולכן 0.01 לוט = אונקייה אחת: כל 1$ במחיר = 1$ רווח או הפסד).
+      <p><b>לוט</b> = יחידת הגודל של עסקה ב-MT5. <b>גודל חוזה</b> = כמה יחידות של הנכס יש בלוט אחד, בזהב 100 אונקיות, ולכן 0.01 לוט = אונקייה אחת: כל 1$ במחיר = 1$ רווח או הפסד.
       <b>מרווח (margin)</b> = הסכום שהברוקר "נועל" כדי לפתוח את העסקה. הוא לא הסיכון: הסיכון נקבע לפי המרחק לסטופ.</p>
-      <p class="muted">ברירות המחדל הן המפרט הנפוץ אצל ברוקרים, לא בהכרח שלך. מעדכנים ב-MT5: Market Watch ← קליק ימני על הסימבול ← Specification ← Contract size. מרווח: מה שאמרת (זהב 10$, ביטקוין 50$ ל-0.01). לנכס בלי ערך מוצגת הערכה מנכס דומה, מסומנת ~.</p>
+      <p class="muted">ברירות המחדל הן המפרט הנפוץ אצל ברוקרים, לא בהכרח שלך. מעדכנים ב-MT5: Market Watch ← קליק ימני על הסימבול ← Specification ← Contract size. מרווח: מה שאמרת, זהב 10$, ביטקוין 50$ ל-0.01. לנכס בלי ערך מוצגת הערכה מנכס דומה, מסומנת ~.</p>
       <div class="row"><span>גודל החשבון ($)</span><input id="spAcct" type="number" min="0" step="100" value="${account() || ''}" placeholder="אין מקור: הזן"><span class="muted">לחישוב לוטים ל-1% סיכון</span></div>
       <table class="evo-tbl spec-tbl"><thead><tr><th>נכס</th><th>סימבול</th><th>גודל חוזה</th><th>0.01 לוט =</th><th>תנועה</th><th>רווח/הפסד ל-0.01</th><th>1 ATR שעה</th><th>מרווח ל-0.01 ($)</th><th>לוטים ל-1%</th></tr></thead><tbody id="spBody"></tbody></table>
       <h4 class="sec">מחשבון</h4>
-      <div class="row">${this.assetSel('spA', S.focus)}<span>סיכון $</span><input id="spRisk" type="number" value="100" min="1" style="width:80px"><span>מרחק סטופ (במחיר)</span><input id="spStop" type="number" step="any" style="width:100px"><b id="spOut"></b></div>
+      <div class="row">${this.assetSel('spA', S.focus)}<span>סיכון $</span><input id="spRisk" type="number" value="100" min="1" style="width:80px"><span>מרחק סטופ, במחיר</span><input id="spStop" type="number" step="any" style="width:100px"><b id="spOut"></b></div>
       <p class="muted">מקורות המחקר: ${SPEC_SRC.join(' · ')}. ערכים שעדכנת נשמרים בדפדפן (mdw.specs), וגם הערכים הקודמים נשמרים בהיסטוריה.</p>`, 'wide');
     const draw = () => {
       $('#spBody').innerHTML = ASSETS.filter(a => SPEC_DEF[a.id]).map(a => { const r = specRow(a.id), u = userSpec(a.id);
@@ -238,12 +238,12 @@ export class UI {
   // ---------- מעבדת האבולוציה ----------
   evo() {
     const S = this.S;
-    this.open('מעבדת האבולוציה', `<p>כל כמה שניות נוצרת גרסה חדשה של אסטרטגיה: שינוי של פרמטר אחד (מוטציה) או שילוב של שתיים (הכלאה). כל גרסה נבדקת על 65% הראשונים של ההיסטוריה (אימון), ואז על 35% האחרונים שהיא לא ראתה (בדיקה). <b>מוכחת</b> = רווח בבדיקה מעל 0.05R עם 10 עסקאות לפחות. <b>התאמת-יתר</b> = נראית טוב באימון ונכשלת בבדיקה. עלות 0.05R לכל עסקה כלולה.</p>
+    this.open('מעבדת האבולוציה', `<p>כל כמה שניות נוצרת גרסה חדשה של אסטרטגיה: שינוי של פרמטר אחד, מוטציה או שילוב של שתיים, הכלאה. כל גרסה נבדקת על 65% הראשונים של ההיסטוריה, אימון, ואז על 35% האחרונים שהיא לא ראתה, בדיקה. <b>מוכחת</b> = רווח בבדיקה מעל 0.05R עם 10 עסקאות לפחות. <b>התאמת-יתר</b> = נראית טוב באימון ונכשלת בבדיקה. עלות 0.05R לכל עסקה כלולה.</p>
       <div class="row"><span>נכס</span>${this.assetSel('eAsset', S.focus)}</div><div id="eBody"></div>`, 'wide');
     const draw = () => { const id = $('#eAsset').value, st = evoState(id), best = evoBest(id);
       $('#eBody').innerHTML = `<div class="stance ${best && best.proven ? 'long' : 'neu'}"><span>דור ${st.gen} · ${st.hall.length} מוכחות</span><b>${best ? esc(best.desc) : 'עוד אין'}</b></div>
       <table class="evo-tbl"><thead><tr><th>#</th><th>גרסה</th><th>אימון</th><th>בדיקה</th><th>עסקאות</th><th>מצב</th><th>איך נוצרה</th></tr></thead><tbody>${st.pop.map(x => `<tr><td>${x.id}</td><td>${esc(x.desc)}</td><td>${x.train.avgR.toFixed(2)}R</td><td class="${x.test.avgR > 0 ? 'ok' : 'bad'}">${x.test.avgR.toFixed(2)}R</td><td>${x.test.n}</td><td class="${x.proven ? 'ok' : x.overfit ? 'bad' : 'mid'}">${x.proven ? 'מוכחת' : x.overfit ? 'התאמת-יתר' : 'לא מוכחת'}</td><td>${esc(x.how)}</td></tr>`).join('')}</tbody></table>
-      <h4 class="sec">יומן</h4><ol class="log">${st.log.slice(-15).reverse().map(l => `<li><time>${new Date(l.t).toLocaleTimeString('he-IL')}</time> #${l.id} ${esc(l.how)} → ${l.verdict} (${l.test.toFixed(2)}R/${l.n})</li>`).join('')}</ol>
+      <h4 class="sec">יומן</h4><ol class="log">${st.log.slice(-15).reverse().map(l => `<li><time>${new Date(l.t).toLocaleTimeString('he-IL')}</time> #${l.id} ${esc(l.how)} → ${l.verdict}, ${l.test.toFixed(2)}R/${l.n}</li>`).join('')}</ol>
       <p class="muted">גרסה מוכחת היא רק מועמדת: היא עברה מבחן אחד על נתונים שלא ראתה. לפני שימוש אמיתי צריך עוד תקופה ועוד נכסים.</p>`; };
     draw(); this.live = { go: draw, every: 3000, t: 0 }; $('#eAsset').onchange = draw;
   }
@@ -251,7 +251,7 @@ export class UI {
   // ---------- זיכרון: לקחים לאישור ----------
   memory() {
     const draw = () => { const L = lessons().slice().reverse();
-      this.body.querySelector('#mList').innerHTML = L.map(l => `<div class="lesson-row ${l.status}"><p>${esc(l.text)}<small>${agentName(l.by)} · ${esc(l.src || '')} · ${new Date(l.t).toLocaleString('he-IL')}${l.evidence ? ' · ראיה: ' + esc(l.evidence) : ''}</small></p>${l.status === 'candidate' ? `<button class="b sm" data-ok="${l.id}">אשר</button><button class="b sm" data-no="${l.id}">דחה</button>` : `<small>${l.status === 'approved' ? 'מאושר' : 'נדחה (נשמר)'}</small>`}</div>`).join('') || '<p class="muted">עוד אין לקחים. הם מגיעים מהשיחות בחדרים ומהדיונים.</p>';
+      this.body.querySelector('#mList').innerHTML = L.map(l => `<div class="lesson-row ${l.status}"><p>${esc(l.text)}<small>${agentName(l.by)} · ${esc(l.src || '')} · ${new Date(l.t).toLocaleString('he-IL')}${l.evidence ? ' · ראיה: ' + esc(l.evidence) : ''}</small></p>${l.status === 'candidate' ? `<button class="b sm" data-ok="${l.id}">אשר</button><button class="b sm" data-no="${l.id}">דחה</button>` : `<small>${l.status === 'approved' ? 'מאושר' : 'נדחה, נשמר'}</small>`}</div>`).join('') || '<p class="muted">עוד אין לקחים. הם מגיעים מהשיחות בחדרים ומהדיונים.</p>';
       this.body.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => { setLesson(b.dataset.ok, 'approved'); draw(); });
       this.body.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { setLesson(b.dataset.no, 'rejected'); draw(); }); };
     this.open('חדר הזיכרון · לקחים', `<p>כל מסקנה שמגובה בנתונים נכנסת לכאן כ"מועמדת". אתה מחליט: לאשר או לדחות. שום לקח לא נמחק: גם מה שנדחה נשמר עם תאריך ומקור.</p><div id="mList"></div>
@@ -265,8 +265,8 @@ export class UI {
     this.open('עסקה חיה במעקב', `<p>הזן עסקה אמיתית שאתה בה. שישה סוכנים בחדר "הגנה על ההון" יעקבו: R נוכחי, סטופ לכניסה ב-1R, מימוש חלקי ב-1.5R, סטופ נגרר (EMA13 − 0.25 ATR), אזהרה שעתיים לפני אירוע, וחציית EMA50 נגדך. הנתונים נשמרים רק בדפדפן שלך.</p>
       <div id="tOpen">${T.open.map(t => { const st = tradeStatus(t, nextEvent()), a = byId(t.asset); return `<div class="card"><h4 style="color:${a.color}">${a.name} · ${stanceHe(t.dir)} מ-${fmt(t.entry)} · סטופ ${fmt(t.stop)}</h4><div class="stance ${st.r >= 0 ? 'long' : 'short'}"><span>${st.r != null ? (st.r >= 0 ? '+' : '') + st.r.toFixed(2) + 'R' : 'אין מקור'}</span><b>מחיר ${fmt(st.price)} · ${st.dStop != null ? st.dStop.toFixed(2) + ' ATR מהסטופ' : ''}</b></div><ul>${[...st.warn.map(x => '⚠️ ' + x), ...st.rules.map(x => '✅ ' + x)].map(x => `<li>${esc(x)}</li>`).join('') || '<li>הכל לפי התוכנית</li>'}</ul><div class="row"><input id="ns_${t.id}" placeholder="סטופ חדש" inputmode="decimal"><button class="b sm" data-stop="${t.id}">עדכן סטופ</button><input id="cx_${t.id}" placeholder="מחיר יציאה" inputmode="decimal" value="${st.price ? +st.price.toFixed(4) : ''}"><button class="b sm" data-close="${t.id}">סגור עסקה</button></div></div>`; }).join('') || '<p class="muted">אין עסקה פתוחה.</p>'}</div>
       <h4 class="sec">עסקה חדשה</h4>
-      <div class="row"><span>נכס</span>${this.assetSel('tA', S.focus)}<select id="tD"><option value="long">לונג</option><option value="short">שורט</option></select><input id="tE" placeholder="כניסה" inputmode="decimal" value="${h ? +h.price.toFixed(4) : ''}"><input id="tS" placeholder="סטופ" inputmode="decimal"><input id="tQ" placeholder="כמות (לא חובה)" inputmode="decimal"><button class="b" id="tGo">התחל מעקב</button></div>
-      <h4 class="sec">עסקאות שנסגרו (${T.closed.length})</h4><ol class="log">${T.closed.slice(-10).reverse().map(t => `<li>${byId(t.asset).name} ${stanceHe(t.dir)} ${fmt(t.entry)} → ${fmt(t.exit)}: ${(t.r >= 0 ? '+' : '') + t.r.toFixed(2)}R</li>`).join('')}</ol>`, 'wide');
+      <div class="row"><span>נכס</span>${this.assetSel('tA', S.focus)}<select id="tD"><option value="long">לונג</option><option value="short">שורט</option></select><input id="tE" placeholder="כניסה" inputmode="decimal" value="${h ? +h.price.toFixed(4) : ''}"><input id="tS" placeholder="סטופ" inputmode="decimal"><input id="tQ" placeholder="כמות, לא חובה" inputmode="decimal"><button class="b" id="tGo">התחל מעקב</button></div>
+      <h4 class="sec">עסקאות שנסגרו, ${T.closed.length}</h4><ol class="log">${T.closed.slice(-10).reverse().map(t => `<li>${byId(t.asset).name} ${stanceHe(t.dir)} ${fmt(t.entry)} → ${fmt(t.exit)}: ${(t.r >= 0 ? '+' : '') + t.r.toFixed(2)}R</li>`).join('')}</ol>`, 'wide');
     $('#tGo').onclick = () => { const e = +$('#tE').value, st = +$('#tS').value, d = $('#tD').value; if (!e || !st || (d === 'long' ? st >= e : st <= e)) { this.toast('סטופ לא תקין: בלונג מתחת לכניסה, בשורט מעליה'); return; } openTrade({ asset: $('#tA').value, dir: d, entry: e, stop: st, size: +$('#tQ').value || null }); this.trade(); };
     this.body.querySelectorAll('[data-stop]').forEach(b => b.onclick = () => { const v = +$('#ns_' + b.dataset.stop).value; if (v) { updateTrade(b.dataset.stop, { stop: v }); this.trade(); } });
     this.body.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { const v = +$('#cx_' + b.dataset.close).value; if (v) { closeTrade(b.dataset.close, v, 'ידני'); this.trade(); } });
@@ -275,13 +275,13 @@ export class UI {
   // ---------- ביצועים ----------
   perf() {
     const S = this.S;
-    this.open('ביצועים ודיוק', `<p>כל סוכן שנותן כיוון נבדק על העבר: חוזרים לנקודות בעבר, שואלים אותו מה הוא אומר, ובודקים מה קרה 24 שעות אחר כך. "צדק" = המחיר זז יותר מרבע ATR בכיוון שאמר. בנוסף נשמרת תחזית חיה כל שעה ונבדקת אחרי 24 שעות. הדיוק הופך למשקל בהצבעה (0.5 עד 1.5), מכווץ לכיוון 1 כשהמדגם קטן.</p>
+    this.open('ביצועים ודיוק', `<p>כל סוכן שנותן כיוון נבדק על העבר: חוזרים לנקודות בעבר, שואלים אותו מה הוא אומר, ובודקים מה קרה 24 שעות אחר כך. "צדק" = המחיר זז יותר מרבע ATR בכיוון שאמר. בנוסף נשמרת תחזית חיה כל שעה ונבדקת אחרי 24 שעות. הדיוק הופך למשקל בהצבעה, 0.5 עד 1.5, מכווץ לכיוון 1 כשהמדגם קטן.</p>
       <div class="row"><span>נכס</span><select id="pA"><option value="">כל הנכסים</option>${ASSETS.map(a => `<option value="${a.id}"${a.id === S.focus ? ' selected' : ''}>${a.name}</option>`).join('')}</select><span class="muted" id="pProg"></span></div>
       <table class="evo-tbl" id="pT"></table><div id="pV"></div>`, 'wide');
     const draw = () => { const id = $('#pA').value || undefined, lg = league(id), vs = verdictStats();
       $('#pProg').textContent = HIST.ready ? 'דיוק היסטורי: מוכן' : `מחשב דיוק היסטורי: ${HIST.done}/${HIST.total || '?'}`;
       $('#pT').innerHTML = `<thead><tr><th>#</th><th>סוכן</th><th>חדר</th><th>צדק</th><th>מדגם</th><th>משקל</th></tr></thead><tbody>${lg.map((x, i) => { const g = agentById(x.id); return `<tr><td>${i + 1}</td><td style="color:${g.color}">${g.name} · ${g.short}</td><td>${roomById(g.room).name}</td><td class="${x.p > 0.5 ? 'ok' : 'bad'}">${Math.round(x.p * 100)}%</td><td>${x.n}</td><td>×${x.w.toFixed(2)}</td></tr>`; }).join('')}</tbody>`;
-      $('#pV').innerHTML = `<div class="card"><h4>פסקי הוועדה</h4><p>${vs.n ? `${vs.h}/${vs.n} צדקו (${Math.round(vs.h / vs.n * 100)}%). ${Object.entries(vs.byV).map(([k, x]) => `${k}: ${x.h}/${x.n}`).join(' · ')}` : 'עוד אין פסקים שנבדקו.'} ${vs.pending} ממתינים ל-24 שעות.</p></div><p class="muted">50% זה מטבע. מדגם מתחת ל-30 הוא רמז, לא הוכחה.</p>`; };
+      $('#pV').innerHTML = `<div class="card"><h4>פסקי הוועדה</h4><p>${vs.n ? `${vs.h}/${vs.n} צדקו, ${Math.round(vs.h / vs.n * 100)}%. ${Object.entries(vs.byV).map(([k, x]) => `${k}: ${x.h}/${x.n}`).join(' · ')}` : 'עוד אין פסקים שנבדקו.'} ${vs.pending} ממתינים ל-24 שעות.</p></div><p class="muted">50% זה מטבע. מדגם מתחת ל-30 הוא רמז, לא הוכחה.</p>`; };
     draw(); this.live = { go: draw, every: 3000, t: 0 }; $('#pA').onchange = draw;
   }
 
@@ -291,7 +291,7 @@ export class UI {
     if (!h) { this.open('ניתוח לפרסום', '<p>אין מקור.</p>'); return; }
     const vs = AGENTS.filter(x => PRICE_LENSES.has(x.lens)).map(x => viewOf(x.id, id)), L = vs.filter(v => v.stance === 'long').length, Sh = vs.filter(v => v.stance === 'short').length;
     const ex = viewOf('exit', id), sig = viewOf('sig', id), q = viewOf('qual', id), tm = viewOf('tm', id);
-    const text = [`${a.name} · ${new Date().toLocaleString('he-IL')}`, `מחיר ${fmt(h.price)} (מקור: ${s.src})`, `מגמה בשעה: ${h.trend === 'up' ? 'עולה' : h.trend === 'down' ? 'יורדת' : 'דשדוש'}, RSI ${h.rsi.toFixed(0)}, ATR ${fmt(h.atr)}`, `תמיכה ${fmt(h.lv.sup[0] && h.lv.sup[0].p)} · התנגדות ${fmt(h.lv.res[0] && h.lv.res[0].p)}`, `עמדות ${vs.length} סוכנים: ${L} לונג, ${Sh} שורט`, sig.headline, q.headline, tm.headline, `תוכנית לדוגמה: ${ex.headline}`, 'ניתוח לימודי ממנוע חוקים. לא ייעוץ השקעות.'].join('\n');
+    const text = [`${a.name} · ${new Date().toLocaleString('he-IL')}`, `מחיר ${fmt(h.price)}, מקור: ${s.src}`, `מגמה בשעה: ${h.trend === 'up' ? 'עולה' : h.trend === 'down' ? 'יורדת' : 'דשדוש'}, RSI ${h.rsi.toFixed(0)}, ATR ${fmt(h.atr)}`, `תמיכה ${fmt(h.lv.sup[0] && h.lv.sup[0].p)} · התנגדות ${fmt(h.lv.res[0] && h.lv.res[0].p)}`, `עמדות ${vs.length} סוכנים: ${L} לונג, ${Sh} שורט`, sig.headline, q.headline, tm.headline, `תוכנית לדוגמה: ${ex.headline}`, 'ניתוח לימודי ממנוע חוקים. לא ייעוץ השקעות.'].join('\n');
     this.open('ניתוח לפרסום · ' + a.name, `<p>טקסט מוכן להעתקה. כל מספר מגיע מהנרות ומהמקור שמצוין.</p><textarea id="pubT" rows="12" style="width:100%">${esc(text)}</textarea><div class="row"><button class="b" id="pubC">העתק</button>${navigator.share ? '<button class="b" id="pubS">שתף</button>' : ''}</div>`);
     $('#pubC').onclick = async () => { try { await navigator.clipboard.writeText($('#pubT').value); this.toast('הועתק'); } catch (e) { $('#pubT').select(); document.execCommand('copy'); } };
     if ($('#pubS')) $('#pubS').onclick = () => navigator.share({ title: 'MultiDesk · ' + a.name, text: $('#pubT').value }).catch(() => {});

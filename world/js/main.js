@@ -18,6 +18,11 @@ import './panels.js';
 import { decay, heat, status as roomStatus, state as CST, supervisorPlan, supervise, needCouncil, delegates, openCouncil, councilReport, closeCouncil, closeRound, round } from './council.js';
 import { answer as chatAnswer } from './chat.js';
 import { tour } from './tour.js';
+import { initFX } from './fx.js';
+import { hypotheses, needCounter, counterCheck, lastSignificant, noteChange } from './hypo.js';
+import { pollBook, hasBook } from './live.js';
+import { classic, openSignals } from './classic.js';
+import { consensus } from './agents.js';
 
 const errors = [];
 addEventListener('error', e => errors.push(String(e.message || e)));
@@ -37,10 +42,10 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color('#05070d');
 const camera = new THREE.PerspectiveCamera(68, 1, 0.05, 90);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.32;
-scene.add(new THREE.HemisphereLight('#c9d8ff', '#1a1612', 0.35));
-const sun = new THREE.DirectionalLight('#fff1dd', 1.1); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4; scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight('#b9ccff', '#0b0e1c', 0.35));
+const sun = new THREE.DirectionalLight('#e4ecff', 1.0); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4; scene.add(sun, sun.target);
 // מאגר אורות קבוע: מזיזים אותם לחדר הנוכחי במקום להדליק ולכבות (בלי קימפול מחדש של שיידרים)
-const lights = [0, 1, 2].map(i => { const l = new THREE.PointLight(i ? '#9fc2ff' : '#ffe6c7', i ? 6 : 14, i ? 12 : 16, 1.6); scene.add(l); return l; });
+const lights = [0, 1, 2].map(i => { const l = new THREE.PointLight(i ? '#8fb4ff' : '#cfe0ff', i ? 6 : 14, i ? 12 : 16, 1.6); scene.add(l); return l; });
 
 let composer = null, bloom = null, dyn = 1, prBase = 1;
 function setupQuality() {
@@ -79,6 +84,8 @@ for (const r of W.agents) {
   S.logs[r.ag.id] = [];
   r.home = { pos: r.person.position.clone(), rot: r.person.rotation.y };
 }
+// שכבת המעבדה: מוח הולוגרפי, מסכי מרכז השולחן, HUD ליד כל רובוט, קווי חיבור ותאורה לפי עומס
+const fx = initFX(W, scene);
 function ensureTag(r) {
   if (r.tag) return; const tag = sprite(640, 120, 1.15, 0.215); D.nameTag(tag.userData.c.getContext('2d'), 640, 120, r.ag); tag.material.map.needsUpdate = true; tag.renderOrder = 5; scene.add(tag); r.tag = tag;
 }
@@ -130,7 +137,10 @@ talk.onWalk = w => {
   const [sx, sz] = r.stand, tgt = w.spot || [t.stand[0] + (Math.random() - 0.5) * 0.6, t.stand[1] + (Math.random() - 0.5) * 0.6];
   const wp = r.group.localToWorld(r.home.pos.clone()); scene.attach(r.person); r.person.position.set(wp.x, 0, wp.z);
   setPose(r.person, 'stand'); r.walking = { w, phase: 'go', path: [[sx, sz], ...route(sx, sz, tgt[0], tgt[1])], wait: 0, face: t || { headPos: tablePos(w.toRoom) } };
-  walkers.push(r); r.state.typing = false; return true;
+  walkers.push(r); r.state.typing = false;
+  const dest = t ? () => t.headPos : (() => { const v = tablePos(w.toRoom); return () => v; })();
+  fx.link(() => r.walking && r.walking.phase === 'go' ? r.headPos : null, dest, r.ag.color, 120, 'walk');
+  return true;
 };
 const tablePos = room => { const tb = W.tables[room] || { x: 0, z: 0 }; return new THREE.Vector3(tb.x, 1.2, tb.z); };
 // הגעה של נציג למועצה או של המפקח לחדר
@@ -188,6 +198,7 @@ onTalk(m => {
   if (r && visible.has(m.room)) {
     showBubble(r, (m.reinf ? '＋ ' : '') + m.text, Math.min(8, 2.5 + m.text.length / 30)); r.state.talk = true; r.talkT = Math.min(7, 2 + m.text.length / 35);
     const to = m.to && agRec(m.to);
+    if (to && visible.has(to.room)) fx.link(() => r.headPos, () => to.headPos, m.kind === 'torch' ? '#c06bff' : r.ag.color, m.kind === 'torch' ? 6 : 3.5, m.kind === 'torch' ? 'torch' : 'talk');
     if (to) { r.state.look = to.headPos; if (!to.walking) to.state.look = r.headPos; setTimeout(() => { if (to.state.look === r.headPos) to.state.look = null; if (r.state.look === to.headPos) r.state.look = null; }, 6000); }
     const pr = player.room(); if (pr && pr.id === m.room) { audio.speak(m.text, r.ag.g); }
   }
@@ -205,7 +216,7 @@ const alerts = {}; const toasts = document.getElementById('toasts');
 function alertMsg(room, title, text, kind = 'info') {
   alerts[room] = { kind, t: Date.now() };
   if (!PREF('mdw.alerts')) return;
-  const r = roomById(room), el = document.createElement('div'); el.className = 'toast'; el.style.setProperty('--c', kind === 'warn' ? '#ff7a3d' : kind === 'good' ? '#22d39a' : r.color);
+  const r = roomById(room), el = document.createElement('div'); el.className = 'toast'; el.style.setProperty('--c', kind === 'warn' ? '#c06bff' : kind === 'good' ? '#22d39a' : r.color);
   el.innerHTML = `<b>${title}</b>${String(text).replace(/[<>&]/g, '').slice(0, 160)}`; el.onclick = () => { el.remove(); ui.close(); player.gotoRoom(room); };
   toasts.prepend(el); while (toasts.children.length > 3) toasts.lastChild.remove(); setTimeout(() => el.remove(), 9000);
   audio.beep(kind);
@@ -262,6 +273,7 @@ const ui = new UI(S, {
   investigate: n => { const r = talk.investigate(n, S.focus); CST.invest[r.room] = Date.now() + 90000; if (talk.paused) setPaused(false); return r; },
   curRoom: () => (player.room() || {}).id,
   tour: () => tour(),
+  telemetry: () => telemetry(),
   learned: () => W.byKind.cork && (W.byKind.cork.dirty = true),
   onReplay: info => { S.replayInfo = info; W.surfaces.forEach(s => s.dirty = true); buildHolo(); },
 });
@@ -297,6 +309,63 @@ document.getElementById('sumBtn').onclick = () => ui.summary();
 document.getElementById('consBtn').onclick = () => ui.consensus();
 document.getElementById('corkBtn').onclick = () => ui.cork();
 document.getElementById('searchBtn').onclick = () => ui.search();
+document.getElementById('teleBtn').onclick = () => ui.telemetry();
+
+// ---------- ניווט מהיר: חדרים, נכסים, החדר הכי חם והשינוי האחרון ----------
+const qnav = document.getElementById('qnav');
+function buildQnav() {
+  const hot = ROOMS.filter(r => W.tables[r.id]).sort((a, b) => heat(b.id) - heat(a.id))[0], lc = lastSignificant();
+  qnav.innerHTML = `<div class="qrow"><button class="qb hot" data-room="${hot.id}">🔥 ${hot.name}</button>${lc ? `<button class="qb chg" data-room="${lc.room}" data-asset="${lc.asset || ''}">⚡ השינוי האחרון</button>` : ''}<button class="qb" data-room="council">🏛️ המועצה</button><button class="qb" data-x="close">✕</button></div>
+    <div class="qrow">${ROOMS.map(r => `<button class="qb" style="--c:${r.color}" data-room="${r.id}">${roomStatus(r.id).icon} ${r.name}</button>`).join('')}</div>
+    <div class="qrow">${ASSETS.map((a, i) => `<button class="qb${a.id === S.focus ? ' on' : ''}" style="--c:${a.color}" data-asset="${a.id}"><kbd>${i + 1}</kbd>${a.name}</button>`).join('')}</div>`;
+}
+function toggleQnav(on = qnav.hidden) { qnav.hidden = !on; if (on) buildQnav(); document.getElementById('navBtn').classList.toggle('on', on); }
+document.getElementById('navBtn').onclick = () => toggleQnav();
+qnav.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return toggleQnav(false); if (b.dataset.asset) setFocus(b.dataset.asset); if (b.dataset.room) { ui.close(); if (cine) toggleCine(); player.gotoRoom(b.dataset.room); } buildQnav(); };
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea,select')) return;
+  if (/^[1-9]$/.test(e.key) && ASSETS[+e.key - 1]) { setFocus(ASSETS[+e.key - 1].id); if (!qnav.hidden) buildQnav(); }
+  if (e.key === '[' || e.key === ']') { const L = ROOMS, i = L.findIndex(r => r === curRoom), n = L[(i + (e.key === ']' ? 1 : L.length - 1)) % L.length]; ui.close(); player.gotoRoom(n.id); }
+  if (e.key === 'g' || e.key === 'G' || e.key === 'ע') toggleQnav();
+});
+// השינוי המשמעותי האחרון: שבב למעלה + הדגשת החדר בסרגל החדרים
+const chgEl = document.getElementById('lastChg'); let chgShown = null;
+function showChange() {
+  const c = lastSignificant(); if (!c) return;
+  const m = Math.round((Date.now() - c.t) / 6e4); chgEl.hidden = false; chgEl.innerHTML = `<b>⚡ שינוי אחרון</b> ${c.text.replace(/[<>&]/g, '')} <small>${m < 1 ? 'עכשיו' : `לפני ${m} דק'`}</small>`;
+  chgEl.onclick = () => { if (c.asset) setFocus(c.asset); ui.close(); player.gotoRoom(c.room); };
+  roomsEl.querySelectorAll('button').forEach(b => b.classList.toggle('chg', b.dataset.id === c.room && Date.now() - c.t < 3 * 6e4));
+  if (chgShown !== c) { chgShown = c; chgEl.classList.remove('flash'); void chgEl.offsetWidth; chgEl.classList.add('flash'); }
+}
+// מזהים שינוי משמעותי: התהפכות עמדה רוחבית, תנועה חדה, איתות חדש בקלאסית
+const prevCons = {}, prevPx = {}; let prevSig = null;
+function detectChanges() {
+  for (const a of ASSETS) { const s = market[a.id]; if (!s || !s.rep1h) continue;
+    const c = consensus(a.id), lead = c && c.n ? (c.share >= 0.55 ? c.lead : 'split') : null;
+    if (prevCons[a.id] && lead && prevCons[a.id] !== lead) noteChange('council', `${a.name}: העמדה הרוחבית עברה ל${c.label}`, a.id, 'cons');
+    prevCons[a.id] = lead;
+    if (prevPx[a.id] && s.rep1h.atr && Math.abs(s.price - prevPx[a.id].p) > s.rep1h.atr) { noteChange('trade', `${a.name} זז ${((s.price - prevPx[a.id].p) / s.rep1h.atr).toFixed(1)} ATR מאז הבדיקה הקודמת`, a.id, 'move'); prevPx[a.id] = { p: s.price }; }
+    else if (!prevPx[a.id]) prevPx[a.id] = { p: s.price };
+  }
+  const C = classic(true), n = C.ok ? openSignals().length : 0;
+  if (prevSig != null && n > prevSig) { const s0 = openSignals()[0]; noteChange('signals', `איתות חדש במערכת הקלאסית${s0 && s0.asset ? ': ' + byId(s0.asset).name + ' ' + (s0.d > 0 ? 'לונג' : 'שורט') : ''}`, s0 && s0.asset, 'classic'); }
+  prevSig = n;
+}
+// טלמטריה: נתונים לחלון 📡
+function telemetry() {
+  const rn = id => (roomById(id) || {}).name || id;
+  return { fps: Math.round(fps.v), quality: { high: 'HD+', medium: 'HD', low: 'חסכוני' }[quality], dyn, paused: talk.paused,
+    walkers: walkers.map(r => { const w = r.walking.w; return `${r.ag.name}: ${r.walking.phase === 'back' ? 'חוזר ל' + rn(r.room) : r.walking.phase === 'talk' ? 'מדבר ב' + rn(w.toRoom) : 'בדרך מ' + rn(w.fromRoom || r.room) + ' ל' + rn(w.toRoom)}${w.kind === 'council' ? ', נציג למועצה' : w.kind === 'supervise' ? ', סבב מפקח' : ''}`; }) };
+}
+// מה מוצג במרכז השולחן של חדר
+function tableInfo(id) {
+  const st = roomStatus(id), rn = x => (roomById(x) || {}).name || x;
+  const msgs = []; for (let i = feed.length - 1; i >= 0 && msgs.length < 3; i--) { const m = feed[i]; if (m.room !== id) continue; const ag = m.who === 'you' ? { name: 'אתה', color: '#ffffff' } : agentById(m.who); if (ag) msgs.push({ name: ag.name, color: ag.color, text: m.text }); }
+  const moves = walkers.filter(r => r.walking && (r.room === id || r.walking.w.toRoom === id)).map(r => r.room === id ? `${r.ag.name} ${r.walking.phase === 'back' ? 'חוזר' : 'יצא ל' + rn(r.walking.w.toRoom)}` : `${r.ag.name} ${r.walking.phase === 'talk' ? 'כאן מ' + rn(r.room) : 'בדרך לכאן מ' + rn(r.room)}`);
+  let hyps = hypotheses(id).slice(0, 2).map(x => ({ ...x, name: byId(x.asset).name }));
+  if (id === 'signals') { const O = openSignals().slice(0, 1); if (O[0] && O[0].asset) msgs.unshift({ name: 'מהקלאסית', color: '#2ee6d6', text: `איתות פתוח: ${byId(O[0].asset).name} ${O[0].d > 0 ? 'לונג' : 'שורט'} ${O[0].tf}, כניסה ${O[0].e}, סטופ ${O[0].sl}` }); }
+  return { icon: st.icon, status: st.label, heat: heat(id), hyps, msgs, moves };
+}
 
 // HUD
 const assetsEl = document.getElementById('assets');
@@ -353,7 +422,7 @@ function label(a) {
   if (!a) return '';
   if (a.type === 'agent') { const g = agentById(a.id); return `המחשב של ${g.name} · ${g.role}`; }
   if (a.type === 'surface') return (W.byKind[a.id] || {}).title || 'מסך';
-  return { table: 'שולחן הדיונים: לחץ לפתיחת דיון', cork: 'לוח מודעות: הערות לסוכנים', seat: 'שב כאן', poster: a.title, goto: 'לך ל' + ((roomById(a.room) || {}).name || ''), feed: 'שיחות חיות', map: 'מפת המתחם', evo: 'מעבדת האבולוציה', memory: 'חדר הזיכרון: לקחים', trade: 'עסקה חיה במעקב', perf: 'ביצועים ודיוק', publish: 'ניתוח לפרסום', replay: 'מצב שחזור' }[a.type] || '';
+  return { table: 'שולחן הדיונים: לחץ לפתיחת דיון', cork: 'לוח מודעות: הערות לסוכנים', seat: 'שב כאן', poster: a.title, goto: 'לך ל' + ((roomById(a.room) || {}).name || ''), feed: 'שיחות חיות', map: 'מפת המתחם', evo: 'מעבדת האבולוציה', memory: 'חדר הזיכרון: לקחים', trade: 'עסקה חיה במעקב', perf: 'ביצועים ודיוק', publish: 'ניתוח לפרסום', replay: 'מצב שחזור', fold: 'מרכז השולחן: לחץ כדי לקפל או לפתוח', classicSignals: 'איתותים מהמערכת הקלאסית, קריאה בלבד' }[a.type] || '';
 }
 player.onTap = (x, y) => {
   if (cine) { toggleCine(); return; }
@@ -367,6 +436,7 @@ player.onTap = (x, y) => {
   else if (a.type === 'goto') { ui.close(); player.gotoRoom(a.room); }
   else if (a.type === 'seat') { player.sitAt(a.seat); player.lookAt(W.table.x, 1.0, W.table.z); }
   else if (a.type === 'poster') ui.poster(a);
+  else if (a.type === 'fold') { const f = fx.toggleFold(a.room); ui.toast(f ? 'מסכי מרכז השולחן מקופלים. לחיצה נוספת פותחת' : 'מסכי מרכז השולחן פתוחים'); }
   else if (ui[a.type]) ui[a.type](a);
 };
 const tip = document.getElementById('tip');
@@ -428,7 +498,13 @@ function setRoom(r) {
 
 // ---------- לולאה ----------
 const _v = new THREE.Vector3(), fps = { n: 0, t: 0, v: 0 };
-const clock = new THREE.Timer(); const acc = { scan: 0, surf: 0, tick: 0, hud: 0, ticker: 0, learn: 0, slow: 0, evo: 0, shadow: 0, dyn: 0, mini: 0, rel: 0, stat: 0, sup: 0, cou: 0 }; let sfI = 0, frameN = 0, evoI = 0, surfRound = 0;
+const clock = new THREE.Timer(); const acc = { scan: 0, surf: 0, tick: 0, hud: 0, ticker: 0, learn: 0, slow: 0, evo: 0, shadow: 0, dyn: 0, mini: 0, rel: 0, stat: 0, sup: 0, cou: 0, ctr: 0, book: 18, chg: 0 };
+let ctrI = 0;
+function counterStep() {
+  const R = ROOMS.filter(r => W.tables[r.id] && talk.rooms[r.id]);
+  for (let k = 0; k < R.length; k++) { const id = R[(ctrI++) % R.length].id, h = needCounter(id); if (!h) continue; const c = counterCheck(id, h); if (c) { talk.say(id, c.by, 'counter', c.text, { asset: c.asset }); return c; } }
+  return null;
+} let sfI = 0, frameN = 0, evoI = 0, surfRound = 0;
 function frame() {
   clock.update(); const rdt = Math.min(0.5, clock.getDelta()), dt = Math.min(0.05, rdt), t = clock.getElapsed(); frameN++;
   fps.n++; fps.t += rdt; if (fps.t > 2) { fps.v = fps.n / fps.t; fps.n = 0; fps.t = 0; }
@@ -444,6 +520,7 @@ function frame() {
     if (a.tag) { a.tag.position.set(a.headPos.x, a.headPos.y + (a.walking ? 0.55 : 0.42), a.headPos.z); a.tag.visible = dist < 9 && !(a.bubble && a.bubble.visible); a.tag.material.opacity = Math.max(0, Math.min(1, (9 - dist) / 3)); }
   }
   for (const b of BUB) { if (!b.visible) continue; const o = b.userData.owner; b.userData.t -= rdt; if (!o || b.userData.t <= 0 || !(visible.has(o.room) || o.walking)) { b.visible = false; if (o) o.bubble = null; b.userData.owner = null; continue; } b.position.set(o.headPos.x, o.headPos.y + 1.0, o.headPos.z); b.material.opacity = Math.min(1, b.material.opacity + dt * 4); }
+  fx.update(rdt, t, { visible, heat, quality, info: tableInfo });
   if (debate) debate.update(rdt);
   talk.update(rdt);
   if (W.ticker && W.ticker.parent.visible) W.ticker.rotation.y += dt * 0.12;
@@ -463,7 +540,7 @@ function frame() {
   if (acc.ticker > 2) { acc.ticker = 0; if (visible.has('lobby')) { const tk = W.surfaces.find(s => s.id === 'ticker'); if (tk) tk.render(); } const st = W.byKind.strip; if (st && st.alive) st.render(); }
   if (acc.tick > 2.5) { acc.tick = 0; tickNext(); }
   if (acc.hud > 1) { acc.hud = 0; hudPrices(); }
-  if (acc.mini > 0.25) { acc.mini = 0; decay(0.25 * 4); drawMini(); lampUpdate(t); }
+  if (acc.mini > 0.25) { acc.mini = 0; decay(0.25 * 4); drawMini(); lampUpdate(t); if (curRoom) { const h = heat(curRoom.id); lights[0].intensity = 10 + h * 5; lights[0].color.setHSL(0.62 - h * 0.08, 0.55, 0.82); } }
   if (acc.stat > 1.5) { acc.stat = 0; roomsStatus(); if (CST.council && Date.now() > CST.council.deadline) finishCouncil(); }
   // למידה ברקע: דיוק היסטורי (כמה צעדים קטנים), אבולוציה, תחזיות
   if (acc.learn > 0.15) { acc.learn = 0; if (window.__world.ready) histStep(); }
@@ -472,6 +549,10 @@ function frame() {
   // המפקח יוצא לסבב, ובדיקה אם צריך לכנס את המועצה
   if (acc.sup > 75) { acc.sup = 0; if (window.__world.ready && !talk.paused) supervisorTour(); }
   if (acc.cou > 30) { acc.cou = 0; if (window.__world.ready && !talk.paused) convene(needCouncil(S.focus)); }
+  // תרחיש נגדי אוטומטי, ספר פקודות לנכס הנבחר, ושינויים משמעותיים
+  if (acc.ctr > 20) { acc.ctr = 0; if (window.__world.ready && !talk.paused) counterStep(); }
+  if (acc.book > 20) { acc.book = 0; if (window.__world.ready && hasBook(S.focus)) pollBook(S.focus).then(() => W.liveIds.forEach(k => W.byKind[k] && (W.byKind[k].dirty = true))); }
+  if (acc.chg > 5) { acc.chg = 0; if (window.__world.ready) { detectChanges(); showChange(); } }
   // צללים: לא בכל פריים
   if (sun.castShadow && acc.shadow > (quality === 'high' ? 0.1 : 0.4)) { acc.shadow = 0; renderer.shadowMap.needsUpdate = true; }
   // רזולוציה דינמית: אם הקצב יורד מתחת ל-30, מורידים קצת; כשהוא גבוה, מחזירים
@@ -505,4 +586,4 @@ loadAll().then(() => {
 }).catch(e => { errors.push('load: ' + e.message); prog.textContent = 'שגיאה בטעינה: ' + e.message; });
 document.getElementById('enterBtn').onclick = () => document.getElementById('loading').classList.add('gone');
 
-window.__world = { fps, ready: false, S, W, ui, player, market, errors, setFocus, morning: () => morning, roomAt, talk, feed, walkers, hist: HIST, evoState, visible: () => visible, alerts, toggleCine, quality: () => quality, dyn: () => dyn, PRICE_LENSES, convene, supervisorTour, gotoAgent, setPaused, council: CST, chatAnswer, round };
+window.__world = { fx, hypotheses, counterStep, classic, tableInfo, telemetry, toggleQnav, lastSignificant, fps, ready: false, S, W, ui, player, market, errors, setFocus, morning: () => morning, roomAt, talk, feed, walkers, hist: HIST, evoState, visible: () => visible, alerts, toggleCine, quality: () => quality, dyn: () => dyn, PRICE_LENSES, convene, supervisorTour, gotoAgent, setPaused, council: CST, chatAnswer, round };

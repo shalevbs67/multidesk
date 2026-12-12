@@ -105,7 +105,7 @@ test('שיחות ולמידה: הסוכנים מדברים בכל חדר, לקח
       w.ui.memory(); const btn = document.querySelector('[data-ok]'); if (btn) btn.click();
       const L2 = JSON.parse(localStorage.getItem('mdw.lessons') || '[]');
       // סוכן קם והולך לחדר אחר
-      const walk = t.maybeWalk('risk'), rec = w.walkers[0], last = rec && rec.walking.path[rec.walking.path.length - 1];
+      const walk = t.maybeWalk('risk'), rec = walk && w.walkers.find(x => x.ag.id === walk.from), last = rec && rec.walking.path[rec.walking.path.length - 1];
       const target = w.W.agents.find(a => a.ag.id === walk.to);
       return { rooms: rooms.length, out, n: w.feed.length, bad: bad.slice(0, 5), lessons: L.length, approved: L2.filter(l => l.status === 'approved').length, kept: L2.length === L.length, walk: !!walk, walking: w.walkers.length, lastRoom: last && w.roomAt(last[0], last[1]).id, toRoom: target && target.room, parent: rec && rec.person.parent.type };
     });
@@ -115,7 +115,7 @@ test('שיחות ולמידה: הסוכנים מדברים בכל חדר, לקח
     assert.deepStrictEqual(r.bad, [], 'טקסט פגום');
     assert.ok(r.lessons >= 1, 'לא נוצר לקח');
     assert.strictEqual(r.approved, 1); assert.ok(r.kept, 'לקחים נמחקו');
-    assert.ok(r.walk && r.walking === 1, 'סוכן לא יצא לדרך');
+    assert.ok(r.walk && r.walking >= 1, 'סוכן לא יצא לדרך: ' + JSON.stringify([r.walk, r.walking]));
     assert.strictEqual(r.lastRoom, r.toRoom, 'המסלול לא מגיע לחדר של המומחה');
     assert.strictEqual(r.parent, 'Scene');
     const L = await page.evaluate(async () => {
@@ -318,5 +318,72 @@ test('מועצה, מפקח, הזרקה, צ׳אט פרטי, לוח מודעות �
     assert.deepStrictEqual(r.bad, []);
     assert.deepStrictEqual(r.errs, []);
     noErrors(errors, 'כלי השליטה');
+  } finally { await close(); }
+});
+
+test('מעבדה וגשר לקלאסית: רובוטים, מוח ומסכי מרכז השולחן, קיפול, קווי חיבור, השערות ותרחיש נגדי, איתותים בקריאה בלבד, טלמטריה וניווט', async () => {
+  const app = await openApp({ query: 'world/index.html' });
+  const { page, errors, close } = app;
+  try {
+    // נתונים "קלאסיים" לדוגמה: המתחם רק קורא אותם, והם חייבים להישאר זהים בדיוק
+    await page.evaluate(() => {
+      const now = Date.now(), S = [], A = ['XAUUSD', 'BTCUSD', 'ETHUSD', 'US500'];
+      for (let i = 0; i < 12; i++) S.push({ key: 'k' + i, asset: A[i % 4], t: now - i * 36e5, tf: '1h', d: i % 2 ? 1 : -1, e: 100 + i, sl: 99, tp: [101, 102, 103], score: 70, grade: 'A', st: i > 3 ? (i % 3 ? 'tp2' : 'sl') : 'open', R: i > 3 ? (i % 3 ? 2.5 : -1) : 0, done: i > 3 });
+      localStorage.setItem('multiDeskV31', JSON.stringify({ signals: S, lessons: [], trades: [] }));
+      localStorage.setItem('mdw.q', 'low'); localStorage.setItem('mdw.seenHelp', '1'); localStorage.setItem('mdw.tour', '1');
+    });
+    const before = await page.evaluate(() => localStorage.getItem('multiDeskV31'));
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => window.__world && window.__world.ready, null, { timeout: 60000 });
+    const r = await page.evaluate(async () => {
+      const w = window.__world, out = {};
+      out.robots = w.W.agents.every(a => a.person.userData.parts.mouth && a.person.userData.parts.head);
+      out.fxRooms = Object.keys(w.fx.rooms).length;
+      out.fold1 = w.fx.toggleFold('risk'); out.foldSaved = JSON.parse(localStorage.getItem('mdw.fold') || '{}').risk === 1; w.fx.toggleFold('risk');
+      const A = w.W.agents.find(a => a.room === 'risk'), B = w.W.agents.find(a => a.room === 'risk' && a !== A);
+      out.link = !!w.fx.link(() => A.headPos, () => B.headPos, '#4fd0ff', 2);
+      // השערות: שלוש עדשות שונות על זהב לונג בחדר הסיכונים
+      const ags = w.W.agents.filter(a => a.room === 'risk').slice(0, 4);
+      w.setPaused(false); w.talk.rooms.risk.q.length = 0; w.talk.rooms.risk.t = 0;
+      ags.slice(0, 3).forEach((a, i) => w.talk.say('risk', a.ag.id, 'share', ['זהב מעל הממוצע', 'מומנטום חיובי בזהב', 'נפח תומך בעלייה'][i], { asset: 'XAU', stance: 'long', conf: 60, dq: 95, reinf: !!i }));
+      w.talk.say('risk', ags[3].ag.id, 'share', 'אני רואה דווקא ירידה בזהב', { asset: 'XAU', stance: 'short', conf: 50, dq: 95 });
+      const longH = () => w.hypotheses('risk').find(x => x.asset === 'XAU' && x.stance === 'long');
+      for (let i = 0; i < 60 && !(longH() && longH().who.length >= 3 && w.hypotheses('risk').length >= 2); i++) await new Promise(r => setTimeout(r, 500));
+      const H = w.hypotheses('risk'), L = longH(); out.hyps = H.length; out.top = L && { asset: L.asset, stance: L.stance, depth: L.depth, lenses: L.lenses, who: L.who.length };
+      const c = w.counterStep(); out.counter = c && c.text; await new Promise(r => setTimeout(r, 300));
+      out.tested = (w.hypotheses('risk').find(x => x.stance === 'long' && x.asset === 'XAU') || {}).tested;
+      out.info = w.tableInfo('risk');
+      // גשר לקלאסית
+      const C = w.classic(true); out.cls = { ok: C.ok, n: C.signals.length, gold: C.signals.filter(s => s.asset === 'XAU').length };
+      out.boards = ['cSigMain', 'cHistMain'].map(k => !!w.W.byKind[k]);
+      w.ui.classicSignals(); out.clsPanel = document.querySelector('#pbody').textContent.includes('קריאה בלבד');
+      out.live = w.W.liveIds.length;
+      w.W.liveIds.concat(['cSigMain', 'cHistMain']).forEach(k => { const s = w.W.byKind[k]; s.ensure(); s.render(); });
+      w.ui.telemetry(); out.tele = document.querySelectorAll('#pbody .tele > div').length;
+      w.toggleQnav(true); out.qnav = document.querySelectorAll('#qnav .qb').length; w.toggleQnav(false);
+      out.feedParens = w.feed.filter(m => /\([^)]*[א-ת][^)]*\)/.test(m.text)).map(m => m.text).slice(0, 3);
+      out.errs = w.errors;
+      return out;
+    });
+    const after = await page.evaluate(() => localStorage.getItem('multiDeskV31'));
+    assert.strictEqual(after, before, 'המתחם שינה את נתוני המערכת הקלאסית');
+    assert.ok(r.robots, 'סוכן בלי חלקי רובוט');
+    assert.ok(r.fxRooms >= 12, 'מוח ומסכי מרכז שולחן רק ב-' + r.fxRooms + ' חדרים');
+    assert.ok(r.fold1 && r.foldSaved, 'קיפול מסכי מרכז השולחן לא נשמר');
+    assert.ok(r.link, 'קו חיבור');
+    assert.ok(r.hyps >= 2, 'השערות מתחרות: ' + JSON.stringify(r.top));
+    assert.ok(r.top && r.top.depth > 0 && r.top.lenses >= 2, 'עומק ראיות: ' + JSON.stringify(r.top));
+    assert.ok(r.counter && /תרחיש נגדי/.test(r.counter), 'תרחיש נגדי: ' + r.counter);
+    assert.ok(r.tested, 'ההשערה לא סומנה כנבדקה');
+    assert.ok(r.info && r.info.hyps.length && 'moves' in r.info, 'מרכז השולחן');
+    assert.deepStrictEqual(r.cls, { ok: true, n: 12, gold: 3 });
+    assert.deepStrictEqual(r.boards, [true, true]);
+    assert.ok(r.clsPanel, 'חלון האיתותים מהקלאסית');
+    assert.ok(r.live >= 20, 'מעט מסכים חיים: ' + r.live);
+    assert.strictEqual(r.tele, 4);
+    assert.ok(r.qnav >= 13 + 9, 'סרגל ניווט מהיר: ' + r.qnav);
+    assert.deepStrictEqual(r.feedParens, [], 'סוגריים מיותרים בהודעות');
+    assert.deepStrictEqual(r.errs, []);
+    noErrors(errors, 'מעבדה וגשר');
   } finally { await close(); }
 });

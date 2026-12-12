@@ -13,6 +13,8 @@ import * as D from './draw.js';
 import { heat, status, diversity, councilLog, supLog } from './council.js';
 import { consensus } from './agents.js';
 import { row as specRow, money, DEF as SPEC_DEF } from './specs.js';
+import { heatScreen, depthScreen, liqScreen, classicSigBoard, classicHistBoard } from './livedraw.js';
+import { hasBook } from './live.js';
 
 const PI = Math.PI;
 const sg = (x, d = 2) => (x >= 0 ? '+' : '') + x.toFixed(d);
@@ -25,7 +27,7 @@ export function furnish(scene, W, S) {
   const reg = (id, sf, title, action) => { sf.id = id; sf.title = title; const act = action || { type: 'surface', id }; sf.mesh.userData.action = act; sf.group.children.forEach(c => { if (c.userData.action) c.userData.action = act; }); W.byKind[id] = sf; return sf; };
   const G = id => W.roomGroups[id];
   const scr = (draw, o = {}) => SF(o.w || 3.2, o.h || 1.8, o.px || 1280, o.py || 720, { draw, ...o });
-  const brd = draw => SF(3.2, 1.8, 1600, 900, { emissive: false, frame: 'board', draw });
+  const brd = draw => SF(3.2, 1.8, 1600, 900, { emissive: true, frame: 'board', draw });
 
   // ---------- עיצוב: תמונות ממוסגרות, מטילי זהב וכסף, מטבעות מסתובבים ----------
   function art(g, kind, x, z, ry, y = 1.75) {
@@ -73,6 +75,18 @@ export function furnish(scene, W, S) {
   // מסך שמחליף כל כמה זמן בין הסוכנים בחדר
   const cycleDraw = (room, k) => (c, w, h) => { const ags = agentsIn(room), ag = ags[(S.rot + k) % ags.length], v = S.views[ag.id] && S.views[ag.id].asset === S.focus ? S.views[ag.id] : viewOf(ag.id, S.focus); D.agentScreen(c, w, h, ag, v, S.logs[ag.id] || []); };
 
+  // ---------- מסכים חיים לפי תפקיד החדר: גרף 5 דקות, מפת חום, נזילות, ליקווידציות, ואיתותים מהקלאסית ----------
+  const LV = {
+    m5: ['גרף 5 דקות חי', (c, w, h) => D.wallChart(c, w, h, S.focus, '5m')],
+    heat: ['מפת חום: 9 הנכסים', (c, w, h) => heatScreen(c, w, h)],
+    depth: ['נזילות: ספר הפקודות', (c, w, h) => hasBook(S.focus) ? depthScreen(c, w, h, S.focus) : liqScreen(c, w, h, S.focus)],
+    liq: ['מפת ליקווידציות משוערת', (c, w, h) => liqScreen(c, w, h, S.focus)],
+    cSig: ['לוח האיתותים מהקלאסית', (c, w, h) => classicSigBoard(c, w, h), { type: 'classicSignals' }],
+    cHist: ['היסטוריית איתותים מהקלאסית', (c, w, h) => classicHistBoard(c, w, h, null), { type: 'classicSignals' }],
+    cHistF: ['היסטוריית איתותים על הנכס', (c, w, h) => classicHistBoard(c, w, h, S.focus), { type: 'classicSignals' }],
+  };
+  const LIVE = { news: ['heat', 'm5'], lab: ['m5', 'liq'], risk: ['liq', 'depth', 'heat'], signals: ['m5', 'depth'], evo: ['heat', 'm5'], memory: ['cHistF', 'heat'], protect: ['depth', 'liq'], academy: ['m5', 'depth'], perf: ['cHist', 'heat'], arena: ['heat', 'cSig'], council: ['heat', 'liq'] };
+  W.liveIds = [];
   // ---------- חדר עגול (תבנית): שולחן במרכז, 6 סוכנים, מסכים על הקירות ----------
   function roundRoom(id, surfaces, decor = []) {
     const r = roomById(id), g = G(id), [cx, cz] = center(r);
@@ -86,8 +100,10 @@ export function furnish(scene, W, S) {
     ags.forEach((ag, i) => { const an = (i + 0.5) / n * PI * 2 + PI / 2, x = cx + Math.cos(an) * 2.05, z = cz + Math.sin(an) * 2.05; W.seatAgent(ag, x, z, Math.atan2(x - cx, z - cz), 0.785, 0.64); });
     const sp = spots(r); let k = 0;
     for (const [sid, title, draw, kind, action] of surfaces) { const s = sp.shift(); if (!s) break; reg(sid, surfaceOn(g, kind === 'board' ? brd(draw) : scr(draw), s.x, kind === 'board' ? 1.85 : 2.3, s.z, s.ry), title, action); }
-    while (sp.length > 1 && k < 2) { const s = sp.shift(); reg(id + '_cyc' + k, surfaceOn(g, scr(cycleDraw(id, k * 3)), s.x, 2.3, s.z, s.ry), 'מה הסוכנים בחדר רואים'); k++; }
-    const left = sp.slice(); ['spec', ...decor].forEach((d, i) => { const s = left[i]; if (!s) return; if (d === 'spec') specOn(g, id + '_spec', s.x, 2.05, s.z, s.ry); else art(g, d, s.x, s.z, s.ry); });
+    { const s = sp.shift(); if (s) specOn(g, id + '_spec', s.x, 2.05, s.z, s.ry); }
+    for (const lk of LIVE[id] || []) { const s = sp.shift(); if (!s) break; const [title, draw, action] = LV[lk], sid = id + '_lv_' + lk; reg(sid, surfaceOn(g, scr(draw), s.x, 2.3, s.z, s.ry), title, action); W.liveIds.push(sid); }
+    while (sp.length > 2 && k < 1) { const s = sp.shift(); reg(id + '_cyc' + k, surfaceOn(g, scr(cycleDraw(id, k * 3)), s.x, 2.3, s.z, s.ry), 'מה הסוכנים בחדר רואים'); k++; }
+    const left = sp.slice(); decor.forEach((d, i) => { const s = left[i]; if (s) art(g, d, s.x, s.z, s.ry); });
     corners(r).forEach(([x, z], i) => { if (i % 2 === 0 || id === 'academy') plant(g, x, z, 1.05); });
     W.tables[id] = { x: cx, z: cz, y: 0.79 };
     return { r, g, cx, cz };
@@ -116,16 +132,16 @@ export function furnish(scene, W, S) {
     reg('strip', surfaceOn(g, SF(16, 0.34, 3072, 66, { frame: 'none', draw: (c, w, h) => strip(c, w, h) }), 0, 3.98, zW, 0), 'פס מחירים');
     box(g, 16.5, 0.12, 0.5, M.black, 0, 0.35, -24.7);
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(16.6, 0.05), new THREE.MeshBasicMaterial({ color: '#3aa0ff', toneMapped: false })); glow.position.set(0, 0.42, -24.44); g.add(glow);
-    reg('bLevels', surfaceOn(g, SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardLevels(c, w, h, S.focus) }), -10.86, 1.85, -19.6, PI / 2), 'לוח: תרשים ונקודות ציון');
-    reg('bScen', surfaceOn(g, SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardScenarios(c, w, h, S.focus, market[S.focus] && market[S.focus].rep1h ? scenarios(market[S.focus].rep1h) : null) }), -10.86, 1.85, -9.5, PI / 2), 'לוח: תרחישים');
-    reg('bBT', surfaceOn(g, SF(4.4, 2.2, 2048, 1024, { emissive: false, frame: 'board', draw: (c, w, h) => D.boardBacktest(c, w, h, S.focus) }), 10.86, 1.85, -9.5, -PI / 2), 'לוח: בדיקה היסטורית ועתידית');
+    reg('bLevels', surfaceOn(g, SF(4.4, 2.2, 2048, 1024, { emissive: true, frame: 'board', draw: (c, w, h) => D.boardLevels(c, w, h, S.focus) }), -10.86, 1.85, -19.6, PI / 2), 'לוח: תרשים ונקודות ציון');
+    reg('bScen', surfaceOn(g, SF(4.4, 2.2, 2048, 1024, { emissive: true, frame: 'board', draw: (c, w, h) => D.boardScenarios(c, w, h, S.focus, market[S.focus] && market[S.focus].rep1h ? scenarios(market[S.focus].rep1h) : null) }), -10.86, 1.85, -9.5, PI / 2), 'לוח: תרחישים');
+    reg('bBT', surfaceOn(g, SF(4.4, 2.2, 2048, 1024, { emissive: true, frame: 'board', draw: (c, w, h) => D.boardBacktest(c, w, h, S.focus) }), 10.86, 1.85, -9.5, -PI / 2), 'לוח: בדיקה היסטורית ועתידית');
     reg('tFeed', surfaceOn(g, scr((c, w, h) => feedScreen(c, w, h, 'trade')), -5.8, 2.3, -7.16, PI), 'השיחות בחדר', { type: 'feed', room: 'trade' });
     reg('tVotes', surfaceOn(g, scr((c, w, h) => votesScreen(c, w, h, S.focus)), 5.8, 2.3, -7.16, PI), 'מפת עמדות: 14 הסוכנים');
     const win = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), new THREE.MeshBasicMaterial({ map: skyline(), toneMapped: false })); win.position.set(10.89, 2.1, -19.6); win.rotation.y = -PI / 2; win.material.color.setScalar(0.85); g.add(win);
     for (let i = 0; i <= 4; i++) box(g, 0.08, 2.7, 0.08, M.black, 10.84, 2.1, -22.6 + i * 1.5);
     box(g, 0.1, 0.08, 6.1, M.black, 10.84, 3.43, -19.6); box(g, 0.14, 0.08, 6.1, M.black, 10.82, 0.78, -19.6);
     art(g, 'bull', -10.86, -23.45, PI / 2); art(g, 'bear', 10.86, -23.85, -PI / 2);
-    specOn(g, 'tSpec', -10.86, 1.95, -14.55, PI / 2, 2.9, 1.8); art(g, 'oil', 10.86, -15.6, -PI / 2); art(g, 'eur', 10.86, -13.3, -PI / 2);
+    specOn(g, 'tSpec', -10.86, 1.95, -14.55, PI / 2, 2.9, 1.8); reg('tDepth', surfaceOn(g, scr(LV.depth[1], { w: 3.6, h: 2.0 }), 10.86, 2.2, -14.1, -PI / 2), 'נזילות: ספר הפקודות'); W.liveIds.push('tDepth');
     plant(g, -10.2, -24.2, 1.3); plant(g, 10.2, -24.2, 1.3); plant(g, -10.2, -7.8, 1.1); plant(g, 10.2, -7.8, 1.1);
   }
 
@@ -140,11 +156,11 @@ export function furnish(scene, W, S) {
     W.holo = new THREE.Group(); W.holo.position.set(0, 0.4, 0); g.add(W.holo);
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 2.1, 48, 1, true), new THREE.MeshBasicMaterial({ color: '#3aa0ff', transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); beam.position.y = 1.05; W.holo.add(beam);
     ped.userData.action = { type: 'surface', id: 'wall' }; W.clickables.push(ped);
-    reg('cork', surfaceOn(g, SF(3.4, 1.9, 1700, 950, { emissive: false, frame: 'board', draw: (c, w, h) => D.cork(c, w, h, notes()) }), -6.86, 1.75, 4.2, PI / 2), 'לוח מודעות', { type: 'cork' });
+    reg('cork', surfaceOn(g, SF(3.4, 1.9, 1700, 950, { emissive: true, frame: 'board', draw: (c, w, h) => D.cork(c, w, h, notes()) }), -6.86, 1.75, 4.2, PI / 2), 'לוח מודעות', { type: 'cork' });
     W.posterAt(g, 'חדר המסחר', ['14 סוכנים סביב שולחן אחד, קיר מסכים חי ולוחות כתיבה.', 'דיון רחב על כל נכס: מחזקים, מבקרים, לומדים.', 'לחץ כאן כדי ללכת'], '#1565c0', -3.6, -6.86, 0, { type: 'goto', room: 'trade' });
     W.posterAt(g, 'מכונת הזמן', ['מצבים דומים בעבר, בדיקות עבר ושחזור.', 'לחץ כדי ללכת'], '#00796b', -6.86, -4, PI / 2, { type: 'goto', room: 'lab' });
-    W.posterAt(g, 'חדר החדשות', ['לוח האירועים, ניתוח הבוקר, מאקרו וסשנים.', 'לחץ כדי ללכת'], '#e65100', 6.86, -4, -PI / 2, { type: 'goto', room: 'news' });
-    W.posterAt(g, 'חדר הסיכונים', ['תנודתיות, גודל פוזיציה, זנבות ועלויות.', 'משם ממשיכים לזיכרון, להגנה ולאקדמיה.', 'לחץ כדי ללכת'], '#b71c1c', 3.6, 6.86, PI, { type: 'goto', room: 'risk' });
+    W.posterAt(g, 'חדר החדשות', ['לוח האירועים, ניתוח הבוקר, מאקרו וסשנים.', 'לחץ כדי ללכת'], '#0277bd', 6.86, -4, -PI / 2, { type: 'goto', room: 'news' });
+    W.posterAt(g, 'חדר הסיכונים', ['תנודתיות, גודל פוזיציה, זנבות ועלויות.', 'משם ממשיכים לזיכרון, להגנה ולאקדמיה.', 'לחץ כדי ללכת'], '#5e35b1', 3.6, 6.86, PI, { type: 'goto', room: 'risk' });
     reg('morningP', surfaceOn(g, SF(2.6, 1.85, 1100, 780, { draw: (c, w, h) => morningPoster(c, w, h) }), 6.86, 1.65, 4, -PI / 2), 'ניתוח הבוקר');
     reg('lFeed', surfaceOn(g, scr((c, w, h) => feedScreen(c, w, h, null), { w: 2.9, h: 1.65 }), -3.6, 2.0, 6.86, PI), 'שיחות חיות מכל המתחם', { type: 'feed' });
     reg('dir', surfaceOn(g, scr((c, w, h) => dirScreen(c, w, h), { w: 2.9, h: 1.65 }), 3.6, 2.0, -6.86, 0), 'מפת המתחם', { type: 'map' });
@@ -170,23 +186,24 @@ export function furnish(scene, W, S) {
     ['macro', 'רקע מאקרו', (c, w, h) => newsMacro(c, w, h)],
     ['sessions', 'סשנים פתוחים', (c, w, h) => sessionsScr(c, w, h)],
     ['ctx', 'הקשר: DXY, תשואות, VIX', (c, w, h) => contextBoard(c, w, h)],
-    ['bEvents', 'לוח: אירועים', (c, w, h) => D.boardEvents(c, w, h), 'board'],
   ], ['oil', 'spx']);
   roundRoom('lab', [
     ['cone', 'קונוס האנלוגים', (c, w, h) => { const ag = agentById('analog'), v = S.views.analog && S.views.analog.asset === S.focus ? S.views.analog : viewOf('analog', S.focus); D.agentScreen(c, w, h, ag, v, S.logs.analog || []); }],
     ['bBT2', 'לוח: בדיקות עבר', (c, w, h) => D.boardBacktest(c, w, h, S.focus), 'board'],
     ['rank', 'לוח: דירוג הסורקת', (c, w, h) => rankBoard(c, w, h), 'board'],
     ['replayScr', 'מצב שחזור', (c, w, h) => replayScreen(c, w, h), null, { type: 'replay' }],
-    ['wfScr', 'אימון מול בדיקה', (c, w, h) => listScreen(c, w, h, 'אימון מול בדיקה (מחוץ למדגם)', byId(S.focus).name, '#19d3c5', [viewOf('wf', S.focus).headline, ...viewOf('wf', S.focus).args])],
+    ['wfScr', 'אימון מול בדיקה', (c, w, h) => listScreen(c, w, h, 'אימון מול בדיקה, מחוץ למדגם', byId(S.focus).name, '#19d3c5', [viewOf('wf', S.focus).headline, ...viewOf('wf', S.focus).args])],
   ], ['ils', 'gold']);
   for (let i = 0; i < 2; i++) { const g = G('lab'), x = -18.4, z = -1.2 + i * 2.4; box(g, 0.7, 2.1, 0.65, M.black, x, 1.05, z); addCol(x - 0.4, z - 0.4, x + 0.4, z + 0.4); for (let j = 0; j < 12; j++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.02), new THREE.MeshBasicMaterial({ color: j % 3 ? '#22d39a' : '#3aa0ff', toneMapped: false })); l.position.set(x + 0.355, 0.4 + j * 0.13, z - 0.2 + (j % 4) * 0.1); l.rotation.y = PI / 2; g.add(l); W.leds.push(l); } }
   roundRoom('risk', [
     ['riskDash', 'לוח סיכונים: כל הנכסים', (c, w, h) => riskDash(c, w, h)],
     ['volTbl', 'תנודתיות וזנבות', (c, w, h) => volTable(c, w, h)],
-    ['sizeScr', 'גודל פוזיציה', (c, w, h) => listScreen(c, w, h, 'כמה לקנות כדי לסכן 1%', byId(S.focus).name, '#ff6b5b', [viewOf('size', S.focus).headline, ...viewOf('size', S.focus).args])],
-    ['costScr', 'עלויות מסחר', (c, w, h) => listScreen(c, w, h, 'כמה העלות לוקחת מה-R', byId(S.focus).name, '#ff6b5b', [viewOf('cost', S.focus).headline, ...viewOf('cost', S.focus).args])],
+    ['sizeScr', 'גודל פוזיציה', (c, w, h) => listScreen(c, w, h, 'כמה לקנות כדי לסכן 1%', byId(S.focus).name, '#b07bff', [viewOf('size', S.focus).headline, ...viewOf('size', S.focus).args])],
+    ['costScr', 'עלויות מסחר', (c, w, h) => listScreen(c, w, h, 'כמה העלות לוקחת מה-R', byId(S.focus).name, '#b07bff', [viewOf('cost', S.focus).headline, ...viewOf('cost', S.focus).args])],
   ], ['bear', 'silver']);
   roundRoom('signals', [
+    ['cSigMain', 'לוח האיתותים מהמערכת הקלאסית', (c, w, h) => classicSigBoard(c, w, h), null, { type: 'classicSignals' }],
+    ['cHistMain', 'היסטוריית איתותים מהמערכת הקלאסית', (c, w, h) => classicHistBoard(c, w, h, null), null, { type: 'classicSignals' }],
     ['sigBoard', 'איתותים: כל הנכסים', (c, w, h) => sigBoard(c, w, h)],
     ['mtfBoard', 'מטריצת טווחים', (c, w, h) => mtfBoard(c, w, h)],
     ['bScen2', 'לוח: תרחישים', (c, w, h) => D.boardScenarios(c, w, h, S.focus, market[S.focus] && market[S.focus].rep1h ? scenarios(market[S.focus].rep1h) : null), 'board'],
@@ -207,7 +224,7 @@ export function furnish(scene, W, S) {
   roundRoom('protect', [
     ['tradeBoard', 'עסקה חיה במעקב', (c, w, h) => tradeBoard(c, w, h), null, { type: 'trade' }],
     ['bPos', 'לוח: ניהול עסקה', (c, w, h) => posBoard(c, w, h, S.focus), 'board'],
-    ['trailScr', 'סטופ נגרר', (c, w, h) => listScreen(c, w, h, 'סטופ נגרר: EMA13 − 0.25 ATR', byId(S.focus).name, '#ff7a3d', [viewOf('trail', S.focus).headline, ...viewOf('trail', S.focus).args])],
+    ['trailScr', 'סטופ נגרר', (c, w, h) => listScreen(c, w, h, 'סטופ נגרר: EMA13 − 0.25 ATR', byId(S.focus).name, '#c06bff', [viewOf('trail', S.focus).headline, ...viewOf('trail', S.focus).args])],
   ], ['silver', 'bull']);
   roundRoom('academy', agentsIn('academy').slice(0, 6).map(ag => ['chalk_' + ag.id, 'שיעור: ' + ag.role, (c, w, h) => chalk(c, w, h, ag), 'board']), ['nq', 'spx']);
   roundRoom('perf', [
@@ -226,7 +243,7 @@ export function furnish(scene, W, S) {
     ['consBoard', 'עמדה רוחבית: 9 הנכסים', (c, w, h) => consBoard(c, w, h), null, { type: 'consensus' }],
     ['heatBoard', 'אנרגיית דיון ומצב החדרים', (c, w, h) => heatBoard(c, w, h), null, { type: 'map' }],
     ['superBoard', 'המפקח: גיוון הדיון', (c, w, h) => superBoard(c, w, h), null, { type: 'summary' }],
-    ['cLog', 'החלטות המועצה', (c, w, h) => listScreen(c, w, h, 'החלטות המועצה', 'הערכה משוקללת, לא הוראה', '#ffd166', councilLog().length ? councilLog().slice(0, 6).map(x => `${new Date(x.t).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })} ${byId(x.asset).name}: ${x.res}`) : ['המועצה עוד לא התכנסה', 'היא מתכנסת כשיש מחלוקת גדולה בין העדשות, לפני אירוע מאקרו, או כשאתה לוחץ 🏛️'])],
+    ['cLog', 'החלטות המועצה', (c, w, h) => listScreen(c, w, h, 'החלטות המועצה', 'הערכה משוקללת, לא הוראה', '#a8b8ff', councilLog().length ? councilLog().slice(0, 6).map(x => `${new Date(x.t).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })} ${byId(x.asset).name}: ${x.res}`) : ['המועצה עוד לא התכנסה', 'היא מתכנסת כשיש מחלוקת גדולה בין העדשות, לפני אירוע מאקרו, או כשאתה לוחץ 🏛️'])],
   ], ['gold', 'btc']);
   // לוח עמדה רוחבית בלובי, מעל הספות
   reg('lCons', surfaceOn(G('lobby'), scr((c, w, h) => consBoard(c, w, h), { w: 2.9, h: 1.65 }), -3.6, 2.15, -6.86, 0), 'עמדה רוחבית: הסכמה ומחלוקת', { type: 'consensus' });
@@ -259,7 +276,7 @@ export function furnish(scene, W, S) {
   }
   // הסכמה ומחלוקת לכל נכס: כמה עדשות לונג, ניטרלי ושורט, ואיפה הדיון הכי חם
   function consBoard(c, w, h) {
-    D.bg(c, w, h, '#ffd166'); D.header(c, w, 'עמדה רוחבית · הסכמה ומחלוקת', 'משוקלל לפי דיוק', '#ffd166');
+    D.bg(c, w, h, '#a8b8ff'); D.header(c, w, 'עמדה רוחבית · הסכמה ומחלוקת', 'משוקלל לפי דיוק', '#a8b8ff');
     const rows = ASSETS, rh = (h - 100) / rows.length;
     rows.forEach((a, i) => {
       const y = 92 + i * rh, cs = market[a.id] && market[a.id].rep1h ? consensus(a.id) : null;
@@ -272,12 +289,12 @@ export function furnish(scene, W, S) {
     });
   }
   function heatBoard(c, w, h) {
-    D.bg(c, w, h, '#ff9a3c'); D.header(c, w, 'אנרגיית דיון', 'חם = הרבה ויכוח והודעות עכשיו', '#ff9a3c');
+    D.bg(c, w, h, '#4fd0ff'); D.header(c, w, 'אנרגיית דיון', 'חם = הרבה ויכוח והודעות עכשיו', '#4fd0ff');
     const R = ROOMS.filter(r => agentsIn(r.id).length), rh = (h - 100) / R.length;
     R.forEach((r, i) => { const y = 92 + i * rh, ht = heat(r.id), st = status(r.id), bw = w - 520;
       D.txt(c, st.icon + ' ' + r.name, w - 24, y + rh * 0.7, { size: 22, weight: 700, color: r.color });
       c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(220, y + rh * 0.25, bw, rh * 0.5);
-      const g = c.createLinearGradient(220 + bw, 0, 220, 0); g.addColorStop(0, '#ffd166'); g.addColorStop(1, '#ff4d6a'); c.fillStyle = g; c.fillRect(220 + bw * (1 - ht), y + rh * 0.25, bw * ht, rh * 0.5);
+      const g = c.createLinearGradient(220 + bw, 0, 220, 0); g.addColorStop(0, '#3aa0ff'); g.addColorStop(1, '#c06bff'); c.fillStyle = g; c.fillRect(220 + bw * (1 - ht), y + rh * 0.25, bw * ht, rh * 0.5);
       D.txt(c, st.label, 200, y + rh * 0.7, { size: 18, color: '#c3cee3', align: 'right' }); });
   }
   function superBoard(c, w, h) {
@@ -289,11 +306,11 @@ export function furnish(scene, W, S) {
     listScreen(c, w, h, 'מצב שחזור', st ? 'פעיל' : 'לחץ כדי להתחיל', '#19d3c5', st ? [`השוק מוחזר ל-${new Date(st.at).toLocaleString('he-IL')}`, `נכס: ${byId(st.asset).name}`, st.revealed ? `מה קרה אחרי 24 שעות: ${sg(st.move, 1)} ATR` : 'הסוכנים רואים רק את מה שהיה ידוע אז. חשוף כדי לראות מה קרה', st.revealed ? `${st.right}/${st.total} סוכנים צדקו` : ''] : ['בוחרים נקודה בעבר', 'כל 74 הסוכנים מנתחים רק את הנרות שהיו עד אז', 'אחר כך חושפים את 24 השעות הבאות ובודקים מי צדק', `דיוק היסטורי שנאסף: ${HIST.done}/${HIST.total || '?'} נקודות`]);
   }
   function volTable(c, w, h) {
-    D.bg(c, w, h); D.header(c, w, 'תנודתיות וזנבות', 'ATR, יחס לממוצע, נרות קיצון (500 שעות)', '#ff6b5b');
+    D.bg(c, w, h); D.header(c, w, 'תנודתיות וזנבות', 'ATR, יחס לממוצע, נרות קיצון, 500 שעות', '#b07bff');
     const cols = ['נכס', 'ATR', '% מהמחיר', 'יחס', 'נרות >3 ATR'], X = i => w - 40 - i * ((w - 80) / cols.length);
     cols.forEach((t, i) => D.txt(c, t, X(i), 116, { size: 22, color: '#8a95a5', weight: 700 }));
     ASSETS.forEach((a, j) => { const s = market[a.id], y = 160 + j * 62; if (!s || !s.rep1h) { D.txt(c, a.name + ': אין מקור', X(0), y, { size: 26 }); return; } const r = s.rep1h, big = s.k1h.slice(-500).filter(x => x.h - x.l > 3 * r.atr).length;
-      [[a.name, a.color], [fmt(r.atr)], [(r.atr / r.price * 100).toFixed(2) + '%'], [r.atrRatio.toFixed(2), r.atrRatio > 1.6 ? '#ff4d6a' : r.atrRatio < 0.75 ? '#3aa0ff' : '#e4e9f0'], [String(big), big > 5 ? '#ff7a3d' : '#e4e9f0']].forEach(([v, col], i) => D.txt(c, v, X(i), y, { size: 28, weight: 800, color: col || '#e4e9f0' })); });
+      [[a.name, a.color], [fmt(r.atr)], [(r.atr / r.price * 100).toFixed(2) + '%'], [r.atrRatio.toFixed(2), r.atrRatio > 1.6 ? '#ff4d6a' : r.atrRatio < 0.75 ? '#3aa0ff' : '#e4e9f0'], [String(big), big > 5 ? '#c06bff' : '#e4e9f0']].forEach(([v, col], i) => D.txt(c, v, X(i), y, { size: 28, weight: 800, color: col || '#e4e9f0' })); });
   }
   function sigBoard(c, w, h) {
     D.bg(c, w, h); D.header(c, w, 'איתותים · כל הנכסים', 'מגמת 4 שעות + משיכה + רשימת בדיקה', '#22d39a'); let y = 120;
@@ -309,43 +326,43 @@ export function furnish(scene, W, S) {
   }
   function checklist(c, w, h) { const v = viewOf('qual', S.focus); D.bg(c, w, h); D.header(c, w, 'רשימת בדיקה לפני איתות', byId(S.focus).name, '#22d39a'); let y = 130; D.txt(c, v.headline, w - 30, y, { size: 30, weight: 800, color: '#ffc23d' }); y += 60; for (const x of v.watching) { D.txt(c, x.value, w - 30, y, { size: 32, weight: 900, color: x.value === '✓' ? '#22d39a' : '#ff4d6a' }); D.txt(c, x.label, w - 80, y, { size: 26 }); y += 52; } }
   function evoBoard(c, w, h) {
-    const S2 = evoState(S.focus); D.bg(c, w, h); D.header(c, w, `אבולוציה · ${byId(S.focus).name} · דור ${S2.gen}`, 'אימון (65%) מול בדיקה (35% שלא נראו)', '#9d7bff');
+    const S2 = evoState(S.focus); D.bg(c, w, h); D.header(c, w, `אבולוציה · ${byId(S.focus).name} · דור ${S2.gen}`, 'אימון (65%) מול בדיקה, 35% שלא נראו', '#9d7bff');
     if (!S2.pop.length) { D.txt(c, 'הדור הראשון בדרך…', w / 2, h / 2, { align: 'center', size: 34 }); return; }
-    let y = 120; for (const x of S2.pop.slice(0, 8)) { const col = x.proven ? '#22d39a' : x.overfit ? '#ff4d6a' : '#9aa6b6'; D.txt(c, `#${x.id} ${x.desc}`, w - 30, y, { size: 19, color: '#e4e9f0', max: w * 0.62 }); D.txt(c, `${sg(x.train.avgR)} → ${sg(x.test.avgR)}R (${x.test.n})`, 220, y, { size: 20, weight: 800, color: col, align: 'right' }); D.txt(c, x.proven ? 'מוכחת' : x.overfit ? 'התאמת-יתר' : 'לא מוכחת', 30, y, { size: 18, color: col, align: 'left' }); y += 70; }
+    let y = 120; for (const x of S2.pop.slice(0, 8)) { const col = x.proven ? '#22d39a' : x.overfit ? '#ff4d6a' : '#9aa6b6'; D.txt(c, `#${x.id} ${x.desc}`, w - 30, y, { size: 19, color: '#e4e9f0', max: w * 0.62 }); D.txt(c, `${sg(x.train.avgR)} → ${sg(x.test.avgR)}R, ${x.test.n}`, 220, y, { size: 20, weight: 800, color: col, align: 'right' }); D.txt(c, x.proven ? 'מוכחת' : x.overfit ? 'התאמת-יתר' : 'לא מוכחת', 30, y, { size: 18, color: col, align: 'left' }); y += 70; }
   }
   function evoCurve(c, w, h) {
     const b = evoBest(S.focus); D.bg(c, w, h); D.header(c, w, 'עקומת ההון של המובילה', b ? b.desc : 'אין עדיין', '#9d7bff'); if (!b) return;
     const cv = [...b.train.curve, ...b.test.curve.slice(1).map(x => x + b.train.total)], lo = Math.min(0, ...cv), hi = Math.max(1, ...cv), X = i => 40 + i / (cv.length - 1 || 1) * (w - 80), Y = v => h - 60 - (v - lo) / (hi - lo) * (h - 200);
     c.strokeStyle = 'rgba(255,255,255,.15)'; c.beginPath(); c.moveTo(40, Y(0)); c.lineTo(w - 40, Y(0)); c.stroke();
     const cut = b.train.curve.length - 1; c.lineWidth = 5; c.strokeStyle = '#9aa6b6'; c.beginPath(); cv.slice(0, cut + 1).forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v))); c.stroke();
-    c.strokeStyle = b.proven ? '#22d39a' : '#ff7a3d'; c.beginPath(); cv.slice(cut).forEach((v, i) => i ? c.lineTo(X(cut + i), Y(v)) : c.moveTo(X(cut), Y(v))); c.stroke();
+    c.strokeStyle = b.proven ? '#22d39a' : '#c06bff'; c.beginPath(); cv.slice(cut).forEach((v, i) => i ? c.lineTo(X(cut + i), Y(v)) : c.moveTo(X(cut), Y(v))); c.stroke();
     c.setLineDash([10, 10]); c.strokeStyle = '#ffc23d'; c.lineWidth = 2; c.beginPath(); c.moveTo(X(cut), 110); c.lineTo(X(cut), h - 50); c.stroke(); c.setLineDash([]);
-    D.txt(c, 'אימון', X(cut) + 14, 140, { size: 22, color: '#9aa6b6' }); D.txt(c, 'בדיקה (לא נראתה)', X(cut) - 14, 140, { size: 22, color: '#ffc23d', align: 'left' });
+    D.txt(c, 'אימון', X(cut) + 14, 140, { size: 22, color: '#9aa6b6' }); D.txt(c, 'בדיקה, לא נראתה', X(cut) - 14, 140, { size: 22, color: '#ffc23d', align: 'left' });
   }
-  function evoLog(c, w, h) { const S2 = evoState(S.focus); D.boardBg(c, w, h); D.H(c, 'יומן מוטציות · ' + byId(S.focus).name, w - 40, 64, 42, '#6a1b9a'); let y = 130; for (const l of S2.log.slice(-9).reverse()) { D.H(c, `#${l.id} ${l.how}`, w - 40, y, 26); D.H(c, `${l.verdict} · ${sg(l.test)}R`, 40, y, 26, l.verdict === 'מוכחת' ? '#2a9d8f' : l.verdict === 'התאמת-יתר' ? '#e63946' : '#777', 'left'); y += 82; } }
-  function evoHall(c, w, h) { D.bg(c, w, h); D.header(c, w, 'היכל התהילה', 'רק גרסאות שהחזיקו מחוץ למדגם (10+ עסקאות, מעל 0.05R)', '#9d7bff'); let y = 120; for (const a of ASSETS) { const hl = evoState(a.id).hall[0]; D.txt(c, a.name, w - 30, y, { size: 26, weight: 800, color: a.color }); D.txt(c, hl ? `${hl.desc} · ${sg(hl.test.avgR)}R/${hl.test.n}` : 'עוד אין גרסה מוכחת', w - 200, y, { size: 19, color: hl ? '#22d39a' : '#8a95a5', max: w - 240 }); y += 64; } }
-  function lessonsBoard(c, w, h) { D.boardBg(c, w, h); const L = lessons(); D.H(c, `לקחים · ${L.filter(l => l.status === 'candidate').length} ממתינים לך`, w - 40, 64, 42, '#b8860b'); let y = 130; for (const l of L.slice(-8).reverse()) { const col = l.status === 'approved' ? '#2a9d8f' : l.status === 'rejected' ? '#999' : '#e76f51'; y += 32 * D.wrap(c, (l.status === 'approved' ? '✔ ' : l.status === 'rejected' ? '✗ ' : '? ') + l.text, w - 40, y, w - 80, 32, { size: 24, color: col, font: D.HAND, weight: 700, lines: 2 }) + 14; if (y > h - 40) break; } if (!L.length) D.H(c, 'עוד אין לקחים. הם יגיעו מהשיחות בחדרים.', w / 2, h / 2, 32, '#888', 'center'); }
+  function evoLog(c, w, h) { const S2 = evoState(S.focus); D.boardBg(c, w, h); D.H(c, 'יומן מוטציות · ' + byId(S.focus).name, w - 40, 64, 42, '#6a1b9a'); let y = 130; for (const l of S2.log.slice(-9).reverse()) { D.H(c, `#${l.id} ${l.how}`, w - 40, y, 26); D.H(c, `${l.verdict} · ${sg(l.test)}R`, 40, y, 26, l.verdict === 'מוכחת' ? '#22d39a' : l.verdict === 'התאמת-יתר' ? '#ff4d6a' : '#777', 'left'); y += 82; } }
+  function evoHall(c, w, h) { D.bg(c, w, h); D.header(c, w, 'היכל התהילה', 'רק גרסאות שהחזיקו מחוץ למדגם, 10+ עסקאות, מעל 0.05R', '#9d7bff'); let y = 120; for (const a of ASSETS) { const hl = evoState(a.id).hall[0]; D.txt(c, a.name, w - 30, y, { size: 26, weight: 800, color: a.color }); D.txt(c, hl ? `${hl.desc} · ${sg(hl.test.avgR)}R/${hl.test.n}` : 'עוד אין גרסה מוכחת', w - 200, y, { size: 19, color: hl ? '#22d39a' : '#8a95a5', max: w - 240 }); y += 64; } }
+  function lessonsBoard(c, w, h) { D.boardBg(c, w, h); const L = lessons(); D.H(c, `לקחים · ${L.filter(l => l.status === 'candidate').length} ממתינים לך`, w - 40, 64, 42, '#a8b8ff'); let y = 130; for (const l of L.slice(-8).reverse()) { const col = l.status === 'approved' ? '#22d39a' : l.status === 'rejected' ? '#999' : '#c06bff'; y += 32 * D.wrap(c, (l.status === 'approved' ? '✔ ' : l.status === 'rejected' ? '✗ ' : '? ') + l.text, w - 40, y, w - 80, 32, { size: 24, color: col, font: D.HAND, weight: 700, lines: 2 }) + 14; if (y > h - 40) break; } if (!L.length) D.H(c, 'עוד אין לקחים. הם יגיעו מהשיחות בחדרים.', w / 2, h / 2, 32, '#888', 'center'); }
   function tradeBoard(c, w, h) {
-    const T = trades(); D.bg(c, w, h); D.header(c, w, 'עסקה חיה במעקב', T.open.length ? `${T.open.length} פתוחות` : 'לחץ כדי לפתוח עסקה למעקב', '#ff7a3d');
+    const T = trades(); D.bg(c, w, h); D.header(c, w, 'עסקה חיה במעקב', T.open.length ? `${T.open.length} פתוחות` : 'לחץ כדי לפתוח עסקה למעקב', '#c06bff');
     if (!T.open.length) { D.wrap(c, 'כשאתה בעסקה אמיתית, הזן כאן כניסה וסטופ. שישה סוכנים יעקבו: R נוכחי, סטופ לכניסה ב-1R, מימוש ב-1.5R, סטופ נגרר ואזהרת אירוע.', w - 40, 160, w - 80, 40, { size: 30, lines: 5 }); return; }
-    let y = 130; for (const t of T.open.slice(0, 3)) { const st = tradeStatus(t, nextEvent()), a = byId(t.asset); D.txt(c, `${a.name} · ${stanceHe(t.dir)} מ-${fmt(t.entry)}`, w - 30, y, { size: 28, weight: 800, color: a.color }); D.txt(c, st.r != null ? sg(st.r) + 'R' : 'אין מקור', 30, y, { size: 34, weight: 900, align: 'left', color: st.r >= 0 ? '#22d39a' : '#ff4d6a' }); y += 38; for (const x of [...st.warn, ...st.rules].slice(0, 2)) { D.txt(c, '• ' + x, w - 30, y, { size: 20, color: st.warn.includes(x) ? '#ff7a3d' : '#ffc23d', max: w - 60 }); y += 28; } y += 18; }
+    let y = 130; for (const t of T.open.slice(0, 3)) { const st = tradeStatus(t, nextEvent()), a = byId(t.asset); D.txt(c, `${a.name} · ${stanceHe(t.dir)} מ-${fmt(t.entry)}`, w - 30, y, { size: 28, weight: 800, color: a.color }); D.txt(c, st.r != null ? sg(st.r) + 'R' : 'אין מקור', 30, y, { size: 34, weight: 900, align: 'left', color: st.r >= 0 ? '#22d39a' : '#ff4d6a' }); y += 38; for (const x of [...st.warn, ...st.rules].slice(0, 2)) { D.txt(c, '• ' + x, w - 30, y, { size: 20, color: st.warn.includes(x) ? '#c06bff' : '#ffc23d', max: w - 60 }); y += 28; } y += 18; }
   }
   function chalk(c, w, h, ag) {
-    c.fillStyle = '#1f3b2c'; c.fillRect(0, 0, w, h); const v = viewOf(ag.id, S.focus); const T = (s, x, y, o) => D.txt(c, s, x, y, { font: D.HAND, color: '#f3f6ee', weight: 700, ...o });
-    T(ag.role + ' · ' + ag.name, w - 40, 70, { size: 44, color: '#e3cd8f' }); let y = 150; y += 46 * D.wrap(c, v.headline, w - 40, y, w - 80, 46, { size: 38, font: D.HAND, color: '#fff', weight: 700, lines: 2 }) + 20;
-    for (const a of v.args.slice(0, 3)) { y += 38 * D.wrap(c, '• ' + a, w - 40, y, w - 80, 38, { size: 30, font: D.HAND, color: '#dfe8d6', weight: 700, lines: 3 }) + 14; }
+    D.boardBg(c, w, h); const v = viewOf(ag.id, S.focus); const T = (s, x, y, o) => D.txt(c, s, x, y, { font: D.HAND, color: '#e4e9f0', weight: 700, ...o });
+    T(ag.role + ' · ' + ag.name, w - 40, 70, { size: 44, color: '#4fd0ff' }); let y = 150; y += 46 * D.wrap(c, v.headline, w - 40, y, w - 80, 46, { size: 38, font: D.HAND, color: '#fff', weight: 700, lines: 2 }) + 20;
+    for (const a of v.args.slice(0, 3)) { y += 38 * D.wrap(c, '• ' + a, w - 40, y, w - 80, 38, { size: 30, font: D.HAND, color: '#cfe0ff', weight: 700, lines: 3 }) + 14; }
     c.strokeStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 6; i++) { c.lineWidth = 30; c.beginPath(); c.moveTo(Math.random() * w, Math.random() * h); c.lineTo(Math.random() * w, Math.random() * h); c.stroke(); }
   }
-  function leagueBoard(c, w, h, id) { const lg = league(id); D.bg(c, w, h); D.header(c, w, 'דיוק לפי סוכן · ' + byId(id).name, HIST.ready ? 'עבר + תחזיות חיות' : `מחשב… ${HIST.done}/${HIST.total || '?'}`, '#a6e34f'); let y = 120; lg.slice(0, 9).forEach((x, i) => { const ag = agentById(x.id); D.txt(c, `${i + 1}. ${ag.name} · ${ag.short}`, w - 30, y, { size: 22, weight: 700, color: ag.color }); c.fillStyle = '#aed58155'; c.fillRect(200, y - 20, (w - 560) * x.p, 24); D.txt(c, `${Math.round(x.p * 100)}% (${x.n}) ×${x.w.toFixed(2)}`, 30, y, { size: 20, align: 'left' }); y += 44; }); if (!lg.length) D.txt(c, 'אוסף נתונים…', w / 2, h / 2, { align: 'center', size: 32 }); }
-  function calibBoard(c, w, h) { const v = viewOf('calib', S.focus); listScreen(c, w, h, 'כיול ביטחון', 'האם ביטחון גבוה = יותר צודק?', '#a6e34f', [v.headline, ...v.args]); }
-  function verdBoard(c, w, h) { const vs = verdictStats(), v = viewOf('rep', S.focus); listScreen(c, w, h, 'פסקי הוועדה', `${vs.pending} ממתינים ל-24 שעות`, '#a6e34f', [v.headline, ...v.args, vs.n ? `רצף נוכחי: ${vs.streak}` : 'כל דיון שמסתיים נשמר ונבדק אוטומטית']); }
+  function leagueBoard(c, w, h, id) { const lg = league(id); D.bg(c, w, h); D.header(c, w, 'דיוק לפי סוכן · ' + byId(id).name, HIST.ready ? 'עבר + תחזיות חיות' : `מחשב… ${HIST.done}/${HIST.total || '?'}`, '#3fe0c0'); let y = 120; lg.slice(0, 9).forEach((x, i) => { const ag = agentById(x.id); D.txt(c, `${i + 1}. ${ag.name} · ${ag.short}`, w - 30, y, { size: 22, weight: 700, color: ag.color }); c.fillStyle = '#aed58155'; c.fillRect(200, y - 20, (w - 560) * x.p, 24); D.txt(c, `${Math.round(x.p * 100)}%, ${x.n} ×${x.w.toFixed(2)}`, 30, y, { size: 20, align: 'left' }); y += 44; }); if (!lg.length) D.txt(c, 'אוסף נתונים…', w / 2, h / 2, { align: 'center', size: 32 }); }
+  function calibBoard(c, w, h) { const v = viewOf('calib', S.focus); listScreen(c, w, h, 'כיול ביטחון', 'האם ביטחון גבוה = יותר צודק?', '#3fe0c0', [v.headline, ...v.args]); }
+  function verdBoard(c, w, h) { const vs = verdictStats(), v = viewOf('rep', S.focus); listScreen(c, w, h, 'פסקי הוועדה', `${vs.pending} ממתינים ל-24 שעות`, '#3fe0c0', [v.headline, ...v.args, vs.n ? `רצף נוכחי: ${vs.streak}` : 'כל דיון שמסתיים נשמר ונבדק אוטומטית']); }
   function crowdBoard(c, w, h) {
-    D.bg(c, w, h); D.header(c, w, 'מה הרוב חושב', 'כל הסוכנים שנותנים כיוון', '#ff5ec4'); let y = 130;
+    D.bg(c, w, h); D.header(c, w, 'מה הרוב חושב', 'כל הסוכנים שנותנים כיוון', '#d47bff'); let y = 130;
     for (const a of ASSETS) { const vs = AGENTS.filter(x => PRICE_LENSES.has(x.lens)).map(x => cachedView(x.id, a.id)).filter(Boolean), L = vs.filter(x => x.stance === 'long').length, Sh = vs.filter(x => x.stance === 'short').length, n = vs.length || 1;
       D.txt(c, a.name, w - 30, y + 26, { size: 26, weight: 800, color: a.color }); const bw = w - 330; c.fillStyle = '#22d39a'; c.fillRect(40 + bw * (1 - L / n), y, bw * L / n, 34); c.fillStyle = '#ff4d6a'; c.fillRect(40, y, bw * Sh / n, 34); D.txt(c, `${L} לונג · ${Sh} שורט`, 40 + bw / 2, y + 26, { size: 20, align: 'center', weight: 700 }); y += 64; }
   }
-  function podium(c, w, h) { const lg = league(); D.bg(c, w, h); D.header(c, w, 'ליגת הסוכנים', 'כל הנכסים · מדגם 5+', '#ff5ec4'); const top = lg.slice(0, 3), pos = [[w / 2, 250, '#ffc23d'], [w / 2 + 320, 320, '#b9c2cc'], [w / 2 - 320, 360, '#ff7a3d']]; top.forEach((x, i) => { const [px, py, col] = pos[i], ag = agentById(x.id); c.fillStyle = col + '55'; c.fillRect(px - 140, py, 280, h - py - 30); D.txt(c, String(i + 1), px, py + 70, { align: 'center', size: 64, weight: 900, color: col }); D.txt(c, ag.name, px, py - 40, { align: 'center', size: 34, weight: 800, color: ag.color }); D.txt(c, `${Math.round(x.p * 100)}% · ${x.n}`, px, py - 8, { align: 'center', size: 24 }); }); if (!top.length) D.txt(c, 'הליגה מתמלאת…', w / 2, h / 2, { align: 'center', size: 34 }); }
-  function pubBoard(c, w, h) { const v = viewOf('pub', S.focus); listScreen(c, w, h, 'ניתוח לפרסום · ' + byId(S.focus).name, 'לחץ להעתקה', '#ff5ec4', [v.headline, ...v.args]); }
+  function podium(c, w, h) { const lg = league(); D.bg(c, w, h); D.header(c, w, 'ליגת הסוכנים', 'כל הנכסים · מדגם 5+', '#d47bff'); const top = lg.slice(0, 3), pos = [[w / 2, 250, '#ffc23d'], [w / 2 + 320, 320, '#b9c2cc'], [w / 2 - 320, 360, '#c06bff']]; top.forEach((x, i) => { const [px, py, col] = pos[i], ag = agentById(x.id); c.fillStyle = col + '55'; c.fillRect(px - 140, py, 280, h - py - 30); D.txt(c, String(i + 1), px, py + 70, { align: 'center', size: 64, weight: 900, color: col }); D.txt(c, ag.name, px, py - 40, { align: 'center', size: 34, weight: 800, color: ag.color }); D.txt(c, `${Math.round(x.p * 100)}% · ${x.n}`, px, py - 8, { align: 'center', size: 24 }); }); if (!top.length) D.txt(c, 'הליגה מתמלאת…', w / 2, h / 2, { align: 'center', size: 34 }); }
+  function pubBoard(c, w, h) { const v = viewOf('pub', S.focus); listScreen(c, w, h, 'ניתוח לפרסום · ' + byId(S.focus).name, 'לחץ להעתקה', '#d47bff', [v.headline, ...v.args]); }
   function refBoard(c, w, h) { D.boardBg(c, w, h); D.H(c, 'מי צדק? תחזיות שנבדקו', w - 40, 64, 42, '#ad1457'); const done = preds().filter(p => p.res).slice(-8).reverse(); let y = 140; for (const p of done) { const ok = Object.values(p.res.ok || {}), a = byId(p.asset); D.H(c, `${a.name} · ${new Date(p.t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit' })}: זז ${sg(p.res.move, 1)} ATR · ${ok.filter(Boolean).length}/${ok.length} צדקו`, w - 40, y, 26); y += 52; } if (!done.length) D.H(c, 'התחזיות נבדקות אחרי 24 שעות. חזור מחר.', w / 2, h / 2, 32, '#888', 'center'); }
   void hoursTo; void plan; void ranking; void morning;
 }
@@ -359,9 +376,9 @@ const ART = {
   btc: { title: 'ביטקוין · BTC', c1: '#4a3218', c2: '#e09a45', lines: ['נסחר 24/7. סוף שבוע = נזילות נמוכה.', 'זוג מתואם: את׳ריום.'] },
   eth: { title: 'את׳ריום · ETH', c1: '#272c4a', c2: '#8f9bd6', lines: ['נוטה לזוז חזק יותר מביטקוין באותו כיוון.', 'מתאם גבוה עם BTC: לא מכפילים סיכון.'] },
   nq: { title: 'נאסד״ק 100', c1: '#1d3a3f', c2: '#5fb3c0', lines: ['100 חברות הטכנולוגיה הגדולות.', 'רגיש לריבית ולדוחות. זוג מתואם: S&P 500.'] },
-  oil: { title: 'נפט · WTI', c1: '#2e2420', c2: '#c98a36', lines: ['נפט גולמי אמריקאי. MT5: USOIL, חוזה נפוץ 1,000 חביות.', '0.01 לוט = 10 חביות: כל 10 סנט במחיר = 1$.', 'רגיש למלאי הנפט (יום רביעי), ל-OPEC ולגיאופוליטיקה.'] },
+  oil: { title: 'נפט · WTI', c1: '#2e2420', c2: '#c98a36', lines: ['נפט גולמי אמריקאי. MT5: USOIL, חוזה נפוץ 1,000 חביות.', '0.01 לוט = 10 חביות: כל 10 סנט במחיר = 1$.', 'רגיש למלאי הנפט, יום רביעי, ל-OPEC ולגיאופוליטיקה.'] },
   eur: { title: 'יורו/דולר · EURUSD', c1: '#1c2c46', c2: '#7aa6cc', lines: ['צמד המטבעות הנסחר ביותר בעולם.', '0.01 לוט = 1,000 יורו: כל פיפ (0.0001) = 0.10$.', 'עולה כשהדולר נחלש. הפוך לרוב למדד הדולר (DXY).'] },
-  ils: { title: 'דולר/שקל · USDILS', c1: '#1d2d40', c2: '#93b4cf', lines: ['כמה שקלים עולה דולר אחד.', '0.01 לוט = 1,000$: כל אגורה בשער = 10 ₪ (כ-2.7$).', 'השקל נוטה להתחזק כשהבורסות בארה״ב עולות (גופים מוסדיים מגדרים).'] },
+  ils: { title: 'דולר/שקל · USDILS', c1: '#1d2d40', c2: '#93b4cf', lines: ['כמה שקלים עולה דולר אחד.', '0.01 לוט = 1,000$: כל אגורה בשער = 10 ₪, כ-2.7$.', 'השקל נוטה להתחזק כשהבורסות בארה״ב עולות, גופים מוסדיים מגדרים.'] },
   spx: { title: 'S&P 500', c1: '#223626', c2: '#7fae86', lines: ['500 החברות הגדולות בארה״ב.', 'מדד הסיכון של העולם. כשהוא יורד חזק, הכל מושפע.'] },
 };
 function symbol(c, kind, x, y, s) {
@@ -391,7 +408,7 @@ function artwork(c, w, h, kind) {
 const ICON = { XAU: 'gold', XAG: 'silver', BTC: 'btc', ETH: 'eth', NQ: 'nq', SPX: 'spx', OIL: 'oil', EUR: 'eur', ILS: 'ils' };
 function specBoard(c, w, h) {
   D.bg(c, w, h); const rows = ASSETS.filter(a => SPEC_DEF[a.id]).map(a => specRow(a.id)), eq = rows[0] ? rows[0].eq : 10000, acct = rows[0] && rows[0].acct;
-  D.header(c, w, 'מפרט חוזים MT5 · כמה שווה כל תנועה', `ל-0.01 לוט · סטופ 1.8 ATR · 1% מ-${eq.toLocaleString('en-US')}$${acct ? '' : ' (דוגמה)'}`, '#ffc23d');
+  D.header(c, w, 'מפרט חוזים MT5 · כמה שווה כל תנועה', `ל-0.01 לוט · סטופ 1.8 ATR · 1% מ-${eq.toLocaleString('en-US')}$${acct ? '' : ', דוגמה'}`, '#ffc23d');
   const cols = ['נכס', '0.01 לוט =', 'תנועה של', 'רווח/הפסד', '1 ATR שעה', 'מרווח ל-0.01', 'לוטים ל-1%'], cx = [w - 30, w - 330, w - 600, w - 820, w - 1000, w - 1180, w - 1400];
   cols.forEach((t, i) => D.txt(c, t, cx[i], 122, { size: 22, color: '#8a95a5', weight: 700 }));
   const top = 150, rh = (h - top - 46) / rows.length;
@@ -403,8 +420,8 @@ function specBoard(c, w, h) {
     D.txt(c, r.moveTxt, cx[2], mid, { size: 22, max: 210 });
     D.txt(c, r.perMove != null ? money(r.perMove) : 'אין מחיר', cx[3], mid, { size: 30, weight: 900, color: '#ffc23d' });
     D.txt(c, r.perAtr != null ? money(r.perAtr) : 'אין מקור', cx[4], mid, { size: 26, weight: 700 });
-    D.txt(c, r.margin ? money(r.margin.v) + (r.margin.est ? ' ~' : '') : 'הזן מ-MT5', cx[5], mid, { size: 24, weight: 700, color: r.margin ? (r.margin.est ? '#ff9a3c' : '#22d39a') : '#8a95a5' });
-    D.txt(c, r.lots ? (r.lots.lots >= 0.01 ? r.lots.lots.toFixed(2) : 'פחות מ-0.01') : '—', cx[6], mid, { size: 26, weight: 800, color: r.lots && r.lots.lots < 0.01 ? '#ff7a3d' : '#e4e9f0' });
+    D.txt(c, r.margin ? money(r.margin.v) + (r.margin.est ? ' ~' : '') : 'הזן מ-MT5', cx[5], mid, { size: 24, weight: 700, color: r.margin ? (r.margin.est ? '#4fd0ff' : '#22d39a') : '#8a95a5' });
+    D.txt(c, r.lots ? (r.lots.lots >= 0.01 ? r.lots.lots.toFixed(2) : 'פחות מ-0.01') : '—', cx[6], mid, { size: 26, weight: 800, color: r.lots && r.lots.lots < 0.01 ? '#c06bff' : '#e4e9f0' });
   });
   D.txt(c, 'ירוק = הזנת בעצמך · ~ כתום = הערכה מנכס דומה · ✎ = עדכנת מפרט. כל ברוקר שונה: בדוק ב-MT5 ← Market Watch ← Specification. לחץ לעריכה', w - 30, h - 16, { size: 18, color: '#9aa6b6', max: w - 60 });
 }
@@ -434,45 +451,45 @@ function morningPoster(c, w, h) {
   D.wrap(c, (morning.note || '').slice(0, 400), w - 30, y + 10, w - 60, 30, { size: 22, color: '#9aa6b6', lines: 6 });
 }
 function newsEvents(c, w, h) {
-  D.bg(c, w, h); D.header(c, w, 'האירועים הבאים', 'מתוך analyses.json', '#ff9a3c');
+  D.bg(c, w, h); D.header(c, w, 'האירועים הבאים', 'מתוך analyses.json', '#4fd0ff');
   if (!morning) { D.txt(c, 'אין מקור', w / 2, h / 2, { align: 'center', size: 40 }); return; }
   const now = Date.now(); let y = 120;
-  for (const e of (morning.events || []).slice(0, 6)) { const t = new Date(e.t), hrs = (t - now) / 36e5; D.txt(c, (hrs > 0 ? (hrs < 48 ? `בעוד ${hrs.toFixed(0)} ש׳` : `בעוד ${Math.round(hrs / 24)} ימים`) : 'עבר'), 30, y, { size: 22, align: 'left', color: e.imp === 'גבוה' ? '#ff4d6a' : '#9aa6b6', weight: 700 }); D.txt(c, t.toLocaleString('he-IL', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), w - 30, y, { size: 22, color: '#ff9a3c', weight: 700 }); y += 30; y += 28 * D.wrap(c, e.e, w - 30, y, w - 60, 28, { size: 22, lines: 2 }) + 12; }
+  for (const e of (morning.events || []).slice(0, 6)) { const t = new Date(e.t), hrs = (t - now) / 36e5; D.txt(c, (hrs > 0 ? (hrs < 48 ? `בעוד ${hrs.toFixed(0)} ש׳` : `בעוד ${Math.round(hrs / 24)} ימים`) : 'עבר'), 30, y, { size: 22, align: 'left', color: e.imp === 'גבוה' ? '#ff4d6a' : '#9aa6b6', weight: 700 }); D.txt(c, t.toLocaleString('he-IL', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), w - 30, y, { size: 22, color: '#4fd0ff', weight: 700 }); y += 30; y += 28 * D.wrap(c, e.e, w - 30, y, w - 60, 28, { size: 22, lines: 2 }) + 12; }
 }
 function newsHeads(c, w, h) {
-  D.bg(c, w, h); D.header(c, w, 'כותרות', 'כל כותרת עם מקור', '#ff9a3c');
+  D.bg(c, w, h); D.header(c, w, 'כותרות', 'כל כותרת עם מקור', '#4fd0ff');
   let y = 120; for (const n of (morning && morning.news || []).slice(0, 6)) { y += 34 * D.wrap(c, '◆ ' + n.h, w - 30, y, w - 60, 34, { size: 26, lines: 2 }); D.txt(c, n.s || '', w - 30, y, { size: 18, color: '#8a95a5' }); y += 30; }
   if (!morning) D.txt(c, 'אין מקור', w / 2, h / 2, { align: 'center', size: 40 });
 }
 function newsMacro(c, w, h) {
-  D.bg(c, w, h); D.header(c, w, 'רקע מאקרו · זהב', '', '#ff9a3c');
+  D.bg(c, w, h); D.header(c, w, 'רקע מאקרו · זהב', '', '#4fd0ff');
   const m = morning && morning.assets.XAUUSD && morning.assets.XAUUSD.macro; if (!m || !m.drivers) { D.txt(c, 'אין מקור', w / 2, h / 2, { align: 'center', size: 40 }); return; }
   let y = 116; for (const d of m.drivers.slice(0, 5)) { D.txt(c, d.n, w - 30, y, { size: 28, weight: 800 }); D.txt(c, d.impact, 30, y, { size: 26, weight: 800, align: 'left', color: d.impact === 'שלילי' ? '#ff4d6a' : d.impact === 'חיובי' ? '#22d39a' : '#ffc23d' }); y += 34; y += 28 * D.wrap(c, d.why || '', w - 30, y, w - 60, 28, { size: 22, color: '#9aa6b6', lines: 2 }) + 10; }
 }
-const SESS = [['אסיה (טוקיו)', 0, 9, '#d18a84'], ['לונדון', 7, 16, '#82b1ff'], ['ניו יורק', 13.5, 20, '#bfe0cc']];
+const SESS = [['אסיה, טוקיו', 0, 9, '#d18a84'], ['לונדון', 7, 16, '#82b1ff'], ['ניו יורק', 13.5, 20, '#bfe0cc']];
 function sessionsScr(c, w, h) {
-  D.bg(c, w, h); D.header(c, w, 'סשנים (שעון UTC)', new Date().toUTCString().slice(17, 22) + ' UTC', '#ff9a3c');
+  D.bg(c, w, h); D.header(c, w, 'סשנים, שעון UTC', new Date().toUTCString().slice(17, 22) + ' UTC', '#4fd0ff');
   const now = new Date(), hr = now.getUTCHours() + now.getUTCMinutes() / 60, x0 = 40, x1 = w - 40, X = t => x1 - (t / 24) * (x1 - x0);
   SESS.forEach(([n, a, b, col], i) => { const y = 150 + i * 150, open = hr >= a && hr < b; c.fillStyle = col + (open ? 'cc' : '44'); D.rr(c, X(b), y, X(a) - X(b), 70, 14); c.fill(); D.txt(c, n + (open ? ' · פתוח' : ''), X(a) - 16, y + 46, { size: 30, weight: 800, color: '#070b16' }); });
   c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(X(hr), 120); c.lineTo(X(hr), h - 40); c.stroke();
   const wk = now.getUTCDay(); if (wk === 6 || wk === 0) D.txt(c, 'סוף שבוע: השווקים המסורתיים סגורים, הקריפטו פתוח', w / 2, h - 60, { align: 'center', size: 26, color: '#ffc23d' });
 }
 function contextBoard(c, w, h) {
-  D.bg(c, w, h); D.header(c, w, 'הקשר: DXY, תשואות, VIX', 'מדיניות: אין מקור = אין מקור', '#ff9a3c');
+  D.bg(c, w, h); D.header(c, w, 'הקשר: DXY, תשואות, VIX', 'מדיניות: אין מקור = אין מקור', '#4fd0ff');
   const note = morning ? JSON.stringify(morning.assets) : '', dxy = note.match(/DXY\)?","v":"כ-([0-9]{2,3}(?:\.[0-9]+)?)/), y10 = note.match(/10 שנים","v":"כ-([0-9]\.[0-9]+)%/);
-  D.txt(c, 'DXY', w - 40, 170, { size: 40, weight: 800 }); D.txt(c, dxy ? dxy[1] + ' (מניתוח הבוקר, לא חי)' : 'אין מקור', w - 240, 170, { size: 34, color: dxy ? '#ffc23d' : '#8a95a5' });
-  D.txt(c, 'תשואת 10 שנים', w - 40, 260, { size: 34, weight: 800 }); D.txt(c, y10 ? y10[1] + '% (מניתוח הבוקר)' : 'אין מקור', w - 400, 260, { size: 34, color: y10 ? '#ffc23d' : '#8a95a5' });
+  D.txt(c, 'DXY', w - 40, 170, { size: 40, weight: 800 }); D.txt(c, dxy ? dxy[1] + ', מניתוח הבוקר, לא חי' : 'אין מקור', w - 240, 170, { size: 34, color: dxy ? '#ffc23d' : '#8a95a5' });
+  D.txt(c, 'תשואת 10 שנים', w - 40, 260, { size: 34, weight: 800 }); D.txt(c, y10 ? y10[1] + '%, מניתוח הבוקר' : 'אין מקור', w - 400, 260, { size: 34, color: y10 ? '#ffc23d' : '#8a95a5' });
   D.txt(c, 'VIX', w - 40, 350, { size: 40, weight: 800 }); D.txt(c, 'אין מקור חי במתחם', w - 240, 350, { size: 30, color: '#8a95a5' });
-  const e = nextEvent(); if (e) D.txt(c, `האירוע הבא: ${e.e.slice(0, 50)}`, w - 40, 470, { size: 26, color: '#ff7a3d', max: w - 80 });
+  const e = nextEvent(); if (e) D.txt(c, `האירוע הבא: ${e.e.slice(0, 50)}`, w - 40, 470, { size: 26, color: '#c06bff', max: w - 80 });
 }
 function rankBoard(c, w, h) {
-  D.boardBg(c, w, h); D.H(c, 'דירוג הסורקת · כל הנכסים', w - 40, 60, 42, '#e63946');
+  D.boardBg(c, w, h); D.H(c, 'דירוג הסורקת · כל הנכסים', w - 40, 60, 42, '#ff4d6a');
   const rk = ranking(); let y = 140;
-  rk.forEach((r, i) => { const a = byId(r.id); D.H(c, `${i + 1}. ${a.name}`, w - 40, y, 34); c.fillStyle = r.dir === 'long' ? 'rgba(42,157,143,.4)' : r.dir === 'short' ? 'rgba(230,57,70,.35)' : 'rgba(120,120,120,.3)'; c.fillRect(w - 600 - r.sc * 7, y - 30, r.sc * 7, 38); D.H(c, `${r.sc} ${r.dir === 'long' ? 'לונג' : r.dir === 'short' ? 'שורט' : ''}`, w - 610 - r.sc * 7, y, 28, '#1d3557'); y += 74; });
+  rk.forEach((r, i) => { const a = byId(r.id); D.H(c, `${i + 1}. ${a.name}`, w - 40, y, 34); c.fillStyle = r.dir === 'long' ? 'rgba(42,157,143,.4)' : r.dir === 'short' ? 'rgba(230,57,70,.35)' : 'rgba(120,120,120,.3)'; c.fillRect(w - 600 - r.sc * 7, y - 30, r.sc * 7, 38); D.H(c, `${r.sc} ${r.dir === 'long' ? 'לונג' : r.dir === 'short' ? 'שורט' : ''}`, w - 610 - r.sc * 7, y, 28, '#cfe0ff'); y += 74; });
   if (!rk.length) D.H(c, 'טוען נתונים…', w / 2, h / 2, 36, '#888', 'center');
 }
 function riskDash(c, w, h) {
-  D.bg(c, w, h); D.header(c, w, 'סיכונים · כל הנכסים', 'ATR, מגמה גבוהה, מתיחה, אירוע', '#ff6b5b');
+  D.bg(c, w, h); D.header(c, w, 'סיכונים · כל הנכסים', 'ATR, מגמה גבוהה, מתיחה, אירוע', '#b07bff');
   const cols = ['נכס', 'מגמת 4H', 'מותר', 'ATR ×ממוצע', 'מתיחה', 'RSI'], X = i => w - 40 - i * ((w - 80) / cols.length);
   cols.forEach((t, i) => D.txt(c, t, X(i), 116, { size: 22, color: '#8a95a5', weight: 700 }));
   ASSETS.forEach((a, j) => {
@@ -481,14 +498,14 @@ function riskDash(c, w, h) {
     const vals = [[a.name, a.color], [trendHe(h4.trend)], [ok, h4.trend === 'range' ? '#ffc23d' : '#22d39a'], [r.atrRatio.toFixed(2), r.atrRatio > 1.6 ? '#ff4d6a' : '#e4e9f0'], [r.stretch.toFixed(1), Math.abs(r.stretch) > 3 ? '#ff4d6a' : '#e4e9f0'], [r.rsi.toFixed(0), r.rsi > 70 || r.rsi < 30 ? '#ffc23d' : '#e4e9f0']];
     vals.forEach(([v, col], i) => D.txt(c, v, X(i), y, { size: 28, weight: 800, color: col || '#e4e9f0' }));
   });
-  const e = nextEvent(); D.txt(c, e ? `האירוע הבא בעוד ${hoursTo(e).toFixed(0)} שעות: ${e.e.slice(0, 60)}` : 'אין אירוע ידוע', w - 40, h - 30, { size: 22, color: '#ff7a3d', max: w - 80 });
+  const e = nextEvent(); D.txt(c, e ? `האירוע הבא בעוד ${hoursTo(e).toFixed(0)} שעות: ${e.e.slice(0, 60)}` : 'אין אירוע ידוע', w - 40, h - 30, { size: 22, color: '#c06bff', max: w - 80 });
 }
 function posBoard(c, w, h, id) {
-  D.boardBg(c, w, h); const a = byId(id), s = market[id]; D.H(c, `ניהול עסקה · ${a.name}`, w - 40, 60, 42, '#e63946');
+  D.boardBg(c, w, h); const a = byId(id), s = market[id]; D.H(c, `ניהול עסקה · ${a.name}`, w - 40, 60, 42, '#ff4d6a');
   if (!s || !s.rep1h) { D.H(c, 'אין מקור', w / 2, h / 2, 40, '#888', 'center'); return; }
   const r = s.rep1h, d = (s.rep4h || r).trend === 'down' ? 'short' : 'long', p = plan(r, d);
-  const rows = [['כיוון לפי 4H', d === 'long' ? 'לונג' : 'שורט'], ['כניסה', fmt(p.entry)], ['סטופ', fmt(p.stop) + ` (${p.rAtr.toFixed(1)} ATR)`], ['TP1 · 1.5R', fmt(p.tps[0])], ['TP2 · 2.5R', fmt(p.tps[1])], ['TP3 · 4R', fmt(p.tps[2])], ['נגרר', fmt(r.ma.e13 - (d === 'long' ? 1 : -1) * 0.25 * r.atr) + ' (EMA13 − 0.25 ATR)']];
-  let y = 130; for (const [l, v] of rows) { D.H(c, l + ':', w - 40, y, 28, '#457b9d'); D.H(c, v, w - 360, y, 30, '#1d3557'); y += 54; }
-  D.H(c, 'ב-1R סטופ לכניסה · ב-1.5R מימוש חלקי · הערכה מכללים, לא ייעוץ', 40, h - 24, 22, '#e63946', 'left');
+  const rows = [['כיוון לפי 4H', d === 'long' ? 'לונג' : 'שורט'], ['כניסה', fmt(p.entry)], ['סטופ', fmt(p.stop) + `, ${p.rAtr.toFixed(1)} ATR`], ['TP1 · 1.5R', fmt(p.tps[0])], ['TP2 · 2.5R', fmt(p.tps[1])], ['TP3 · 4R', fmt(p.tps[2])], ['נגרר', fmt(r.ma.e13 - (d === 'long' ? 1 : -1) * 0.25 * r.atr) + ' (EMA13 − 0.25 ATR)']];
+  let y = 130; for (const [l, v] of rows) { D.H(c, l + ':', w - 40, y, 28, '#4fd0ff'); D.H(c, v, w - 360, y, 30, '#cfe0ff'); y += 54; }
+  D.H(c, 'ב-1R סטופ לכניסה · ב-1.5R מימוש חלקי · הערכה מכללים, לא ייעוץ', 40, h - 24, 22, '#ff4d6a', 'left');
 }
 void FAMS; void THREE;
