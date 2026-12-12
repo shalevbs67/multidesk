@@ -11,11 +11,11 @@ css/                עיצוב, נטען לפי הסדר ב-index.html (הסדר
 js/core/            כלי עזר, משתני מצב גלובליים, שמירה וטעינה (appData), ארכיון (archive.js)
 js/data/            נכסים, משיכת נרות מבינאנס, מקורות חלופיים, נרות 5 דק' לשולחן היומי (intraday.js)
 js/signals/         השולחן היומי (day-desk*.js, 6 תפקידים), אינדיקטורים, 200+ אסטרטגיות, בדיקת עבר, שער איכות, היסטוריה
-js/charts/          TradingView, מפות (Bookmap/Liquidity/Liquidation), אזורים, גרפי SVG
+js/charts/          TradingView, מפות, אזורים, גרפי SVG, מבנה שוק (structure.js), שולחן שרטוט (drafting.js)
 js/academy/         תוכן לימודי, שיעורים, נרות, תבניות, תרחישים מונפשים, מילון
 js/news/            סשנים, אירועים, ניתוח הבוקר (analyses.json)
-js/workspace/       יומן, ביצועים, פרסום, הגנה וגיבוי, מעבדה, דוח, זירה, הישגים
-js/committee/       חדר ניתוחים AI, מנוע הוועדה, סקילים, חיבור הוועדה לאיתותים
+js/workspace/       יומן, ביצועים, פרסום, הגנה וגיבוי, ניסויים (experiments.js), מעבדה, דוח, זירה, הישגים
+js/committee/       ועדת 6 התפקידים (six.js, הוועדה היחידה), חדר ניתוחים AI, כלים משותפים (skills.js)
 js/app/             מעטפת, ניווט, דף הבית, פלטת פקודות, PWA, צ'אט פנימי (chat.js), ו-main.js (אתחול)
 analyses.json       ניתוח הבוקר, מתעדכן אוטומטית כל יום
 sw.js               service worker (מטמון לעבודה בלי רשת)
