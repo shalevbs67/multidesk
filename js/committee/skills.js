@@ -66,7 +66,7 @@ function committee(s){const V=[],cat=(ASSET_PROFILES[s.asset]||{}).cat,d=s.d;
  {const D=DER[s.asset];if(D&&Date.now()-D.t<6e5){const f=D.fr,crowdL=f>.0003,crowdS=f<-.0001;V.push(['der',crowdL?(d>0?-1:1):crowdS?(d<0?-1:1):0,'Funding '+(f*100).toFixed(3)+'%'+(crowdL?' (עומס לונגים)':crowdS?' (עומס שורטים)':' (מאוזן)')+(D.oi!=null?' · OI 24ש׳ '+(D.oi>=0?'+':'')+D.oi.toFixed(1)+'%':'')]);}}
  if(VX.lvl&&VX.v!=null&&(cat==='indices'||cat==='crypto')){V.push(['vix',VX.lvl==='high'&&d>0?-1:0,'תנודתיות '+VXL[VX.lvl]+(VX.approx?' (קירוב)':'')]);}
  const sum=V.reduce((a,v)=>a+v[1],0);return {V,sum,verdict:sum>=2?'הוועדה בעד':sum>=0?'הוועדה מסתייגת':'הוועדה נגד'};}
-function cmBadge(s){if(s.eng==='CEO')return '';try{const c=committee(s);return `<span class="badge ${c.sum>=2?'b-w':c.sum>=0?'b-md':'b-hi'}" title="${c.V.map(v=>(v[1]>0?'+ ':v[1]<0?'- ':'· ')+(SKILLS.find(k=>k.id===v[0])||{}).n).join('\n')}">ועדה ${c.sum>0?'+':''}${c.sum}</span>`;}catch(e){return '';}}
+function cmBadge(s){try{const c=committee(s);return `<span class="badge ${c.sum>=2?'b-w':c.sum>=0?'b-md':'b-hi'}" title="${c.V.map(v=>(v[1]>0?'+ ':v[1]<0?'- ':'· ')+(SKILLS.find(k=>k.id===v[0])||{}).n).join('\n')}">ועדה ${c.sum>0?'+':''}${c.sum}</span>`;}catch(e){return '';}}
 /* ----- מה השתנה ----- */
 const CHG={prev:null,init:false};
 function chgSnapNow(){const seen={};appData.signals.filter(s=>s.src!=='backfill').slice(0,200).forEach(s=>{seen[s.key]=(s.done||s.st!=='open')?'c':'o';});const bias={},scen={};
@@ -99,7 +99,7 @@ function skStatus(id,asset){const s=SIG[asset];try{
  if(id==='vix')return VX.v!=null&&VX.lvl?'תנודתיות '+VXL[VX.lvl]+' · '+esc(VX.src):'אין מקור זמין כרגע';
  if(id==='chg')return 'מאז הביקור הקודם';
  }catch(e){}return '';}
-function skBlocked(asset){const now=Date.now(),out=[];allClusters(asset).forEach(({tf,c})=>{if(c.pre||c.res&&c.res.done&&0)return;if(c.t<now-24*36e5||!skBase(asset,tf,c)||c.ceo)return;const g=skillGate(asset,tf,c);if(!g.ok)out.push({tf,c,why:g.why});});return out.sort((a,b)=>b.c.t-a.c.t);}
+function skBlocked(asset){const now=Date.now(),out=[];allClusters(asset).forEach(({tf,c})=>{if(c.pre||c.res&&c.res.done&&0)return;if(c.t<now-24*36e5||!skBase(asset,tf,c))return;const g=skillGate(asset,tf,c);if(!g.ok)out.push({tf,c,why:g.why});});return out.sort((a,b)=>b.c.t-a.c.t);}
 function skillsCard(asset){
  const rows=SKILLS.map(k=>{const on=skOn(k.id),b=SKK[k.k];return `<tr><td><b>${k.n}</b> <span class="badge ${b[1]}">${b[0]}</span><div class="muted small">${k.d}</div></td><td class="small">${skStatus(k.id,asset)}</td><td>${k.k==='gate'?`<button class="mini-btn" onclick="skToggle('${k.id}')">${on?'פועל':'כבוי'}</button>`:'<span class="muted small">תמיד</span>'}</td></tr>`;}).join('');
  let live=[];try{live=liveList(asset,SF.min,false);}catch(e){}

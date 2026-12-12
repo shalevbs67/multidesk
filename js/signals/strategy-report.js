@@ -3,7 +3,7 @@
 let _rf={k:'',v:{}};
 function realFam(){
   const S=(typeof appData!=='undefined'&&appData.signals)||[];const k=S.length+'|'+S.filter(s=>s.done||s.st!=='open').length;if(_rf.k===k)return _rf.v;
-  const m={};S.forEach(s=>{if(s.src==='backfill'||s.eng==='CEO'||!(s.done||s.st!=='open')||!isFinite(s.R))return;(s.fams||[]).forEach(f=>{const g=m[f[0]]||(m[f[0]]={n:0,w:0,sr:0});g.n++;g.sr+=s.R;if(s.R>0)g.w++;});});
+  const m={};S.forEach(s=>{if(s.src==='backfill'||!(s.done||s.st!=='open')||!isFinite(s.R))return;(s.fams||[]).forEach(f=>{const g=m[f[0]]||(m[f[0]]={n:0,w:0,sr:0});g.n++;g.sr+=s.R;if(s.R>0)g.w++;});});
   _rf={k,v:m};return m;
 }
 /* משפחה נחסמת אם יש לה לפחות 10 איתותים אמיתיים שנסגרו והתוחלת שלהם שלילית בבירור */
@@ -19,7 +19,7 @@ function stratCard(){
   const rows=A.map(g=>({g,r:R[g.fam]})).sort((x,y)=>(y.g.q/Math.max(1,y.g.k))-(x.g.q/Math.max(1,x.g.k)));
   const S=(appData.signals||[]).filter(s=>s.src!=='backfill'&&(s.done||s.st!=='open')&&isFinite(s.R));
   const sp=(L)=>{const n=L.length,w=L.filter(s=>s.R>0).length,sr=L.reduce((a,s)=>a+s.R,0);return {n,w,sr};};
-  const cl=sp(S.filter(s=>s.eng!=='CEO'));
+  const cl=sp(S);
   const fmt=x=>x.n?`${x.n} איתותים · ${Math.round(x.w/x.n*100)}% הצלחה · <span dir="ltr">${x.sr>=0?'+':''}${x.sr.toFixed(1)}R</span> (תוחלת <span dir="ltr">${(x.sr/x.n>=0?'+':'')+(x.sr/x.n).toFixed(2)}R</span>)`:'אין עדיין איתותים אמיתיים שנסגרו';
   return `<div class="card"><div class="card-header"><h3>דוח אסטרטגיות ומסנן איכות</h3><button class="mini-btn" onclick="exportReportCopy()">העתק דוח לשליחה</button> <button class="mini-btn" onclick="exportReportFile()">הורד דוח</button></div>
   <p class="doc">המערכת מריצה ${STR.length} וריאציות של ${Object.keys(FAMD).length} אסטרטגיות. כדי שלא ניפול על "מזל היסטורי", כל וריאציה נבדקת בנפרד בכל נכס וטיים-פריים, ונשארת <b>רק אם הרוויחה גם בחלק המוקדם של ההיסטוריה וגם במאוחר</b> (בדיקה בסגנון הולכים-קדימה, Walk-Forward). כרגע כשירות: <b class="ac">${tot.q}</b> מתוך ${tot.k} שילובים. משפחה שנכשלת באיתותים אמיתיים (10 ומעלה, תוחלת שלילית) נחסמת אוטומטית.</p>

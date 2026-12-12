@@ -104,23 +104,28 @@ test('פלטת פקודות נפתחת ב-Ctrl+K', async () => {
   } finally { await close(); }
 });
 
-test('מיגרציה v15: איתותי CEO עוברים לארכיון, שאר הנתונים נשמרים, ושום דבר לא נמחק', async () => {
-  const seed = JSON.stringify({ signals: [
-    { key: 'BTCUSD|H1|1|1', asset: 'BTCUSD', tf: 'H1', d: 1, t: Date.UTC(2026, 11, 1), e: 100, sl: 95, tp: [105, 110, 115], score: 70, st: 'tp1', R: 1, done: true, eng: 'CEO', ceo: { x: 1 }, src: 'live' },
-    { key: 'BTCUSD|H1|2|1', asset: 'BTCUSD', tf: 'H1', d: 1, t: Date.UTC(2026, 11, 2), e: 100, sl: 95, tp: [105, 110, 115], score: 70, st: 'sl', R: -1, done: true, src: 'live', fams: [] }],
-    analyses: [{ id: 1, note: 'יומן שרטוטים שלי' }], ceoOn: true });
+test('מיגרציה v17: היסטוריית CEO נמחקת מהנתונים ומהארכיון, ושאר הנתונים לא נפגעים', async () => {
+  const ceo = { key: 'BTCUSD|H1|1|1', asset: 'BTCUSD', tf: 'H1', d: 1, t: Date.UTC(2026, 11, 1), e: 100, sl: 95, tp: [105, 110, 115], score: 70, st: 'tp1', R: 1, done: true, eng: 'CEO', ceo: { x: 1 }, src: 'live' };
+  const reg = { key: 'BTCUSD|H1|2|1', asset: 'BTCUSD', tf: 'H1', d: 1, t: Date.UTC(2026, 11, 2), e: 100, sl: 95, tp: [105, 110, 115], score: 70, st: 'sl', R: -1, done: true, src: 'live', fams: [] };
+  const seed = JSON.stringify({ signals: [ceo, reg], analyses: [{ id: 1, note: 'יומן שרטוטים שלי' }], ceoOn: true });
   const { page, errors, close } = await openApp({ storage: seed });
   try {
-    await page.waitForFunction(() => appData.mig15, null, { timeout: 15000 });
-    const r = await page.evaluate(async () => ({ keys: appData.signals.map(s => s.key), ceoOn: 'ceoOn' in appData, journal: appData.analyses.length,
-      ceo: await archGet('ceo-signals'), full: await archGet('pre-v15-full') }));
-    assert.ok(!r.keys.includes('BTCUSD|H1|1|1'), 'איתות CEO נשאר ברשימה הפעילה');
+    await page.waitForFunction(() => appData.mig17, null, { timeout: 15000 });
+    // ארכיון ישן מגרסה 15, כמו שקיים בטאבלט: רשומת CEO וצילום מלא שכולל CEO
+    const r = await page.evaluate(async ([ceo, reg]) => {
+      await archPut('ceo-signals', 'איתותי CEO', [ceo]);
+      await archPut('pre-v15-full', 'גיבוי מלא', { signals: [ceo, reg], analyses: [{ id: 1 }], ceoOn: true });
+      delete appData.mig17; await archMigrateV17();
+      return { keys: appData.signals.map(s => s.key), ceoOn: 'ceoOn' in appData, journal: appData.analyses.length,
+        ceoRec: await archGet('ceo-signals'), full: await archGet('pre-v15-full') };
+    }, [ceo, reg]);
+    assert.ok(!r.keys.includes('BTCUSD|H1|1|1'), 'איתות CEO נשאר בנתונים');
     assert.ok(r.keys.includes('BTCUSD|H1|2|1'), 'איתות רגיל נמחק!');
+    assert.strictEqual(r.ceoOn, false);
     assert.strictEqual(r.journal, 1, 'היומן נפגע');
-    assert.strictEqual(r.ceo.data.length, 1, 'איתות ה-CEO לא נשמר בארכיון');
-    assert.strictEqual(r.full.data.signals.length, 2, 'הגיבוי המלא חסר');
-    await goSector(page, 'protect');
-    await page.waitForFunction(() => /CEO/.test(document.getElementById('archList')?.innerText || ''));
+    assert.strictEqual(r.ceoRec, undefined, 'רשומת ה-CEO בארכיון לא נמחקה');
+    assert.deepStrictEqual(r.full.data.signals.map(s => s.key), ['BTCUSD|H1|2|1'], 'CEO נשאר בצילום המלא, או שהצילום נפגע');
+    assert.strictEqual(r.full.data.analyses.length, 1);
     assert.deepStrictEqual(errors, [], errors.join('\n'));
   } finally { await close(); }
 });
