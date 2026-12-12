@@ -22,7 +22,17 @@ sw.js               service worker (מטמון לעבודה בלי רשת)
 data/market/        נרות Yahoo שמתעדכנים אוטומטית (GitHub Actions, scripts/fetch_market.py). לא לערוך ידנית
 tests/              בדיקות אוטומטיות
 docs/               מפרטים (drafting-table.md בוטל, נשמר לתיעוד)
+world/              המתחם התלת-ממדי (משחק): דף נפרד world/index.html, מודולי ES, Three.js מקומי ב-world/vendor
 ```
+
+## המתחם (world/)
+
+דף נפרד שנטען מקישור בסרגל העליון של המערכת הקלאסית. **בניגוד לשאר האתר, הוא כתוב במודולי ES** (`import`/`export`), ולכן כללי המרחב הגלובלי וסדר הטעינה לא חלים עליו.
+- `vendor/three.bundle.js`: Three.js 0.187 + RoomEnvironment, EffectComposer/Bloom, RoundedBox, בקובץ אחד (נבנה ב-esbuild). לא לערוך ידנית.
+- `js/ta.js` מנוע ניתוח טהור · `js/data.js` נרות ומחיר חי (Binance → Bybit → Yahoo → `data/market`) · `js/agents.js` 11 סוכנים ואיך כל אחד קורא את השוק · `js/debate.js` מנוע הדיונים · `js/knowledge.js` מה שהסוכנים יודעים על המשתמש + הערות לוח המודעות (localStorage `mdw.notes`, הסרה עוברת ל-`mdw.notes.archive`).
+- `js/draw.js` ציורי canvas (מסכים, לוחות, שלטים) · `js/scene.js` חדרים וקירות · `js/rooms.js` תוכן כל חדר · `js/people.js` דמויות · `js/controls.js` תנועה · `js/ui.js` חלונות · `js/main.js` אתחול ולולאה.
+- קובץ חדש ב-world/ נכנס גם לרשימה `F` ב-`sw.js`.
+- `window.__world` חושף מצב לבדיקות (`tests/world.test.js`).
 
 ## כללים חשובים
 
@@ -56,6 +66,7 @@ npm run serve        # הרצת האתר מקומית
 - `tests/anatomy.test.js`: אנטומיה: עץ מנתוני cmtCore, פירוק עד נתון גולמי, ג׳נגה שמחשבת מחדש, "אין מקור".
 - `tests/committee.test.js`: ועדת 6 התפקידים: מבנה שוק, Time Machine, ניהול עסקה, הרצה בדפדפן.
 - `tests/day-desk.test.js`: השולחן היומי: טווח פתיחה, כניסה, סטופ ויעדים, Time Machine, הרצה מלאה על 6 הנכסים.
+- `tests/world.test.js`: המתחם: עולה בדפדפן, כל סוכן/מסך/לוח נפתח, דיון מלא עד סיכום, לוח המודעות.
 
 הבדיקות לא תלויות באינטרנט: כל בקשה חיצונית נחסמת, ובינאנס מקבל נרות סינתטיים קבועים (`tests/helpers/mock-network.js`).
 הבדיקות רצות אוטומטית ב-GitHub Actions בכל push.
