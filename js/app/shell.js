@@ -7,7 +7,7 @@ function tvWidget(boxId,script,cfg,h){const c=$(boxId);if(!c)return;c.innerHTML=
 function selectAsset(k){currentAsset=k;if($('assetSel'))$('assetSel').value=k;try{renderAssetPick('');}catch(e){}$('pubAsset').value=k;renderDnaStatic();renderAll();onShow(currentSector);refreshAsset(false);}
 function switchSector(id,btn){document.querySelectorAll('.sector').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(e=>e.classList.remove('active'));$('sector-'+id).classList.add('active');if(btn)btn.classList.add('active');if(currentSector==='analysis'&&id!=='analysis')mapStop();currentSector=id;document.body.classList.toggle('sec-home',id==='home');onShow(id);try{secChips();}catch(e){}}
 function onShow(id){
- if(id==='signals'){try{ddRefresh(false);}catch(e){}}
+ if(id==='signals'){try{ltRender();ltTick();}catch(e){}try{ddRefresh(false);}catch(e){}}
  if(id==='agents'){agLoad();}
  if(id==='home')renderHome();
  if(id==='exp')renderExperiments();

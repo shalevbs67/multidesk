@@ -19,7 +19,8 @@ function ddNewsInfo(asset,now){const ev=ddMacroEvents(asset,now),near=ev.find(e=
 
 /* ---------- טעינה ---------- */
 async function ddRefresh(force){if(DDUI.busy)return;DDUI.busy=true;DDUI.err='';ddRender();
- try{await Promise.all(Object.keys(DD_ASSETS).map(async a=>{try{const d=await ddBars(a,force);DDUI.res[a]=d?Object.assign(ddAnalyze(a,d.bars,Date.now()),{src:d.src}):{asset:a,fail:true};}catch(e){DDUI.res[a]={asset:a,fail:true,err:String(e&&e.message||e)};}}));
+ try{await Promise.all(Object.keys(DD_ASSETS).map(async a=>{try{const d=await ddBars(a,force);DDUI.res[a]=d?Object.assign(ddAnalyze(a,d.bars,Date.now()),{src:d.src}):{asset:a,fail:true};
+  if(d)ddRegister(a,DDUI.res[a],Date.now()).forEach(s=>{toast(`🎯 שולחן יומי: ${s.d>0?'לונג':'שורט'} ${(ASSET_PROFILES[a]||{short:a}).short} · ${s.score==null?'לא דורג':'ציון '+s.score+' ('+s.grade+')'}`);if(appData.sound)beep();});}catch(e){DDUI.res[a]={asset:a,fail:true,err:String(e&&e.message||e)};}}));
   const sel=ddSel();await Promise.all([ddHeadlines(DD_NEWSQ[sel]),ddHeadlines(DD_MACROQ),ctxLoad(force)]);}
  finally{DDUI.busy=false;}ddRender();}
 function ddSel(){return DDUI.sel&&DD_ASSETS[DDUI.sel]?DDUI.sel:(DD_ASSETS[currentAsset]?currentAsset:'XAUUSD');}

@@ -30,5 +30,8 @@ setInterval(()=>{if(!document.hidden)skRefresh();},300000);
 setInterval(()=>{if(!document.hidden)chgSave();},60000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)chgSave();});
 setTimeout(()=>{if(!AG.d)hj('analyses.json?t='+Date.now()).then(d=>{AG.d=d;AG.t=Date.now();mbPaint();if(currentSector==='home')homePaint();}).catch(()=>{});},400);
+/* ניהול עסקאות לייב: כל 5 שניות כשהלשונית פעילה (מחיר מ-WebSocket, או חלופה כל 30 שניות). בלשונית מוסתרת: סוגרים את הסוקטים */
+setInterval(()=>{if(!document.hidden)ltTick();},5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)ltWsStop();});
 /* השולחן היומי: רענון כל דקה כשסקטור האיתותים פתוח */
 setInterval(()=>{if(currentSector==='signals'&&!document.hidden)ddRefresh(false);},60000);

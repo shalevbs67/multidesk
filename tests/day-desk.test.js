@@ -89,3 +89,34 @@ test('מדדי הקשר (VIX, דולר): ערך ושינוי מהקובץ; קו�
   assert.match(r.txt, /מדד הדולר: לא זמין/);
   await app.page.unroute(/data\/market\/VIX\.json/); await app.page.unroute(/data\/market\/DXY\.json/);
 });
+
+test('איתות שולחן: ציון Time Machine ודרגה, R בשלישים בלי הזזת סטופ, יומן סטטוס', async () => {
+  const r = await ev(() => {
+    const g = [ddScore({ pTP: [0.6049] }), ddScore(null), ddGrade(60), ddGrade(59), ddGrade(50), ddGrade(49), ddGrade(null)];
+    const pl = ddPlan(1, 110, 108, 100); // סיכון 6, יעדים 116/122/128
+    const o = [ddOutcome(pl, { reached: 0, stopped: true, last: 104 }, false), ddOutcome(pl, { reached: 1, stopped: true, last: 104 }, false), ddOutcome(pl, { reached: 3, stopped: false, last: 128 }, false),
+      ddOutcome(pl, { reached: 1, stopped: false, last: 119 }, false), ddOutcome(pl, { reached: 1, stopped: false, last: 119 }, true), ddOutcome(pl, null, false)];
+    const t0 = Date.parse('2026-11-02T08:00:00Z'), now = t0 + 40 * 6e4, before = appData.signals.length;
+    const res = w => ({ scan: { atr: 1.5 }, anchors: { london: { status: 'triggered', t0, plan: pl, trig: { t: t0 + 30 * 6e4, d: 1 }, walk: w, sim: { pTP: [0.62, 0.4, 0.2], pStop: 0.3, replays: 10000 }, sessions: 20 }, ny: { status: 'pre' } } });
+    const fresh = ddRegister('XAUUSD', res({ reached: 1, stopped: false, last: 119 }), now);
+    ddRegister('XAUUSD', res({ reached: 1, stopped: false, last: 119 }), now + 6e4);  // בלי שינוי: אין רשומה חדשה ביומן
+    ddRegister('XAUUSD', res({ reached: 1, stopped: true, last: 104 }), now + 12e4);
+    const s = appData.signals.find(z => z.key === 'DD|XAUUSD|london|' + t0);
+    const late = ddRegister('XAUUSD', { scan: { atr: 1 }, anchors: { ny: { status: 'triggered', t0: t0 - 864e5, plan: pl, trig: { t: t0 - 864e5 }, walk: null, sim: null, sessions: 3 } } }, now);
+    const s2 = appData.signals.find(z => z.key === 'DD|XAUUSD|ny|' + (t0 - 864e5));
+    return { g, o, fresh: fresh.length, added: appData.signals.length - before, s: { score: s.score, grade: s.grade, st: s.st, stage: s.stage, R: s.R, done: s.done, src: s.src, log: s.log.map(l => [l.from, l.to, l.stage]) },
+      s2: { score: s2.score, grade: s2.grade, src: s2.src, st: s2.st }, late: late.length, saved: JSON.parse(localStorage.getItem('multiDeskV31')).signals.some(z => z.key === s.key) };
+  });
+  assert.deepStrictEqual(r.g, [60, null, 'A', 'B', 'B', 'C', 'N']);
+  assert.deepStrictEqual(r.o.map(x => [x.st, x.stage, x.R, x.done]), [['sl', 0, -1, true], ['tp1', 1, -0.33, true], ['tp3', 3, 2, true], ['open', 1, 1.33, false], ['exp', 1, 1.33, true], ['open', 0, 0, false]]);
+  assert.strictEqual(r.fresh, 1); assert.strictEqual(r.added, 2);
+  assert.deepStrictEqual(r.s, { score: 62, grade: 'A', st: 'tp1', stage: 1, R: -0.33, done: true, src: 'live', log: [[null, 'open', 1], ['open', 'tp1', 1]] });
+  assert.deepStrictEqual(r.s2, { score: null, grade: 'N', src: 'backfill', st: 'exp' }); assert.strictEqual(r.late, 0);
+  assert.ok(r.saved, 'האיתות לא נשמר');
+  // כל הסקטורים וחלון האיתות עובדים עם איתות שולחן בהיסטוריה
+  for (const id of ['signals', 'performance', 'arena', 'lab', 'achieve', 'home', 'agents', 'protect']) { await goSector(app.page, id); await app.page.waitForTimeout(200); }
+  await ev(() => { SF.hAll = true; renderSignalsUI(); openSig(appData.signals.find(z => z.eng === 'DD' && z.log && z.log.length === 2).key); });
+  assert.match(await app.page.$eval('#sigBody', e => e.innerText), /יומן סטטוס[\s\S]*TP1/);
+  await ev(() => closeSig());
+  assert.deepStrictEqual(app.errors, [], app.errors.join('\n'));
+});

@@ -14,7 +14,7 @@ function histCard(asset){const {L,rangeAll}=histList(asset),done=rangeAll.filter
  const wins=done.filter(s=>s.R>0),loss=done.filter(s=>s.R<=0),aw=wins.length?wins.reduce((a,s)=>a+s.R,0)/wins.length:0,al=loss.length?loss.reduce((a,s)=>a+s.R,0)/loss.length:0,best=done.length?Math.max(...done.map(s=>s.R)):0,worst=done.length?Math.min(...done.map(s=>s.R)):0;
  let cw=0,mw=0,cl=0,ml=0;done.slice().sort((a,b)=>a.t-b.t).forEach(s=>{if(s.R>0){cw++;cl=0;mw=Math.max(mw,cw);}else{cl++;cw=0;ml=Math.max(ml,cl);}});
  const chip=(on,fn,lab)=>`<button class="tf-btn ${on?'active':''}" onclick="${fn}">${lab}</button>`;
- const TFN=x=>x,gr=x=>({A:'A · חזק',B:'B · טוב',C:'C · בינוני',W:'מועמד'}[x]||x);
+ const TFN=x=>x,gr=x=>({A:'A · חזק',B:'B · טוב',C:'C · בינוני',W:'מועמד',N:'לא דורג'}[x]||x);
  const tbl=[bkTable('לפי טיים-פריים',bk(rangeAll,s=>s.tf)),bkTable('לפי דרגה',bk(rangeAll,s=>s.grade,gr)),bkTable('לפי כיוון',bk(rangeAll,s=>s.d>0?'L':'S',k=>k==='L'?'🟢 לונג':'🔴 שורט')),SF.hAll?bkTable('לפי נכס',bk(rangeAll,s=>s.asset,k=>ASSET_PROFILES[k]?ASSET_PROFILES[k].name:k)):''].join('');
  const lim=SF.hLim,show=L.slice(0,lim);
  setTimeout(()=>drawHistEq(done),0);

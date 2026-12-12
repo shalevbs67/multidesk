@@ -132,6 +132,9 @@ test('תצוגה: מתגים דלוקים מציגים הערה וגרף; כבו
   assert.match(cardOn, /רמות SMC על הגרף/);
   assert.ok(cardOff, 'הגרף לא הוסתר כשכל המתגים כבויים');
   assert.doesNotMatch(sigOff, /SMC:/);
-  assert.deepStrictEqual(off, on, 'המתגים שינו איתותים או ציונים');
+  assert.deepStrictEqual(off.list, on.list, 'המתגים שינו את רשימת האיתותים החיים או ציונים');
+  // השולחן היומי יכול לרשום איתותים חדשים בין שתי התמונות: משווים כל איתות שהיה קיים
+  const offMap = new Map(off.sigs.map(x => [x[0], x]));
+  on.sigs.forEach(x => assert.deepStrictEqual(offMap.get(x[0]), x, 'ציון/דרגה השתנו: ' + x[0]));
   assert.deepStrictEqual(app.errors, [], app.errors.join('\n'));
 });
