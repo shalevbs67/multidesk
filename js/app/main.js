@@ -24,7 +24,7 @@ function tick(){const c=$('clockChip');if(c)c.textContent='🕒 '+new Date().toL
  if(par.get('view'))showView(par.get('view'));
  if(par.get('room')&&!appData.arena.room){const b=document.querySelector('button[onclick*="\'arena\'"]');switchSector('arena',b);}
 })();
-setInterval(()=>{if(document.hidden)return;if($('lsCard')||$('lsSig')){try{renderLS();}catch(e){}}},15000);
+setInterval(()=>{if(document.hidden)return;if($('lsCard')){try{renderLS();}catch(e){}}},15000);
 setTimeout(skRefresh,6000);
 setInterval(()=>{if(!document.hidden)skRefresh();},300000);
 setInterval(()=>{if(!document.hidden)chgSave();},60000);

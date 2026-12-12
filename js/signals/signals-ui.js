@@ -3,7 +3,7 @@
 const GR={A:'A · חזק',B:'B · טוב',C:'C · בינוני',W:'מועמד'},TFW={M15:1,H1:1.5,H4:2,Daily:2.5},CST={open:'⏳ פתוח',tp1:'✅ TP1',tp2:'✅ TP2',tp3:'🏆 TP3',sl:'❌ סטופ',exp:'⌛ פג'};
 const fmtT=ts=>new Date(ts).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const SIGIDX={};
-let seenKeys=new Set(),firstLoad={};
+let firstLoad={};
 function registerCustom(){appData.custom.forEach(c=>{if(STR.some(s=>s.cid===c.id))return;const f=c.f&&FIL[c.f]?FIL[c.f]:null,t=TRG[c.t];if(!t)return;STR.push({id:STR.length,fam:'שלי: '+c.name,cat:'combo',cid:c.id,name:'שלי · '+c.name,f:(X,i)=>{const d=t(X,i);return d&&(!f||f(X,i,d))?d:0;}});FAMD['שלי: '+c.name]={cat:'combo',desc:'אסטרטגיה שבנית: '+(c.f||'ללא פילטר')+' + '+c.t};});}
 function mkSig(asset,tf,o,c){const X=o.X,per=o.bt.per,st=Math.max(0,c.i-45),en=Math.min(X.n-1,c.i+35),m=[];for(let j=st;j<=en;j++)m.push([X.O[j],X.H[j],X.L[j],X.C[j]].map(v=>+v.toPrecision(7)));
  const fm={};c.fs.forEach(id=>{const s=STR[id],p=per[id],g=fm[s.fam]||(fm[s.fam]={fam:s.fam,cat:s.cat,v:0,n:0,w:0,sr:0});g.v++;g.n+=p.n;g.w+=p.w;g.sr+=p.sr;});

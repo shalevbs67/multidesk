@@ -4,14 +4,11 @@ const GRP={XAUUSD:'metals',XAGUSD:'metals',US500:'idx',NAS100:'idx',BTCUSD:'cryp
 /* ----- אירועים (עם מטמון) ----- */
 let _evc={t:0,v:[]};
 function skEvents(){if(Date.now()-_evc.t>6e4)_evc={t:Date.now(),v:allEvents()};return _evc.v;}
-function skNextEvent(asset,hrs){const cat=ASSET_PROFILES[asset].cat,now=Date.now();return skEvents().find(e=>e.aff[cat]==='high'&&e.ts>now-30*6e4&&e.ts<now+hrs*36e5);}
 /* ----- שערים ----- */
 function skHtf(asset,tf,c){const s=SIG[asset];if(!s||!s.tfs)return {ok:true,m:0,hb:[]};
  const hb=TFORD.slice(TFORD.indexOf(tf)+1).map(k=>s.tfs[k]?s.tfs[k].bias:null).filter(v=>v!=null);
  if(!hb.length){const b=s.tfs[tf]?s.tfs[tf].bias:0;return {ok:c.d*b>-0.34,m:c.d*b,hb:[b]};}
  const al=hb.map(v=>v*c.d),m=al.reduce((a,b)=>a+b,0)/al.length;return {ok:m>=0.17&&Math.min(...al)>-0.5,m,hb};}
-function skEvt(asset,tf,c){if(typeof evBlockAt==='function'){const e=evBlockAt(asset,c.t+(TFMS[tf]||36e5));return e?{ok:false,ev:{name:e.e,ts:e.ts}}:{ok:true};}const cat=ASSET_PROFILES[asset].cat,st=c.t+(TFMS[tf]||36e5),now=Date.now(),w=t=>t>=0&&t<=50*6e4;
- const ev=skEvents().find(e=>e.aff[cat]==='high'&&(w(st-(e.ts-20*6e4))||((now-st)<90*6e4&&w(now-(e.ts-20*6e4)))));return ev?{ok:false,ev}:{ok:true};}
 function skTyp(c){const n=(c.cats||[]).length;return {ok:n>=2,n};}
 function skBase(asset,tf,c){if(c.score<68||tf==='M15')return false;if(c.parts&&c.parts.htf<0)return false;return !realBlock(asset,tf,c.d);}
 function skDup(asset,tf,c){const g=GRP[asset];if(!g)return false;const sT=c.t+(TFMS[tf]||36e5);

@@ -6,4 +6,3 @@ function maCalc(C){const n=C.length-1,px=C[n],rows=MAP.map(p=>{const a=emaA(C,p)
 /* ציון יישור: ‎+1 כל הממוצעים מתחת למחיר ובסדר עולה, ‎-1 ההפך. d=1 לבדיקת לונג */
 function maStackScore(M,d){const R=M.rows.filter(r=>r.ok);if(R.length<3)return {n:R.length,pts:0};const ab=R.filter(r=>d*(M.px-r.v)>0).length;let o=0;for(let i=0;i<R.length-1;i++)if(d*(R[i].v-R[i+1].v)>0)o++;return {n:R.length,ab,o,tot:R.length-1,pts:((ab/R.length-.5)*2+(o/(R.length-1)-.5)*2)/2};}
 function maCtxRaw(r1,r4){try{return {h1:maCalc(r1.map(x=>x.c)),h4:maCalc(r4.map(x=>x.c))};}catch(e){return null;}}
-function maVoteSig(s){try{const X=SIG[s.asset].tfs[s.tf].X,M=maCalc(X.C),k=maStackScore(M,s.d);return {v:k.pts>=.4?1:k.pts<=-.4?-1:0,t:'יישור ממוצעים '+(k.pts>=0?'+':'')+k.pts.toFixed(2)+' ('+k.n+' ממוצעים זמינים)'};}catch(e){return null;}}

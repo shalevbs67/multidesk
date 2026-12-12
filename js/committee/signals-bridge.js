@@ -14,8 +14,6 @@ function cmtFor(s){if(!s||!s.asset||!(s.e>0)||!(s.sl>0)||!s.tp)return null;const
  const r=cmtCore({a:s.asset,dir:s.d>0?'long':'short',e:s.e,s:s.sl,t:s.tp[1]},ctx,{at:upto,noAna:!cmtAnaOk(upto),noRiskState:true,atrRef:s.atr>0?s.atr:null,atrLab:'ב-'+s.tf,evH:CMT_EVH[s.tf]||24});r.src='signal';r.key=s.key;r.tf=s.tf;
  const ks=Object.keys(CMTC.rev);if(ks.length>300)delete CMTC.rev[ks[0]];CMTC.rev[k]=r;return r;}
 function cmtVb(v){return v==='לבצע'?'b-w':v==='לוותר'?'b-hi':'b-md';}
-function cmtChip(s){let r=null;try{r=s.cm?{score:s.cm.sc,v:s.cm.v}:cmtFor(s);}catch(e){}if(!r)return '';
- return `<div class="cmt-chip" onclick="event.stopPropagation();cmtOpen('${s.key}')"><span class="cmt-seal">${r.score}</span><span>הוועדה: <b class="${cmtVb(r.v)==='b-w'?'g':cmtVb(r.v)==='b-hi'?'r':''}">${esc(r.v)}</b></span><span class="muted small">פרוטוקול ›</span></div>`;}
 function cmtOpen(key){const s=SIGIDX[key]||(appData.signals||[]).find(z=>z.key===key);if(!s)return;const r=cmtFor(s);if(!r){toast('אין מספיק נתונים לפרוטוקול');return;}
  PV.cur=r;PV.err='';AG.view='pos';try{closeModal&&closeModal();}catch(e){}switchSector('agents',document.querySelector('[data-sec=agents]'));setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60);}
 /* רמות ניתוח הבוקר בתרחישי הלייב */

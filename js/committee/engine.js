@@ -8,9 +8,6 @@ function cmtEvents(a){const cat=(ASSET_PROFILES[a]||{}).cat,o=[];try{allEvents()
 const EVWIN={pre:60*6e4,post:60*6e4};
 function evBlockAt(a,t){return cmtEvents(a).find(e=>t>=e.ts-EVWIN.pre&&t<=e.ts+EVWIN.post)||null;}
 /* הקשר שוק לוועדה מתוך נרות שכבר נטענו, חתוך עד רגע מסוים כדי שלא "יציץ לעתיד" */
-function cmtCtxFromSig(a,upto){const s=SIG[a];if(!s||!s.tfs||!s.tfs.H1||!s.tfs.H4)return null;const cut=r=>upto?r.filter(k=>k.t<=upto):r;
- const r1=cut(s.tfs.H1.X.raw),r4=cut(s.tfs.H4.X.raw);if(r1.length<120||r4.length<210)return null;
- const h1=analyze(r1),h4=analyze(r4),X4=mkX(r4,240);return {h1,h4,e200:gEMA(X4,200)[X4.n-1],live:h1.price};}
 async function cmtCtxFetch(a){const [k1,k4]=await Promise.all([getKlines(a,'1h',500),getKlines(a,'4h',500)]);if(!k1||!k4)return null;
  const h1=analyze(k1.data),h4=analyze(k4.data),X4=mkX(k4.data,240);return {h1,h4,e200:gEMA(X4,200)[X4.n-1],live:h1.price};}
 /* הליבה: מקבלת עסקה והקשר, מחזירה פרוטוקול מלא */

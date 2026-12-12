@@ -74,5 +74,4 @@ function lsHTML(asset){
   return `<p class="doc" style="margin-bottom:8px">אלה התנאים שמחכים לראות בגרף, לא המלצות. כל תרחיש נבנה מהרמות של H1/H4 ומתעדכן לפי הנרות, ומקבל "איכות" לפי הטיית טיים-פריים גבוה, נפח ו (כשהגרף החי פתוח) קירות בספר הפקודות, CVD וליקווידציות. <span class="muted">CVD = הפרש בין קנייה אגרסיבית למכירה אגרסיבית. סוויפ = חציית רמה קצרה כדי לאסוף סטופים וחזרה.</span></p>${rows}
   <p class="muted small">מעקב אמיתי: תרחישים שהוצגו ואז הסתיימו (${L.length} סה״כ): ${hit(L)} הגיעו ליעד לפני הביטול. בנכס הזה: ${hit(mine)}. דגימה קטנה, אל תסיק ממנה מוקדם.</p>`;
 }
-function liveScenCard(asset){return `<div class="card" id="lsSig"><div class="card-header"><h3><span class="live-dot"></span>תרחישי לייב: מה מחכים לראות</h3></div>${lsHTML(asset)}</div>`;}
-function renderLS(){const a=currentAsset;const e=$('lsCard');if(e)e.innerHTML=`<div class="card-header"><h3><span class="live-dot"></span>תרחישי לייב: מה מחכים לראות (${esc(ASSET_PROFILES[a].short)})</h3></div>${lsHTML(a)}`;const g=$('lsSig');if(g)g.innerHTML=`<div class="card-header"><h3><span class="live-dot"></span>תרחישי לייב: מה מחכים לראות</h3></div>${lsHTML(a)}`;}
+function renderLS(){const a=currentAsset;const e=$('lsCard');if(e)e.innerHTML=`<div class="card-header"><h3><span class="live-dot"></span>תרחישי לייב: מה מחכים לראות (${esc(ASSET_PROFILES[a].short)})</h3></div>${lsHTML(a)}`;}

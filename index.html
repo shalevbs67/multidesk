@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/ai-room.css">
 <link rel="stylesheet" href="css/committee.css">
+<link rel="stylesheet" href="css/chat.css">
 </head>
 <body>
 <div class="sidebar">
@@ -142,6 +143,10 @@
 <div id="shareModal" class="modal"><div class="modal-content"><h3 style="color:var(--blue);margin-bottom:10px">קישור שיתוף</h3><p class="muted small" style="margin-bottom:10px">העתק ושלח. הנמען יראה את הניתוחים בקריאה בלבד.</p><input type="text" id="shareUrlOutput" readonly onclick="this.select()"><div style="display:flex;gap:10px;margin-top:12px;justify-content:flex-end"><button class="action-btn" onclick="$('shareModal').classList.remove('open')">סגור</button><button class="action-btn btn-accent" onclick="copyShareLink()">העתק קישור</button></div></div></div>
 <div id="glossModal" class="modal" onclick="if(event.target===this)this.classList.remove('open')"><div class="modal-content"><h3 style="margin-bottom:8px">מילון מהיר</h3><input id="gmQ" placeholder="🔍 הקלד מושג (ATR, RSI, סטופ…)" oninput="gmList()"><div id="gmList" style="max-height:55vh;overflow-y:auto;margin-top:8px"></div><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="action-btn" onclick="$('glossModal').classList.remove('open')">סגור</button></div></div></div>
 <button class="gloss-fab" onclick="openGloss('')" title="מילון מושגים">❓</button>
+<button class="cx-fab" onclick="cxOpen()" title="צ'אט: שאל את המערכת">💬</button>
+<div id="cxPanel" class="cx-panel" role="dialog" aria-label="צ'אט פנימי"><div class="cx-top"><b>💬 שאל את המערכת</b><span class="muted small">עונה רק מהנתונים שבמערכת · בלי היסטוריה</span><button class="mini-btn" onclick="cxOpen()">שיחה חדשה</button><button class="mini-btn" onclick="cxClose()">✕</button></div>
+ <div id="cxLog" class="cx-log"></div>
+ <div class="cx-foot"><input id="cxIn" placeholder="למשל: נתח זהב" onkeydown="if(event.key==='Enter')cxSend()"><button class="action-btn btn-accent" onclick="cxSend()">שלח</button><button class="action-btn" onclick="cxClaude()" title="מעתיק הודעה עם הנתונים ופותח את Claude">שלח ל-Claude</button></div></div>
 <div id="quickModal" class="modal" onclick="if(event.target===this)closeQuick()"><div class="modal-content"><div id="quickBody"></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="action-btn" onclick="closeQuick()">סגור</button></div></div></div>
 <div id="sigModal" class="modal" onclick="if(event.target===this)closeSig()"><div class="modal-content wide"><div id="sigBody"></div><div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap" id="sigActs"></div></div></div>
 <script src="https://s3.tradingview.com/tv.js"></script>
@@ -202,5 +207,6 @@
 <script src="js/app/home.js"></script>
 <script src="js/app/command-palette.js"></script>
 <script src="js/app/pwa.js"></script>
+<script src="js/app/chat.js"></script>
 <script src="js/app/main.js"></script>
 </body></html>

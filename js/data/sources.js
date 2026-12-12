@@ -39,5 +39,3 @@ async function altDeriv(a){const A=ALT[a]||{};
  if(A.bybit){try{const j=await hj('https://api.bybit.com/v5/market/tickers?category=linear&symbol='+A.bybit),t=j&&j.result&&j.result.list&&j.result.list[0];if(t&&t.fundingRate!=null){srcMark('Bybit',true);return {t:Date.now(),fr:+t.fundingRate,oi:null,alt:'Bybit'};}}catch(e){}}
  return null;}
 /* כרטיס בריאות מקורות */
-function srcCard(){const rows=Object.entries(SRCH);if(!rows.length)return '';
- return `<h4 style="margin:12px 0 6px">מקורות נתונים חלופיים</h4><p class="muted small">כשבינאנס לא נגיש, המערכת מנסה אוטומטית את Bybit, אחר כך OKX, ולנכסים בלי בורסת קריפטו גם Yahoo דרך פרוקסי ציבורי. נתונים מחלופה לא כוללים נפח קנייה/מכירה אגרסיבי, ולכן אסטרטגיות Taker מנוטרלות שם.</p><div>${rows.map(([n,s])=>`<span class="badge ${s.ok?'b-w':'b-hi'}">${n}: ${s.ok?'עבד':'נכשל'} · ${new Date(s.t).toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit'})}</span> `).join('')}</div>`;}
