@@ -21,6 +21,7 @@ function tick(){const c=$('clockChip');if(c)c.textContent='🕒 '+new Date().toL
  window.addEventListener('beforeunload',()=>{try{localStorage.setItem(MD_KEY,JSON.stringify(appData));}catch(e){}});
  window.addEventListener('resize',()=>{if(currentSector==='performance')drawEquityCurve();});
  initPWA();
+ wireSecretDoor();
  if(par.get('view'))showView(par.get('view'));
  if(par.get('room')&&!appData.arena.room){const b=document.querySelector('button[onclick*="\'arena\'"]');switchSector('arena',b);}
 })();

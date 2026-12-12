@@ -192,3 +192,13 @@ test('מפרט חוזים MT5: שווי לוט ותנועה לכל נכס, לו�
     noErrors(errors, 'מפרט חוזים');
   } finally { await close(); }
 });
+
+test('כניסה נסתרת: אין קישור גלוי למתחם, לחיצה כפולה על "פח מיחזור" בהגנה על ההון נכנסת', async () => {
+  const { page, close } = await openApp({});
+  try {
+    const visible = await page.evaluate(() => [...document.querySelectorAll('a[href*="world"]')].length);
+    assert.strictEqual(visible, 0, 'יש קישור גלוי למתחם');
+    await page.evaluate(() => { const b = document.querySelector('button[onclick*="\'protect\'"]'); switchSector('protect', b); });
+    await Promise.all([page.waitForURL(/world\/index\.html/, { timeout: 15000 }), page.dblclick('#trashTitle')]);
+  } finally { await close(); }
+});

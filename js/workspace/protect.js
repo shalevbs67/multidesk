@@ -23,3 +23,12 @@ function processAiSync(){try{let t=$('aiJsonInput').value.trim().replace(/^```(j
  if(j.method)appData.method=S(j.method,3000);saveData();closeAiModal();$('aiJsonInput').value='';toast('נטענו '+n+' פריטים');}catch(e){toast('JSON לא תקין. ודא שהדבקת את הבלוק המלא.');}}
 function exportToCSV(){const rows=[['זמן','נכס','TF','כיוון','כניסה','סטופ','TP1','TP2','TP3','ציון','דרגה','סטטוס','R']];appData.signals.slice().sort((a,b)=>b.t-a.t).forEach(s=>rows.push([new Date(s.t).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem'}),s.asset,s.tf,s.d>0?'Long':'Short',s.e,s.sl,...s.tp,s.score,s.grade,s.st,s.R]));
  const csv='﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='signals-'+dayKey()+'.csv';document.body.appendChild(a);a.click();a.remove();}
+
+// כניסה נסתרת למתחם התלת-ממדי: לחיצה כפולה (או 3 הקשות מהירות בנייד) על הכותרת "פח מיחזור" בסקטור הגנה על ההון.
+// אין לזה שום סימן בממשק. זה הסתרה ולא אבטחה: מי שיודע את הכתובת world/index.html יכול להיכנס.
+function wireSecretDoor(){
+ const el=document.getElementById('trashTitle');if(!el||el.dataset.door)return;el.dataset.door='1';
+ const go=()=>{location.href='world/index.html';};let taps=[];
+ el.addEventListener('dblclick',go);
+ el.addEventListener('touchend',()=>{const t=Date.now();taps=taps.filter(x=>t-x<900);taps.push(t);if(taps.length>=3){taps=[];go();}},{passive:true});
+}
