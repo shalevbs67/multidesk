@@ -76,3 +76,16 @@ test('בדפדפן: השולחן היומי טוען 6 נכסים, מריץ Time
   assert.doesNotMatch(await app.page.$eval('#ddRoot', e => e.innerText), /\$5|מושהה|לוט/, 'שארית של כלל ה-$5');
   assert.deepStrictEqual(app.errors, [], app.errors.join('\n'));
 });
+
+test('מדדי הקשר (VIX, דולר): ערך ושינוי מהקובץ; קובץ חסר = "לא זמין", בלי אומדן', async () => {
+  const d0 = Date.parse('2026-12-10T14:30:00Z'), d1 = Date.parse('2026-12-11T14:30:00Z');
+  const vix = { sym: '^VIX', iv: '5m', at: d1 + 6e5, t: [d0, d0 + 3e5, d1, d1 + 3e5], o: [17, 17, 18, 18], h: [17, 17, 18, 18], l: [17, 17, 18, 18], c: [16.5, 17.2, 18.1, 18.4], v: [0, 0, 0, 0] };
+  await app.page.route(/data\/market\/VIX\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(vix) }));
+  await app.page.route(/data\/market\/DXY\.json/, r => r.fulfill({ status: 404, body: 'nope' }));
+  const r = await ev(async () => { await ctxLoad(true); ddRender(); return { vix: CTX.d.vix, dxy: CTX.d.dxy, txt: document.getElementById('ddRoot').innerText, bad: ctxParse({ t: [1], c: [null] }) }; });
+  assert.strictEqual(r.vix.v, 18.4); assert.strictEqual(r.vix.prev, 17.2); assert.strictEqual(+r.vix.ch.toFixed(6), 1.2); assert.strictEqual(r.vix.t, d1 + 3e5);
+  assert.strictEqual(r.dxy, null); assert.strictEqual(r.bad, null);
+  assert.match(r.txt, /הקשר בלבד \(לא משפיע על איתותים\)/);
+  assert.match(r.txt, /מדד הדולר: לא זמין/);
+  await app.page.unroute(/data\/market\/VIX\.json/); await app.page.unroute(/data\/market\/DXY\.json/);
+});

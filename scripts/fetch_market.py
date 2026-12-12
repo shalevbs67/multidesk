@@ -7,7 +7,10 @@
 """
 import json, os, sys, time, urllib.request, urllib.error
 
-SYMBOLS = {"GC=F": "זהב", "SI=F": "כסף", "BTC-USD": "ביטקוין", "ETH-USD": "את'ריום", "^NDX": "נאסד\"ק 100", "^GSPC": "S&P 500"}
+SYMBOLS = {"GC=F": "זהב", "SI=F": "כסף", "BTC-USD": "ביטקוין", "ETH-USD": "את'ריום", "^NDX": "נאסד\"ק 100", "^GSPC": "S&P 500",
+           "^VIX": "VIX (הקשר בלבד)", "DX-Y.NYB": "מדד הדולר (הקשר בלבד)"}
+# שמות קבצים קבועים לסמלי ההקשר (השאר: הסמל עם _ במקום תווים מיוחדים)
+FILES = {"^VIX": "VIX", "DX-Y.NYB": "DXY"}
 # מדדים: 60 יום (צריך 15+ סשנים ל-Time Machine). השאר גיבוי בלבד: 10 ימים, כדי שהקבצים יישארו קטנים
 RANGE = {"^NDX": "60d", "^GSPC": "60d"}
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "market")
@@ -60,7 +63,7 @@ def main():
             print("| %s | %s | yes | %d | %s | %s | %s |" % (sym, name, len(cols["t"]), last, meta.get("exchangeName"), meta.get("instrumentType")))
             if not verify and cols["t"]:
                 doc = dict(cols, sym=sym, iv="5m", at=int(time.time() * 1000))
-                with open(os.path.join(OUT, "".join(ch if ch.isalnum() else "_" for ch in sym) + ".json"), "w") as f:
+                with open(os.path.join(OUT, FILES.get(sym) or "".join(ch if ch.isalnum() else "_" for ch in sym)) + ".json", "w") as f:
                     json.dump(doc, f, separators=(",", ":"))
         except Exception as e:
             bad += 1

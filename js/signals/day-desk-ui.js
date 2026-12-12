@@ -20,7 +20,7 @@ function ddNewsInfo(asset,now){const ev=ddMacroEvents(asset,now),near=ev.find(e=
 /* ---------- טעינה ---------- */
 async function ddRefresh(force){if(DDUI.busy)return;DDUI.busy=true;DDUI.err='';ddRender();
  try{await Promise.all(Object.keys(DD_ASSETS).map(async a=>{try{const d=await ddBars(a,force);DDUI.res[a]=d?Object.assign(ddAnalyze(a,d.bars,Date.now()),{src:d.src}):{asset:a,fail:true};}catch(e){DDUI.res[a]={asset:a,fail:true,err:String(e&&e.message||e)};}}));
-  const sel=ddSel();await Promise.all([ddHeadlines(DD_NEWSQ[sel]),ddHeadlines(DD_MACROQ)]);}
+  const sel=ddSel();await Promise.all([ddHeadlines(DD_NEWSQ[sel]),ddHeadlines(DD_MACROQ),ctxLoad(force)]);}
  finally{DDUI.busy=false;}ddRender();}
 function ddSel(){return DDUI.sel&&DD_ASSETS[DDUI.sel]?DDUI.sel:(DD_ASSETS[currentAsset]?currentAsset:'XAUUSD');}
 function ddPick(a){DDUI.sel=a;ddRender();Promise.all([ddHeadlines(DD_NEWSQ[a]),ddHeadlines(DD_MACROQ)]).then(()=>{if(DDUI.sel===a)ddRender();});}
@@ -52,6 +52,7 @@ function ddAnchorDetail(a,an,s,scan){const A=DD_ANCHORS[an];if(!s)return '';
  if(pl&&!pl.ok)exit=`<span class="r">${esc(pl.why)}</span>`;
  else if(pl){const w=s.walk;exit=`<div class="kv"><div><span>כניסה</span>${fmtP(pl.e)}</div><div><span>סטופ (אמצע הטווח)</span><b class="r">${fmtP(pl.stop)}</b></div>${pl.tp.map((t,i)=>`<div><span>TP${i+1} (${pl.rs[i]}R)</span><b class="g">${fmtP(t)}</b></div>`).join('')}</div>`+
   (w?`<p class="small" style="margin-top:6px">מה קרה מאז: ${w.stopped?(w.reached?`הגיע ל-TP${w.reached} ואז חזר לסטופ`:'<b class="r">נגע בסטופ</b>'):w.reached?`<b class="g">הגיע ל-TP${w.reached}</b>`:'פתוח, עוד לא נגע בסטופ או ב-TP1'}.</p>`:'');}
+ exit+=smcDeskBlock(a,s);
  /* 5. Time Machine */
  let tm='<span class="muted small">רץ ברגע שיש כניסה.</span>';
  if(s.sim){const v=s.verdict;tm=`<div><b class="${v.k==='up'?'g':v.k==='down'?'r':''}">${esc(v.t)}</b></div>
@@ -67,7 +68,7 @@ function ddAnchorDetail(a,an,s,scan){const A=DD_ANCHORS[an];if(!s)return '';
 function ddRender(){const box=$('ddRoot');if(!box)return;const a=ddSel(),r=DDUI.res[a],p=ASSET_PROFILES[a]||{name:a},now=Date.now();
  let h=`<div class="card"><div class="card-header"><div><h3>שולחן יומי · 6 תפקידים</h3><div class="muted small">פריצת טווח הפתיחה (15 דק') אחרי פתיחת לונדון וניו יורק, על נרות 5 דקות. לחץ על נכס לפירוט.</div></div><button class="mini-btn" onclick="ddRefresh(true)" ${DDUI.busy?'disabled':''}>${DDUI.busy?'טוען…':'🔄 רענן'}</button></div>
  <div class="table-wrapper"><table><thead><tr><th>נכס</th><th>מחיר</th><th>לונדון ${ddHm(ddAnchorTimes('london',now,0)[0])}</th><th>ניו יורק ${ddHm(ddAnchorTimes('ny',now,0)[0])}</th><th>מקור</th></tr></thead><tbody>${Object.keys(DD_ASSETS).map(ddRow).join('')}</tbody></table></div>
- <p class="muted small" style="margin-top:8px">הסיכויים מחושבים מהנרות של הנכס עצמו בחודש האחרון. הם תיאור של העבר, לא תחזית: חדשות ואירועים יכולים לעשות מה שהחודש האחרון לא עשה.</p></div>`;
+ <p class="muted small" style="margin-top:8px">הסיכויים מחושבים מהנרות של הנכס עצמו בחודש האחרון. הם תיאור של העבר, לא תחזית: חדשות ואירועים יכולים לעשות מה שהחודש האחרון לא עשה.</p>${CTX.ts?ctxHtml():''}</div>`;
  if(r&&r.scan){const S=r.scan,N=ddNewsInfo(a,now);
   const scan=`מחיר ${fmtP(S.px)} · מגמת H1: <b class="${S.trend>0?'g':S.trend<0?'r':''}">${S.trend>0?'עולה':S.trend<0?'יורדת':'אין מגמה ברורה'}</b> <span dir="ltr">(EMA20 ${fmtP(S.e20)} / EMA50 ${fmtP(S.e50)})</span><br>טווח אתמול: ${S.pdl!=null?fmtP(S.pdl)+' – '+fmtP(S.pdh):'—'} · ATR(5 דק'): ${fmtP(S.atr)}`;
   const nl=L=>L.length?'<ul class="doc" style="padding-right:16px;margin:4px 0">'+L.slice(0,4).map(i=>`<li><a href="${esc(i.u)}" target="_blank" rel="noopener noreferrer">${esc(i.h)}</a></li>`).join('')+'</ul>':'<span class="muted small">אין כותרות זמינות כרגע.</span>';

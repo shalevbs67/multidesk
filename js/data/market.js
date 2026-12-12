@@ -24,5 +24,5 @@ async function refreshAsset(force){
    const an={ts:Date.now(),src:out.src,tf:{}};TFORD.forEach(k=>{if(out.tfs[k])an.tf[k]=analyze(out.tfs[k].X.raw);});AN[asset]=an;}
   SIG[asset]=out;if(!out.fail)trackAndRegister(asset,out);
  }catch(e){setNet(false);}finally{SIG._busy=null;}
- renderAnalysis();renderHot();if(currentSector==='signals')renderSignalsUI();
+ renderAnalysis();renderSmcChart();renderHot();if(currentSector==='signals')renderSignalsUI();
 }
