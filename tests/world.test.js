@@ -59,7 +59,7 @@ test('דיון מלא: טיעונים, התנגדויות, הצבעה וסיכו
       const spoke = new Set(d.msgs.map(m => m.who)), kinds = new Set(d.msgs.map(m => m.kind)), sum = d.msgs.find(m => m.kind === 'summary');
       d.ask('exit', 'איפה הסטופ?'); d.connect('smc', 'devil'); d.skip();
       const ans = d.msgs.find(m => m.kind === 'answer'), feed = document.querySelectorAll('#dFeed .msg').length;
-      return { nIds: ids.length, rows: sum && sum.result.rows.length, wOk: sum && sum.result.rows.every(x => x.w >= 0.5 && x.w <= 1.5), pred: JSON.parse(localStorage.getItem('mdw.preds') || '[]').some(p => p.src === 'debate' && p.asset === 'BTC'), missing: ids.filter(i => !spoke.has(i)), kinds: [...kinds], verdict: sum && sum.result.v, sumText: sum && sum.text, ans: ans && ans.text, n: d.msgs.length, feed, dbl: d.msgs.filter(m => /\.\.(?!\.)/.test(m.text || '')).map(m => m.text) };
+      return { nIds: ids.length, rows: sum && sum.result.rows.length, wOk: sum && sum.result.rows.every(x => x.w >= 0.5 && x.w <= 1.6), pred: JSON.parse(localStorage.getItem('mdw.preds') || '[]').some(p => p.src === 'debate' && p.asset === 'BTC'), missing: ids.filter(i => !spoke.has(i)), kinds: [...kinds], verdict: sum && sum.result.v, sumText: sum && sum.text, ans: ans && ans.text, n: d.msgs.length, feed, dbl: d.msgs.filter(m => /\.\.(?!\.)/.test(m.text || '')).map(m => m.text) };
     });
     assert.strictEqual(r.nIds, 14);
     assert.deepStrictEqual(r.missing, [], 'סוכנים שלא דיברו');
@@ -200,5 +200,55 @@ test('כניסה נסתרת: אין קישור גלוי למתחם, לחיצה �
     assert.strictEqual(visible, 0, 'יש קישור גלוי למתחם');
     await page.evaluate(() => { const b = document.querySelector('button[onclick*="\'protect\'"]'); switchSector('protect', b); });
     await Promise.all([page.waitForURL(/world\/index\.html/, { timeout: 15000 }), page.dblclick('#trashTitle')]);
+  } finally { await close(); }
+});
+
+test('מנוע החשיבה: איכות נתונים, מוניטין, משטר, כללי זהירות, זיכרון אפיזודי, חיזוק יזום, פיצול, לפיד ובלי חזרות', async () => {
+  const { page, errors, close } = await openWorld();
+  try {
+    const r = await page.evaluate(async () => {
+      const w = window.__world, M = await import('./js/mind.js'), learn = await import('./js/learn.js'), agents = await import('./js/agents.js'), t = w.talk;
+      let n = 0; while (learn.histStep() && n < 6000) n++;
+      const dq = w.S && ['XAU', 'XAG', 'BTC', 'ETH', 'NQ', 'SPX', 'OIL', 'EUR', 'ILS'].map(id => M.dataQuality(id));
+      const thinks = agents.AGENTS.map(a => [a.id, M.think(a.id, 'BTC')]).filter(([, x]) => x);
+      const noFlip = thinks.every(([id, x]) => x.v.stance === agents.viewOf(id, 'BTC').stance);
+      const confOk = thinks.filter(([, x]) => M.isDirView(x.v)).every(([, x]) => x.conf >= 10 && x.conf <= 95);
+      const rep = M.reputation('scanner', 'BTC'), mem = M.recall('BTC'), cx = M.complexity('trade', 'BTC');
+      const rules = agents.AGENTS.map(a => M.cautionRules(a.id)).flat();
+      const reg = M.regimeFit('scanner', 'BTC');
+      // חיזוק יזום
+      const A = agents.agentById('mom'), TA = M.think('mom', 'BTC'); const before = w.feed.length;
+      t.reinforce('trade', A, 'BTC', TA, { depth: 2, why: ['בדיקה'] }, 'פתיחת בדיקה ' + Date.now());
+      for (let k = 0; k < 30; k++) { t.rooms.trade.t = 0; t.update(0.01); }
+      const msgs = w.feed.slice(before), req = msgs.some(m => m.kind === 'request'), reinfMarked = msgs.filter(m => m.kind === 'reinforce').every(m => m.reinf);
+      // פיצול חקירה
+      const S = agents.agentById('scanner'), sp = t.split('trade', S, 'BTC', M.think('scanner', 'BTC'), { depth: 3, why: ['בדיקה'] }, agents.agentsIn('trade'), 'פתיחת פיצול ' + Date.now());
+      for (let k = 0; k < 40; k++) { t.rooms.trade.t = 0; t.update(0.01); }
+      const kinds = new Set(w.feed.slice(before).map(m => m.kind));
+      // לפיד
+      M.leaveTorch('risk', 'vol', 'BTC', 'סגירת שעה מעל ' + Math.round(w.market.BTC.price * 1.01));
+      const tt = M.takeTorch('risk', 'x'); const ok = tt && t.torchTurn('risk', tt, agents.agentsIn('risk'));
+      for (let k = 0; k < 10; k++) { t.rooms.risk.t = 0; t.update(0.01); }
+      const torchMsg = w.feed.filter(m => m.kind === 'torch').pop();
+      // בלי חזרות
+      M.mark('lab', 'משפט לבדיקה 123'); const fr = M.fresh('lab', 'משפט לבדיקה 456');
+      const bad = w.feed.map(m => m.text).filter(x => /undefined|NaN|\.\.(?!\.)|[:,]\./.test(x));
+      return { dq, noFlip, confOk, rep, mem: mem && { n: mem.n, up: mem.up, dn: mem.dn, assets: mem.assets.length }, depth: cx.depth, rulesOk: rules.every(x => x.cut > 0 && x.cut <= 20 && x.n >= 15), reg: reg.f, req, reinfMarked, sp, kinds: [...kinds], torch: !!ok, torchText: torchMsg && torchMsg.text, fr, bad: bad.slice(0, 3), errs: w.errors };
+    });
+    for (const q of r.dq) { assert.ok(q.score >= 0 && q.score <= 100 && q.label && q.why.length, 'איכות נתונים: ' + JSON.stringify(q)); }
+    assert.ok(r.noFlip, 'מנוע החשיבה הפך כיוון');
+    assert.ok(r.confOk, 'ביטחון מחוץ לטווח');
+    assert.ok(r.rep.score >= 5 && r.rep.score <= 95 && r.rep.n > 0, 'מוניטין: ' + JSON.stringify(r.rep));
+    assert.ok(r.mem && r.mem.n >= 5 && r.mem.up + r.mem.dn <= 1 && r.mem.assets >= 1, 'זיכרון אפיזודי: ' + JSON.stringify(r.mem));
+    assert.ok([1, 2, 3].includes(r.depth));
+    assert.ok(r.rulesOk, 'כללי זהירות');
+    assert.ok(r.reg >= 0.8 && r.reg <= 1.2);
+    assert.ok(r.req, 'אין בקשת חיזוק'); assert.ok(r.reinfMarked, 'חיזוק לא מסומן');
+    assert.ok(r.sp && r.kinds.includes('split') && r.kinds.includes('synth'), 'פיצול: ' + r.kinds);
+    assert.ok(r.torch && /הנקודה הפתוחה/.test(r.torchText) && /ATR|על הרמה/.test(r.torchText), 'לפיד: ' + r.torchText);
+    assert.strictEqual(r.fr, false, 'אותו משפט עם מספר אחר נחשב חדש');
+    assert.deepStrictEqual(r.bad, []);
+    assert.deepStrictEqual(r.errs, []);
+    noErrors(errors, 'מנוע החשיבה');
   } finally { await close(); }
 });

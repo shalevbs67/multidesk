@@ -93,7 +93,7 @@ const R = [
 const SKINS = ['#f1c3a0', '#e0ac8a', '#d9a07c', '#c68863', '#b97a56', '#8d5a3b', '#f3cfb3', '#e6b48f', '#a86b48'];
 const HAIRS = ['#1a1a1a', '#2b1b12', '#3e2a1c', '#6d3b1f', '#d4a24c', '#9e9e9e', '#4e2c16', '#5d4037', '#111'];
 const STY = { f: ['long', 'bun', 'curly', 'long', 'bun'], m: ['short', 'short', 'bald', 'curly', 'mohawk', 'short'] };
-const COLORS = ['#4fc3f7', '#ffb74d', '#81c784', '#ba68c8', '#4db6ac', '#e57373', '#f06292', '#90a4ae', '#ffd54f', '#aed581', '#ff8a65', '#9fa8da', '#80deea', '#ce93d8'];
+const COLORS = ['#6ea8d8', '#cf9f5c', '#7fae86', '#ba68c8', '#5fa39b', '#c97a76', '#c27a95', '#90a4ae', '#d4a64a', '#9fb880', '#cc8a6c', '#99a1c6', '#80deea', '#ce93d8'];
 const PANTS = ['#262c3a', '#2d2a26', '#1f2f45', '#3a3a3a', '#463a2e'];
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = c => Math.max(0, Math.min(255, Math.round(c * k))); return '#' + [f(n >> 16), f(n >> 8 & 255), f(n & 255)].map(x => x.toString(16).padStart(2, '0')).join(''); };

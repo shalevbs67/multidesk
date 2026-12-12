@@ -11,11 +11,27 @@ const SV = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return 
 const archive = (k, items) => { if (!items.length) return; const a = LS(k + '.archive', []); SV(k + '.archive', a.concat(items)); };
 
 // ================= דיוק היסטורי =================
-export const H = { done: 0, total: 0, acc: {}, byAsset: {}, cal: {}, at: 0, ready: false };
+export const H = { done: 0, total: 0, acc: {}, byAsset: {}, cal: {}, reg: {}, cond: {}, at: 0, ready: false };
+const HV = 2; // גרסת מבנה המטמון: 2 = כולל דיוק לפי משטר ולפי תנאי
+// משטר שוק: תנודתיות חריגה / מגמה בטווח הגבוה / דשדוש
+export function regimeOf(r1, r4) { if (!r1) return null; if (r1.atrRatio > 1.6) return 'hivol'; const t = (r4 || r1).trend; return t === 'up' || t === 'down' ? 'trend' : 'range'; }
+export const REG_HE = { hivol: 'תנודתיות חריגה', trend: 'מגמה', range: 'דשדוש' };
+// תנאים שבהם עמדה עלולה להיות חלשה יותר (נבדק על העבר לכל סוכן בנפרד)
+export function condsOf(stance, r1, r4) {
+  if (!r1 || stance === 'neutral') return []; const L = stance === 'long', out = [], t4 = (r4 || r1).trend;
+  if ((L && t4 === 'down') || (!L && t4 === 'up')) out.push('against4h');
+  if ((L && r1.stretch > 3) || (!L && r1.stretch < -3)) out.push('chase');
+  if ((L && r1.rsi > 70) || (!L && r1.rsi < 30)) out.push('rsiChase');
+  if (r1.atrRatio < 0.7) out.push('lowvol');
+  return out;
+}
+export const COND_HE = { against4h: 'העמדה נגד מגמת 4 שעות', chase: 'המחיר מתוח מעל 3 ATR מהממוצע בכיוון העמדה', rsiChase: 'RSI קיצוני בכיוון העמדה', lowvol: 'תנודתיות נמוכה מאוד' };
 let jobs = null;
 const cached = LS('mdw.hist', null);
-if (cached && Date.now() - cached.at < 12 * 36e5) Object.assign(H, cached, { ready: true });
-function rec(ag, asset, ok, conf) {
+if (cached && cached.v === HV && Date.now() - cached.at < 12 * 36e5) Object.assign(H, cached, { ready: true });
+function rec(ag, asset, ok, conf, reg, conds) {
+  const bump = (o, k) => { const x = o[k] = o[k] || { h: 0, n: 0 }; x.n++; if (ok) x.h++; };
+  if (reg) bump(H.reg[ag] = H.reg[ag] || {}, reg); for (const c of conds || []) bump(H.cond[ag] = H.cond[ag] || {}, c);
   const a = H.acc[ag] = H.acc[ag] || { h: 0, n: 0 }; a.n++; if (ok) a.h++;
   const b = (H.byAsset[ag] = H.byAsset[ag] || {})[asset] = (H.byAsset[ag] || {})[asset] || { h: 0, n: 0 }; b.n++; if (ok) b.h++;
   const k = Math.min(4, Math.floor(conf / 20)), c = (H.cal[ag] = H.cal[ag] || [0, 0, 0, 0, 0].map(() => ({ h: 0, n: 0 })))[k]; c.n++; if (ok) c.h++;
@@ -23,7 +39,7 @@ function rec(ag, asset, ok, conf) {
 function buildJobs() {
   jobs = [];
   for (const a of ASSETS) { const s = market[a.id]; if (!s || !s.k1h || s.k1h.length < 200) continue; for (let i = 150; i < s.k1h.length - 24; i += 9) jobs.push([a.id, i]); }
-  H.total = jobs.length; H.done = 0; H.acc = {}; H.byAsset = {}; H.cal = {};
+  H.total = jobs.length; H.done = 0; H.acc = {}; H.byAsset = {}; H.cal = {}; H.reg = {}; H.cond = {};
 }
 export const histRunning = () => !!jobs && jobs.length > 0;
 // צעד אחד ברקע: נקודת זמן אחת בעבר, כל הסוכנים שעדשתם מבוססת מחיר
@@ -35,13 +51,13 @@ export function histStep() {
     const k1h = s.k1h.slice(0, i + 1), r1 = analyze(k1h);
     if (r1) {
       const fake = { id, k1h, k5: k1h, price: k1h[i].c, rep1h: r1, rep5: r1, rep4h: analyze(aggregate(k1h, 4 * 36e5)), chg: 0, src: 'היסטוריה', hist: true };
-      const move = (s.k1h[i + 24].c - k1h[i].c) / r1.atr, saved = market[id]; market[id] = fake;
-      try { for (const ag of AGENTS) { if (!PRICE_LENSES.has(ag.lens)) continue; const v = viewOf(ag.id, id); if (v.stance === 'neutral') continue; rec(ag.id, id, Math.abs(move) > 0.25 && Math.sign(move) === (v.stance === 'long' ? 1 : -1), v.conf); } }
+      const move = (s.k1h[i + 24].c - k1h[i].c) / r1.atr, saved = market[id], reg = regimeOf(r1, fake.rep4h); market[id] = fake;
+      try { for (const ag of AGENTS) { if (!PRICE_LENSES.has(ag.lens)) continue; const v = viewOf(ag.id, id); if (v.stance === 'neutral') continue; rec(ag.id, id, Math.abs(move) > 0.25 && Math.sign(move) === (v.stance === 'long' ? 1 : -1), v.conf, reg, condsOf(v.stance, r1, fake.rep4h)); } }
       finally { market[id] = saved; }
     }
   }
   H.done++;
-  if (!jobs.length) { H.ready = true; H.at = Date.now(); SV('mdw.hist', { acc: H.acc, byAsset: H.byAsset, cal: H.cal, at: H.at, done: H.done, total: H.total }); }
+  if (!jobs.length) { H.ready = true; H.at = Date.now(); SV('mdw.hist', { v: HV, acc: H.acc, byAsset: H.byAsset, cal: H.cal, reg: H.reg, cond: H.cond, at: H.at, done: H.done, total: H.total }); }
   return true;
 }
 export function restartHist() { jobs = null; H.ready = false; }

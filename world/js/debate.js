@@ -4,7 +4,8 @@ import { AGENTS, agentById, allViews, viewOf, G, stanceHe, MKEY, nextEvent, hour
 import { byId, market, morning } from './data.js';
 import { fmt } from './ta.js';
 import { factFor, notes } from './knowledge.js';
-import { weight, accOf, savePrediction, addLesson } from './learn.js';
+import { accOf, savePrediction, addLesson } from './learn.js';
+import { weightNow as weight, dataQuality, reputation } from './mind.js';
 
 const name = id => id === 'you' ? 'אתה' : (agentById(id) || { name: 'מערכת' }).name;
 const pick = (arr, i) => arr[i % arr.length];
@@ -34,7 +35,7 @@ export class Debate {
     for (const id of order) {
       const v = this.v(id); if (!v) continue;
       const w = weight(id, this.asset), acc = accOf(id, this.asset);
-      this.say(id, 'argue', j(v.headline, v.args[0], acc.n >= 15 ? `(בעבר צדקתי ב-${Math.round(acc.p * 100)}% מ-${acc.n} פעמים על ${a.name})` : ''), { stance: v.stance, conf: v.conf, w });
+      this.say(id, 'argue', j(v.headline, v.args[0], acc.n >= 15 ? `(בעבר צדקתי ב-${Math.round(acc.p * 100)}% מ-${acc.n} פעמים על ${a.name}, ${reputation(id, this.asset).text})` : ''), { stance: v.stance, conf: v.conf, w });
     }
     // מחלוקות: לונג מול שורט, ואחר כך כיוון מול ניטרלי. בטון של למידה
     const isMeta = v => (v.tags || []).includes('meta'), dv0 = v => (agentById(v.agent) || {}).lens === 'devil';
@@ -164,6 +165,8 @@ export class Debate {
   summaryText(r) {
     const a = byId(this.asset), changed = Object.entries(this.stances).filter(([, s]) => s.changed).map(([id]) => name(id));
     let t = `סיכום על ${a.name}: ${r.v}. ${r.cons}% מהמשקל ב${stanceHe(r.dir)} (לונג ${r.L} · שורט ${r.S} · ניטרלי ${r.N}).`;
+    const dq = dataQuality(this.asset), reinf = this.msgs.filter(m => m.kind === 'support').length;
+    t += ` איכות נתונים ${dq.score}/100 (${dq.label}).${reinf ? ` ${reinf} חיזוקים בדיון.` : ''}`;
     if (r.why.length) t += ` הרוב ב${stanceHe(r.dir)}, אבל יש בלמים: ${r.why.join(', ')}. לכן לחכות לכניסה טובה יותר.`;
     if (changed.length) t += ` שינו עמדה בדיון: ${changed.join(', ')}.`;
     if (r.plan && r.v !== 'לוותר') t += ` אם נכנסים: ${stanceHe(r.plan.dir)} ב-${fmt(r.plan.entry)}, סטופ ${fmt(r.plan.stop)}, יעדים ${r.plan.tps.map(fmt).join(' / ')}.`;

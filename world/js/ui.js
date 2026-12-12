@@ -2,6 +2,7 @@
 import { AGENTS, agentById, agentsIn, viewOf, stanceHe, G, nextEvent, PRICE_LENSES } from './agents.js';
 import { ASSETS, byId, market, morning, setReplay, exitReplay, realOf, inReplay } from './data.js';
 import { DEF as SPEC_DEF, SOURCES as SPEC_SRC, spec, userSpec, saveSpec, account, saveAccount, row as specRow, money, lotsFor, moneyFor } from './specs.js';
+import { think, recallText, cautionRules, complexity, torchList, weightNow } from './mind.js';
 import { ROOMS, roomById } from './scene.js';
 import { feed, ASKS } from './talk.js';
 import { lessons, setLesson, trades, openTrade, closeTrade, updateTrade, tradeStatus, league, verdictStats, H as HIST } from './learn.js';
@@ -14,7 +15,7 @@ import * as D from './draw.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const stCls = s => s === 'long' ? 'long' : s === 'short' ? 'short' : 'neu';
-const KIND = { lesson: 'מה לומדים', share: 'משתף', add: 'מוסיף', critique: 'ביקורת בונה', conclude: 'מסקנה', delegate: 'מעביר למומחה', ask: 'שאלה', report: 'דיווח', open: 'פתיחה', argue: 'טיעון', support: 'חיזוק', challenge: 'התנגדות', reply: 'תשובה', concede: 'שינוי עמדה', evidence: 'ראיה מהעבר', constraint: 'תנאי סיכון', note: 'מהלוח שלך', question: 'שאלה', answer: 'תשובה', vote: 'הצבעה', summary: 'סיכום', system: '' };
+const KIND = { reinforce: '＋ חיזוק', request: 'מבקש חיזוק', split: 'פיצול חקירה', synth: 'סיכום משוקלל', torch: 'העברת לפיד', memory: 'זיכרון אפיזודי', caution: 'כלל זהירות', regime: 'משטר שוק', remote: 'מרחוק', lesson: 'מה לומדים', share: 'משתף', add: 'מוסיף', critique: 'ביקורת בונה', conclude: 'מסקנה', delegate: 'מעביר למומחה', ask: 'שאלה', report: 'דיווח', open: 'פתיחה', argue: 'טיעון', support: 'חיזוק', challenge: 'התנגדות', reply: 'תשובה', concede: 'שינוי עמדה', evidence: 'ראיה מהעבר', constraint: 'תנאי סיכון', note: 'מהלוח שלך', question: 'שאלה', answer: 'תשובה', vote: 'הצבעה', summary: 'סיכום', system: '' };
 
 export class UI {
   constructor(S, hooks) {
@@ -48,11 +49,19 @@ export class UI {
         <div class="card"><h4>מה יבטל את זה</h4><p>${esc(v.invalid || '—')}</p></div>
         ${v.note ? `<div class="card note"><h4>מההערה שלך</h4><p>${esc(v.note)}</p></div>` : ''}
       </div>
+      <h4 class="sec">מנוע החשיבה</h4><div class="cards" id="agMind"></div>
       <div class="row"><span>השווה עם</span>${this.agentSel('cmpWith', id === 'risk' ? 'devil' : 'risk', id)}<button class="b" id="cmpGo">השווה</button><button class="b" id="conGo">חבר לוויכוח</button></div>
       <h4 class="sec">יומן סריקה (חי)</h4><ol class="log" id="agLog"></ol>
       <p class="src">מקור: ${esc(v.src || 'אין מקור')}. מנוע חוקים, לא בינה מלאכותית. כל מספר מחושב מהנרות.</p>`, 'wide');
     const draw = () => { const vv = viewOf(id, $('#agAsset').value, ag.lens === 'devil' ? agentsIn(ag.room).filter(a => a.id !== id).map(a => viewOf(a.id, $('#agAsset').value)) : undefined); D.agentScreen($('#agCv').getContext('2d'), 1600, 1000, ag, vv, S.logs[id] || []); $('#agLog').innerHTML = (S.logs[id] || []).slice(-12).reverse().map(l => `<li><time>${new Date(l.t).toLocaleTimeString('he-IL')}</time> <i class="${stCls(l.stance)}"></i>${esc(l.text)}</li>`).join(''); };
-    draw(); this.live = { go: draw, every: 1500, t: 0 };
+    const mind = () => { const as = $('#agAsset').value, T = think(id, as); if (!T) return; const rules = cautionRules(id), cx = complexity(ag.room, as), mem = recallText(as), tor = torchList(ag.room).filter(t => t.id === as);
+      $('#agMind').innerHTML = `<div class="card"><h4>מוניטין ומשקל</h4><p>${esc(T.rep.text)}</p><p class="muted">משקל בדיון: ×${weightNow(id, as).toFixed(2)} (דיוק × התאמה למשטר)</p></div>
+        <div class="card"><h4>ביטחון אחרי התאמות</h4><p><b>${T.conf}%</b> (גולמי ${T.conf0}%)</p>${T.notes.length ? `<ul>${T.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p class="muted">בלי התאמות כרגע</p>'}</div>
+        <div class="card"><h4>איכות נתונים: ${T.dq.score}/100 (${T.dq.label})</h4><ul>${T.dq.why.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>
+        <div class="card"><h4>כללי זהירות שנלמדו</h4>${rules.length ? `<ul>${rules.map(r => `<li>${esc(r.text)} → מינוס ${r.cut}</li>`).join('')}</ul>` : '<p class="muted">אין: אין תנאי שבו הדיוק נמוך משמעותית (או שהמדגם קטן)</p>'}<p class="muted">כלל זהירות מוריד ביטחון. הוא לא הופך כיוון.</p></div>
+        <div class="card"><h4>זיכרון אפיזודי</h4><p>${esc(mem || 'אין מספיק היסטוריה להשוואה')}</p></div>
+        <div class="card"><h4>עומק חשיבה בחדר</h4><p>רמה ${cx.depth} מתוך 3${cx.why.length ? ': ' + esc(cx.why.join(', ')) : ''}</p>${tor.length ? `<p class="muted">נקודות פתוחות: ${tor.map(t => esc(t.q)).join(' · ')}</p>` : ''}</div>`; };
+    mind(); draw(); this.live = { go: draw, every: 1500, t: 0 };
     $('#agAsset').onchange = () => this.agent(id, $('#agAsset').value);
     $('#agAsk').onclick = () => this.askBox(id, $('#agAsset').value);
     $('#agTable').onclick = () => this.startDebate($('#agAsset').value, agentsIn(ag.room).map(a => a.id));
@@ -130,7 +139,7 @@ export class UI {
       if (m.kind === 'vote') html = `<div class="msg sys"><b>הצבעה</b><div class="votes">${(m.votes || []).map(v => `<span class="pill ${stCls(v.stance)}">${agentName(v.id)}: ${stanceHe(v.stance)} ${v.conf}%${v.w && Math.abs(v.w - 1) > 0.05 ? ' ×' + v.w.toFixed(2) : ''}${v.changed ? ' ↺' : ''}</span>`).join('')}</div></div>`;
       else if (m.kind === 'summary') { const r = m.result; html = `<div class="msg summary"><div class="vd ${r.v === 'לבצע' ? 'go' : r.v === 'לחכות' ? 'wait' : 'no'}">${r.v}</div><p>${esc(m.text)}</p><div class="bar"><i class="l" style="width:${r.L / (r.L + r.S + r.N || 1) * 100}%"></i><i class="n" style="width:${r.N / (r.L + r.S + r.N || 1) * 100}%"></i><i class="s" style="width:${r.S / (r.L + r.S + r.N || 1) * 100}%"></i></div></div>`; }
       else if (m.who === 'system') html = `<div class="msg sys">${esc(m.text)}</div>`;
-      else if (m.kind === 'lesson') { const g = agentById(m.who) || { name: '', color: '#ffd54f' }; html = `<div class="msg k-lesson" style="--c:#ffd54f"><div class="who"><b>${g.name}</b><em>מה לומדים</em></div><p>${esc(m.text)}</p></div>`; }
+      else if (m.kind === 'lesson') { const g = agentById(m.who) || { name: '', color: '#d4a64a' }; html = `<div class="msg k-lesson" style="--c:#d4a64a"><div class="who"><b>${g.name}</b><em>מה לומדים</em></div><p>${esc(m.text)}</p></div>`; }
       else { const g = m.who === 'you' ? { name: 'אתה', color: '#fff', short: '' } : agentById(m.who); html = `<div class="msg ${m.who === 'you' ? 'me' : ''} k-${m.kind}" style="--c:${g.color}"><div class="who"><b>${g.name}</b>${g.short ? `<small>${g.short}</small>` : ''}${KIND[m.kind] ? `<em>${KIND[m.kind]}</em>` : ''}${m.to ? `<small>→ ${agentName(m.to)}</small>` : ''}${m.stance ? `<span class="pill ${stCls(m.stance)}">${stanceHe(m.stance)} ${m.conf}%</span>` : ''}${m.stanceChange ? `<span class="pill neu">עבר ל${stanceHe(m.stanceChange)}</span>` : ''}</div><p>${esc(m.text)}</p></div>`; }
       feed.insertAdjacentHTML('beforeend', html); feed.scrollTop = feed.scrollHeight;
     });
@@ -192,7 +201,7 @@ export class UI {
     this.open('שיחות חיות', `<p>מה הסוכנים אומרים זה לזה עכשיו, בכל החדרים. צהוב = מסקנה או לקח.</p>
       <div class="row"><span>חדר</span><select id="fRoom"><option value="">כל המתחם</option>${ROOMS.filter(r => agentsIn(r.id).length).map(r => `<option value="${r.id}"${r.id === room ? ' selected' : ''}>${r.name}</option>`).join('')}</select><label><input type="checkbox" id="fLes"${kinds ? ' checked' : ''}> רק מסקנות ולקחים</label></div>
       <div class="feedlist" id="fList"></div>`, 'wide');
-    const draw = () => { const R = $('#fRoom').value, L = $('#fLes').checked; $('#fList').innerHTML = feed.filter(m => (!R || m.room === R) && (!L || ['lesson', 'conclude'].includes(m.kind))).slice(-80).reverse().map(m => { const g = agentById(m.who); if (!g) return ''; return `<div class="m" style="--c:${m.kind === 'lesson' ? '#ffd54f' : g.color}"><b>${g.name}</b><small>${g.short} · ${(roomById(m.room) || {}).name}${m.to ? ' → ' + agentName(m.to) : ''} · ${new Date(m.t).toLocaleTimeString('he-IL')}${KIND[m.kind] ? ' · ' + KIND[m.kind] : ''}</small><div>${esc(m.text)}</div></div>`; }).join('') || '<p class="muted">עוד אין שיחות. הן מתחילות כמה שניות אחרי הכניסה.</p>'; };
+    const draw = () => { const R = $('#fRoom').value, L = $('#fLes').checked; $('#fList').innerHTML = feed.filter(m => (!R || m.room === R) && (!L || ['lesson', 'conclude'].includes(m.kind))).slice(-80).reverse().map(m => { const g = agentById(m.who); if (!g) return ''; return `<div class="m" style="--c:${m.kind === 'lesson' ? '#d4a64a' : g.color}"><b>${g.name}</b><small>${g.short} · ${(roomById(m.room) || {}).name}${m.to ? ' → ' + agentName(m.to) : ''} · ${new Date(m.t).toLocaleTimeString('he-IL')}${KIND[m.kind] ? ' · ' + KIND[m.kind] : ''}</small>${m.reinf ? '<span class="pill long">＋ חיזוק</span>' : ''}${m.dq != null ? `<span class="pill dq ${m.dq >= 85 ? 'hi' : m.dq >= 65 ? 'mid' : 'lo'}">נתונים ${m.dq}</span>` : ''}${m.rep != null ? `<span class="pill">מוניטין ${m.rep}</span>` : ''}<div>${esc(m.text)}</div></div>`; }).join('') || '<p class="muted">עוד אין שיחות. הן מתחילות כמה שניות אחרי הכניסה.</p>'; };
     draw(); this.live = { go: draw, every: 2000, t: 0 };
     $('#fRoom').onchange = draw; $('#fLes').onchange = draw;
   }

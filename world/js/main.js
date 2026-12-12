@@ -48,7 +48,7 @@ function setupQuality() {
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     composer = new THREE.EffectComposer(renderer, rt);
     composer.addPass(new THREE.RenderPass(scene, camera));
-    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.28, 0.5, 0.9); composer.addPass(bloom);
+    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.14, 0.4, 0.92); composer.addPass(bloom);
     composer.addPass(new THREE.OutputPass());
   } else composer = null;
   resize(); renderer.shadowMap.needsUpdate = true;
@@ -105,14 +105,14 @@ function buildHolo() {
   const g = W.holo; while (g.children.length > 1) g.remove(g.children[1]);
   const s = market[S.focus]; if (!s || !s.k1h) return;
   const K = s.k1h.slice(-48), hi = Math.max(...K.map(k => k.h)), lo = Math.min(...K.map(k => k.l)), Y = p => 0.25 + (p - lo) / (hi - lo || 1) * 1.6;
-  const up = new THREE.MeshBasicMaterial({ color: '#26d07c', transparent: true, opacity: 0.9, toneMapped: false }), dn = new THREE.MeshBasicMaterial({ color: '#ff5468', transparent: true, opacity: 0.9, toneMapped: false });
+  const up = new THREE.MeshBasicMaterial({ color: '#3fae84', transparent: true, opacity: 0.9, toneMapped: false }), dn = new THREE.MeshBasicMaterial({ color: '#d9645f', transparent: true, opacity: 0.9, toneMapped: false });
   const row = new THREE.Group(); g.add(row);
   K.forEach((k, i) => {
     const m = k.c >= k.o ? up : dn, x = -0.95 + i / 47 * 1.9;
     const b = new THREE.Mesh(new THREE.BoxGeometry(0.028, Math.max(0.006, Math.abs(Y(k.c) - Y(k.o))), 0.028), m); b.position.set(x, (Y(k.c) + Y(k.o)) / 2, 0); row.add(b);
     const w = new THREE.Mesh(new THREE.BoxGeometry(0.005, Y(k.h) - Y(k.l), 0.005), m); w.position.set(x, (Y(k.h) + Y(k.l)) / 2, 0); row.add(w);
   });
-  const lbl = sprite(768, 96, 1.8, 0.225); D.txt(lbl.userData.c.getContext('2d'), `${byId(S.focus).name} · ${s.replay ? 'שחזור' : s.live ? 'לייב' : 'באיחור'} · שעה`, 384, 62, { size: 46, weight: 800, color: '#bfe9ff', align: 'center' }); lbl.material.map.needsUpdate = true; lbl.position.y = 2.15; row.add(lbl);
+  const lbl = sprite(768, 96, 1.8, 0.225); D.txt(lbl.userData.c.getContext('2d'), `${byId(S.focus).name} · ${s.replay ? 'שחזור' : s.live ? 'לייב' : 'באיחור'} · שעה`, 384, 62, { size: 46, weight: 800, color: '#c9dceb', align: 'center' }); lbl.material.map.needsUpdate = true; lbl.position.y = 2.15; row.add(lbl);
 }
 
 // ---------- שיחות וסוכנים שהולכים ----------
@@ -150,15 +150,15 @@ let feedSeen = 0;
 onTalk(m => {
   const r = agRec(m.who); feedN.textContent = feed.length - feedSeen > 99 ? '99+' : Math.max(0, feed.length - feedSeen);
   if (r && visible.has(m.room)) {
-    showBubble(r, m.text, Math.min(8, 2.5 + m.text.length / 30)); r.state.talk = true; r.talkT = Math.min(7, 2 + m.text.length / 35);
+    showBubble(r, (m.reinf ? '＋ ' : '') + m.text, Math.min(8, 2.5 + m.text.length / 30)); r.state.talk = true; r.talkT = Math.min(7, 2 + m.text.length / 35);
     const to = m.to && agRec(m.to);
     if (to) { r.state.look = to.headPos; if (!to.walking) to.state.look = r.headPos; setTimeout(() => { if (to.state.look === r.headPos) to.state.look = null; if (r.state.look === to.headPos) r.state.look = null; }, 6000); }
     const pr = player.room(); if (pr && pr.id === m.room) { audio.speak(m.text, r.ag.g); }
   }
   if (PREF('mdw.feed')) {
     const ag = agentById(m.who); if (!ag) return;
-    const el = document.createElement('div'); el.className = 'm' + (m.kind === 'lesson' ? ' lesson' : ''); el.style.setProperty('--c', ag.color);
-    el.innerHTML = `<b>${ag.name}</b><small>${(roomById(m.room) || {}).name || ''}</small><br>${m.text.replace(/[<>&]/g, '')}`; el.onclick = () => ui.feed();
+    const el = document.createElement('div'); el.className = 'm' + (m.kind === 'lesson' ? ' lesson' : '') + (m.reinf ? ' reinf' : ''); el.style.setProperty('--c', ag.color);
+    el.innerHTML = `<b>${ag.name}</b><small>${(roomById(m.room) || {}).name || ''}${m.reinf ? ' · ＋ חיזוק' : ''}${m.dq != null && m.dq < 85 ? ' · נתונים ' + m.dq : ''}</small><br>${m.text.replace(/[<>&]/g, '')}`; el.onclick = () => ui.feed();
     lfeed.prepend(el); while (lfeed.children.length > 5) lfeed.lastChild.remove();
   }
   if (m.kind === 'lesson' && m.lesson && seen.init) alertMsg('memory', '🧠 לקח חדש מחכה לאישור', m.text, 'good');
@@ -169,7 +169,7 @@ const alerts = {}; const toasts = document.getElementById('toasts');
 function alertMsg(room, title, text, kind = 'info') {
   alerts[room] = { kind, t: Date.now() };
   if (!PREF('mdw.alerts')) return;
-  const r = roomById(room), el = document.createElement('div'); el.className = 'toast'; el.style.setProperty('--c', kind === 'warn' ? '#ff8a65' : kind === 'good' ? '#26d07c' : r.color);
+  const r = roomById(room), el = document.createElement('div'); el.className = 'toast'; el.style.setProperty('--c', kind === 'warn' ? '#cc8a6c' : kind === 'good' ? '#3fae84' : r.color);
   el.innerHTML = `<b>${title}</b>${String(text).replace(/[<>&]/g, '').slice(0, 160)}`; el.onclick = () => { el.remove(); ui.close(); player.gotoRoom(room); };
   toasts.prepend(el); while (toasts.children.length > 3) toasts.lastChild.remove(); setTimeout(() => el.remove(), 9000);
   audio.beep(kind);
@@ -192,7 +192,7 @@ function lampUpdate(t) {
   if (cand) alerts.memory = alerts.memory || { kind: 'good', t: Date.now() };
   for (const d of (W.doorLamps || [])) {
     const a = alerts[d.there]; const on = a && Date.now() - a.t < 10 * 6e4 || (d.there === 'memory' && cand);
-    d.mesh.material.color.set(on ? (a && a.kind === 'warn' ? '#ff5a3c' : a && a.kind === 'good' ? '#2bff8a' : '#4fc3f7') : '#2a1414');
+    d.mesh.material.color.set(on ? (a && a.kind === 'warn' ? '#d06a52' : a && a.kind === 'good' ? '#56c28f' : '#6ea8d8') : '#2a1414');
     if (on) d.mesh.material.color.multiplyScalar(0.6 + 0.4 * Math.abs(Math.sin(t * 3)));
   }
 }
@@ -262,7 +262,7 @@ const msc = Math.min(220 / (MX1 - MX0), 220 / (MZ1 - MZ0)), mox = (240 - (MX1 - 
 const toM = (x, z) => [mox + (MX1 - x) * msc, moz + (z - MZ0) * msc];
 function drawMini() {
   const c = mctx; c.clearRect(0, 0, 240, 240); const pr = player.room();
-  for (const r of ROOMS) { const [x1, y1] = toM(r.x2, r.z1), [x2, y2] = toM(r.x1, r.z2); c.fillStyle = r.color + (pr && pr.id === r.id ? '55' : '22'); c.fillRect(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2); c.strokeStyle = r.color + '99'; c.strokeRect(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2); const a = alerts[r.id]; if (a && Date.now() - a.t < 6e5) { c.fillStyle = a.kind === 'warn' ? '#ff5a3c' : '#2bff8a'; c.beginPath(); c.arc(x2 - 6, y1 + 6, 3.5, 0, 7); c.fill(); } }
+  for (const r of ROOMS) { const [x1, y1] = toM(r.x2, r.z1), [x2, y2] = toM(r.x1, r.z2); c.fillStyle = r.color + (pr && pr.id === r.id ? '55' : '22'); c.fillRect(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2); c.strokeStyle = r.color + '99'; c.strokeRect(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2); const a = alerts[r.id]; if (a && Date.now() - a.t < 6e5) { c.fillStyle = a.kind === 'warn' ? '#d06a52' : '#56c28f'; c.beginPath(); c.arc(x2 - 6, y1 + 6, 3.5, 0, 7); c.fill(); } }
   for (const r of walkers) { const [x, y] = toM(r.person.position.x, r.person.position.z); c.fillStyle = r.ag.color; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
   const [px, py] = toM(player.pos.x, player.pos.z); c.save(); c.translate(px, py); c.rotate(player.yaw); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -7); c.lineTo(5, 5); c.lineTo(-5, 5); c.closePath(); c.fill(); c.restore();
 }
@@ -303,7 +303,7 @@ canvas.addEventListener('pointermove', e => {
   const h = pick(e.clientX, e.clientY), a = h && h.object.userData.action, t = label(a);
   canvas.style.cursor = a ? 'pointer' : 'grab'; tip.hidden = !t; if (t) { tip.textContent = t; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; }
 });
-const rip = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.24, 40), new THREE.MeshBasicMaterial({ color: '#4fc3f7', transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); rip.rotation.x = -Math.PI / 2; scene.add(rip);
+const rip = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.24, 40), new THREE.MeshBasicMaterial({ color: '#6ea8d8', transparent: true, opacity: 0, toneMapped: false, depthWrite: false })); rip.rotation.x = -Math.PI / 2; scene.add(rip);
 function ripple(p) { rip.position.set(p.x, 0.02, p.z); rip.material.opacity = 0.9; rip.scale.setScalar(1); }
 
 // ---------- מצלמה קולנועית: עוקבת אחרי מי שמדבר עכשיו ----------
