@@ -84,7 +84,7 @@
   <div id="analysisList"></div>
  </div>
 
- <div id="sector-signals" class="sector"><div id="sigRoot"></div></div>
+ <div id="sector-signals" class="sector"><div id="ddRoot"></div><div id="sigRoot"></div></div>
  <div id="sector-agents" class="sector"><div id="agRoot"></div></div>
 
  <div id="sector-routine" class="sector">
@@ -131,6 +131,7 @@
    <div class="form-grid" style="margin-top:10px"><input type="number" id="rkCapital" placeholder="גודל חשבון ($)" onchange="saveRisk()"><input type="number" id="rkPct" step="0.1" placeholder="סיכון לאיתות (%)" onchange="saveRisk()"><input type="number" id="rkDaily" placeholder="מגבלת הפסד יומית ($)" onchange="saveRisk()"><input type="number" id="rkMax" placeholder="מקסימום איתותים פתוחים" onchange="saveRisk()"><input type="number" id="rkStreak" placeholder="עצירה אחרי X הפסדים ברצף" onchange="saveRisk()"><input type="number" id="rkCool" placeholder="קירור אחרי הפסד (דקות)" onchange="saveRisk()"></div></div>
   <div class="card"><h3>מחשבון גודל פוזיציה</h3><div class="form-grid" style="margin-top:10px"><input type="number" id="pcEntry" step="any" placeholder="מחיר כניסה" oninput="calcPos()"><input type="number" id="pcStop" step="any" placeholder="מחיר סטופ" oninput="calcPos()"></div><div id="pcOut" class="ac" style="font-weight:700"></div></div>
   <div class="card"><h3>גיבוי ושחזור</h3><div id="bkInfo" style="margin-top:10px"></div><div class="form-grid"><button class="action-btn btn-accent" onclick="exportBackup()">📥 ייצוא גיבוי (קובץ)</button><button class="action-btn" onclick="$('bkFile').click()">📤 טעינת גיבוי</button></div><input type="file" id="bkFile" accept=".json" style="display:none" onchange="importBackup(this)"></div>
+  <div class="card"><h3>ארכיון (גיבויים אוטומטיים לפני שינויים)</h3><p class="muted small" style="margin-top:6px">לפני כל עדכון שמסיר משהו מהמערכת נשמר כאן עותק מלא של הנתונים שלך. אפשר להוריד כל עותק כקובץ.</p><div id="archList" style="margin-top:10px"></div></div>
   <div class="card"><h3>פח מיחזור</h3><div id="trashList" style="margin-top:10px"></div></div>
  </div>
 </div>
@@ -147,20 +148,24 @@
 <script src="js/core/utils.js"></script>
 <script src="js/core/state.js"></script>
 <script src="js/core/storage.js"></script>
+<script src="js/core/archive.js"></script>
 <script src="js/data/assets.js"></script>
 <script src="js/data/market.js"></script>
 <script src="js/data/sources.js"></script>
+<script src="js/data/intraday.js"></script>
 <script src="js/signals/indicators.js"></script>
 <script src="js/signals/strategies.js"></script>
 <script src="js/signals/backtest.js"></script>
 <script src="js/signals/signals-ui.js"></script>
 <script src="js/signals/quick-view.js"></script>
 <script src="js/signals/history.js"></script>
-<script src="js/signals/ceo.js"></script>
+<script src="js/signals/quality-gate.js"></script>
 <script src="js/signals/strategy-report.js"></script>
 <script src="js/signals/live-scenarios.js"></script>
 <script src="js/signals/export.js"></script>
 <script src="js/signals/ma-stack.js"></script>
+<script src="js/signals/day-desk.js"></script>
+<script src="js/signals/day-desk-ui.js"></script>
 <script src="js/charts/tradingview.js"></script>
 <script src="js/charts/analysis.js"></script>
 <script src="js/charts/maps.js"></script>

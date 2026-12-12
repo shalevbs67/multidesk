@@ -1,0 +1,68 @@
+// בדיקות לשולחן היומי (6 התפקידים): לוגיקה טהורה על נרות בנויים ידנית, ואז הרצה מלאה בדפדפן.
+const test = require('node:test');
+const assert = require('node:assert');
+const { openApp, shutdown, goSector } = require('./helpers/page');
+
+let app;
+test.before(async () => { app = await openApp(); });
+test.after(async () => { await app.close(); await shutdown(); });
+const ev = (fn, arg) => app.page.evaluate(fn, arg);
+
+test('תכנון יציאה: סטופ באמצע הטווח, TP1/2/3 ב-1R/2R/3R, לשני הכיוונים', async () => {
+  const r = await ev(() => ({ L: ddPlan(1, 110, 108, 100), S: ddPlan(-1, 98, 108, 100), tight: ddPlan(1, 100.01, 100.02, 100) }));
+  assert.strictEqual(r.L.stop, 104); assert.deepStrictEqual(r.L.tp, [116, 122, 128]);
+  assert.strictEqual(r.S.stop, 104); assert.deepStrictEqual(r.S.tp, [92, 86, 80]);
+  assert.strictEqual(r.tight.ok, false, 'סטופ צמוד מדי חייב להיפסל');
+});
+
+test('הליכה על נרות: הסטופ נבדק לפני היעד באותו נר (שמרני)', async () => {
+  const r = await ev(() => { const pl = ddPlan(1, 110, 108, 100); return [
+    ddWalk(pl, [{ h: 130, l: 103, c: 110 }]),          // נוגע בשניהם: נספר כסטופ
+    ddWalk(pl, [{ h: 117, l: 109, c: 116 }, { h: 123, l: 115, c: 122 }]),
+    ddWalk(pl, [{ h: 117, l: 109, c: 116 }, { h: 117, l: 103, c: 104 }])]; });
+  assert.deepStrictEqual([r[0].reached, r[0].stopped], [0, true]);
+  assert.deepStrictEqual([r[1].reached, r[1].stopped], [2, false]);
+  assert.deepStrictEqual([r[2].reached, r[2].stopped], [1, true]);
+});
+
+test('תזמון כניסה: טווח 15 דק\', כניסה רק בנר שנסגר מחוץ לטווח, ומצבים לפי השעה', async () => {
+  const r = await ev(() => {
+    const t0 = Date.UTC(2026, 11, 10, 8), B = [];
+    const px = [100, 101, 100.5, 101.5, 101.2, 103, 104, 105, 106];
+    px.forEach((c, i) => B.push({ t: t0 + i * DD_STEP, o: c, h: i < 3 ? 102 : c + 0.2, l: i < 3 ? 99 : c - 0.2, c }));
+    const m = ddIndex(B), at = k => ddSession(m, t0, t0 + k * DD_STEP);
+    return { pre: at(-1).status, forming: at(2).status, waiting: at(5).status, trig: at(7), wick: ddSession(m, t0, t0 + 6 * DD_STEP - 1).status };
+  });
+  assert.strictEqual(r.pre, 'pre'); assert.strictEqual(r.forming, 'forming'); assert.strictEqual(r.waiting, 'waiting');
+  assert.strictEqual(r.trig.status, 'triggered');
+  assert.strictEqual(r.trig.trig.i, 5, 'הכניסה בנר הראשון שנסגר מעל 102');
+  assert.deepStrictEqual(r.trig.or, { h: 102, l: 99 });
+  assert.strictEqual(r.wick, 'waiting', 'נר שעוד לא נסגר לא נחשב כניסה');
+});
+
+test('Time Machine: 10,000 הרצות, דטרמיניסטי, והסיכויים עקביים', async () => {
+  const r = await ev(() => {
+    const S = []; for (let d = 0; d < 20; d++) { const s = []; let p = 100; for (let i = 0; i < DD_CFG.window; i++) { const c = p * (1 + Math.sin(d * 7 + i) * 0.002); s.push({ t: i, o: p, h: Math.max(p, c) * 1.001, l: Math.min(p, c) * 0.999, c }); p = c; } S.push(s); }
+    const pool = ddPool(S), pl = ddPlan(1, 100.3, 100.4, 100), a = ddSimulate(pool, pl, 5), b = ddSimulate(pool, pl, 5);
+    return { a, same: JSON.stringify(a) === JSON.stringify(b), v: ddVerdict(a) };
+  });
+  assert.strictEqual(r.a.replays, 10000);
+  assert.ok(r.same, 'אותו seed חייב לתת אותן תוצאות');
+  const [t1, t2, t3] = r.a.pTP;
+  assert.ok(t1 >= t2 && t2 >= t3, 'TP2 לא יכול להיות סביר יותר מ-TP1');
+  assert.ok(Math.abs(t1 + r.a.pStop + r.a.pNeither - 1) < 1e-9, 'TP1 + סטופ + אף אחד = 100%');
+  assert.ok(typeof r.v.t === 'string' && r.v.t.length);
+});
+
+test('בדפדפן: השולחן היומי טוען 6 נכסים, מריץ Time Machine ובלי שגיאות', async () => {
+  await goSector(app.page, 'signals');
+  await app.page.waitForFunction(() => Object.keys(DDUI.res).length === 6 && !DDUI.busy, null, { timeout: 60000 });
+  const r = await ev(() => Object.values(DDUI.res).map(x => ({ a: x.asset, fail: !!x.fail, an: Object.keys(x.anchors || {}), sim: Object.values(x.anchors || {}).some(s => s.sim && s.sim.replays === 10000) })));
+  assert.deepStrictEqual(r.map(x => x.a).sort(), ['BTCUSD', 'ETHUSD', 'NAS100', 'US500', 'XAGUSD', 'XAUUSD']);
+  assert.ok(r.every(x => !x.fail), 'נכס בלי מקור: ' + JSON.stringify(r));
+  assert.deepStrictEqual(r.find(x => x.a === 'NAS100').an, ['ny'], 'למדד יש רק עוגן ניו יורק');
+  assert.ok(r.some(x => x.sim), 'אף Time Machine לא רץ');
+  for (const a of ['XAUUSD', 'NAS100']) await ev(a => ddPick(a), a);
+  assert.match(await app.page.$eval('#ddRoot', e => e.innerText), /מנהל סיכונים/);
+  assert.deepStrictEqual(app.errors, [], app.errors.join('\n'));
+});

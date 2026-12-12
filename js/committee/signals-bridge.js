@@ -1,4 +1,5 @@
-/* ועדה · חיבור הוועדה לאיתותים: חותמת, חסימת אירועים, ביקורת איתותים. שים לב: עוטף את qGate, liveList ו-renderSignalsUI */
+/* ועדה · פרוטוקול הוועדה לאיתותים ולתרחישים (משמש את חדר הניתוחים AI ואת לשונית הביקורת).
+   הוועדה הוסרה מסקטור האיתותים (v15): היא כבר לא מסננת איתותים ולא מוסיפה חותמות או באנרים שם. */
 /* ===== הוועדה ⇄ האיתותים: חותמת, חסימת אירועים, תרחישי לייב, ביקורת ===== */
 const TFMS={M15:9e5,H1:36e5,H4:144e5,Daily:864e5},CMT_EVH={M15:3,H1:8,H4:24,Daily:72};
 const CMTC={ctx:{},rev:{}};
@@ -17,17 +18,6 @@ function cmtChip(s){let r=null;try{r=s.cm?{score:s.cm.sc,v:s.cm.v}:cmtFor(s);}ca
  return `<div class="cmt-chip" onclick="event.stopPropagation();cmtOpen('${s.key}')"><span class="cmt-seal">${r.score}</span><span>הוועדה: <b class="${cmtVb(r.v)==='b-w'?'g':cmtVb(r.v)==='b-hi'?'r':''}">${esc(r.v)}</b></span><span class="muted small">פרוטוקול ›</span></div>`;}
 function cmtOpen(key){const s=SIGIDX[key]||(appData.signals||[]).find(z=>z.key===key);if(!s)return;const r=cmtFor(s);if(!r){toast('אין מספיק נתונים לפרוטוקול');return;}
  PV.cur=r;PV.err='';AG.view='pos';try{closeModal&&closeModal();}catch(e){}switchSector('agents',document.querySelector('[data-sec=agents]'));setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),60);}
-/* חסימת אירועים במסנן האיכות */
-const _qGate0=qGate;
-qGate=function(asset,tf,c){try{const ev=evBlockAt(asset,c.t||0);if(ev){c.evb=ev.e;return false;}}catch(e){}return _qGate0(asset,tf,c);};
-/* הסתרת איתותים שהוועדה פוסלת (כבוי כברירת מחדל: קודם מודדים) */
-const _liveList0=liveList;
-liveList=function(asset,min,withWatch){const L=_liveList0(asset,min,withWatch);if(!appData.cmtHide)return L;return L.filter(s=>{try{const r=cmtFor(s);return !r||r.v!=='לוותר';}catch(e){return true;}});};
-/* באנר חסימה באיתותים */
-function cmtBanner(a){const now=Date.now(),ev=evBlockAt(a,now);if(ev)return `<div class="banner warn">⏸️ איתותים חדשים מושהים: <b>${esc(ev.e)}</b> ${ev.ts>now?'בעוד '+Math.round((ev.ts-now)/6e4)+' דק׳':'התרחש לפני '+Math.round((now-ev.ts)/6e4)+' דק׳'}. חוזרים שעה אחרי האירוע.</div>`;
- const nx=cmtEvents(a).find(e=>e.ts>now&&e.ts-now<6*36e5);return nx?`<div class="banner">🗓️ ${esc(nx.e)} בעוד ${Math.round((nx.ts-now)/6e4)} דק׳. איתותים יושהו מ-${new Date(nx.ts-EVWIN.pre).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jerusalem'})}.</div>`:'';}
-const _rsu0=renderSignalsUI;
-renderSignalsUI=function(){_rsu0.apply(this,arguments);try{const r=$('sigRoot');if(r){const b=cmtBanner(currentAsset);let d=$('cmtBan');if(!d){d=document.createElement('div');d.id='cmtBan';r.insertBefore(d,r.firstChild);}d.innerHTML=b;}}catch(e){}};
 /* רמות ניתוח הבוקר בתרחישי הלייב */
 function lsAiLv(a,r,px){if(!AG.d||!AG.d.assets||!AG.d.assets[a])return [];const L=pvAnaLevels(AG.d.assets[a]);return L.filter(v=>r==='res'?v>px:v<px);}
 /* בדיקת הוועדה לתרחיש לייב */
@@ -51,9 +41,7 @@ function revHtml(){const S=(appData.signals||[]).filter(s=>s.src==='live'&&s.cm)
  const nx=cmtEvents(currentAsset).filter(e=>e.ts>Date.now()-EVWIN.post).slice(0,4);
  let h=`<div class="lx-hero"><div class="lx-orn">◆ ◆ ◆</div><div class="lx-title">ביקורת איתותים</div><p>כל איתות חי ותרחיש לייב עוברים בוועדה. כאן בודקים אם פסקי הדין באמת מנבאים תוצאה.</p></div>
  <div class="card"><div class="card-header"><h3>הגדרות</h3></div>
- <label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" style="width:20px;height:20px" ${appData.cmtHide?'checked':''} onchange="appData.cmtHide=this.checked;saveData();agRender()"> <span>הסתר איתותים שהוועדה פוסלת ("לוותר")</span></label>
- <p class="muted small" style="margin-top:6px">מומלץ להשאיר כבוי עד שיש לפחות 30 איתותים סגורים בכל פסק דין, ורק אז להחליט לפי הטבלה למטה.</p>
- <div style="margin-top:10px"><b class="ac">חסימת אירועים (פעילה תמיד):</b> <span class="small">אין איתותים חדשים משעה לפני ועד שעה אחרי אירוע בעל השפעה גבוהה.</span></div>
+ <p class="doc">הוועדה כבר לא מסננת או מסתירה איתותים בסקטור האיתותים (הוסרה משם ב-v15). הטבלה למטה ממשיכה למדוד אם פסקי הדין שלה מנבאים תוצאה, כמידע בלבד.</p>
  ${nx.length?`<div class="small" style="margin-top:6px">${nx.map(e=>`<div>• ${esc(e.e)} · ${new Date(e.ts).toLocaleString('he-IL',{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jerusalem'})}</div>`).join('')}</div>`:''}</div>
  <div class="card"><div class="card-header"><h3>איתותים: פסק דין מול תוצאה</h3><span class="muted small">${done.length} סגורים · ${S.length-done.length} פתוחים</span></div>
  ${['לבצע','לחכות','לוותר'].map(v=>row(sg,v,true)).join('')}

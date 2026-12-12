@@ -103,3 +103,37 @@ test('פלטת פקודות נפתחת ב-Ctrl+K', async () => {
     noErrors(errors, 'פלטת פקודות');
   } finally { await close(); }
 });
+
+test('מיגרציה v15: איתותי CEO עוברים לארכיון, שאר הנתונים נשמרים, ושום דבר לא נמחק', async () => {
+  const seed = JSON.stringify({ signals: [
+    { key: 'BTCUSD|H1|1|1', asset: 'BTCUSD', tf: 'H1', d: 1, t: Date.UTC(2026, 11, 1), e: 100, sl: 95, tp: [105, 110, 115], score: 70, st: 'tp1', R: 1, done: true, eng: 'CEO', ceo: { x: 1 }, src: 'live' },
+    { key: 'BTCUSD|H1|2|1', asset: 'BTCUSD', tf: 'H1', d: 1, t: Date.UTC(2026, 11, 2), e: 100, sl: 95, tp: [105, 110, 115], score: 70, st: 'sl', R: -1, done: true, src: 'live', fams: [] }],
+    analyses: [{ id: 1, note: 'יומן שרטוטים שלי' }], ceoOn: true });
+  const { page, errors, close } = await openApp({ storage: seed });
+  try {
+    await page.waitForFunction(() => appData.mig15, null, { timeout: 15000 });
+    const r = await page.evaluate(async () => ({ keys: appData.signals.map(s => s.key), ceoOn: 'ceoOn' in appData, journal: appData.analyses.length,
+      ceo: await archGet('ceo-signals'), full: await archGet('pre-v15-full') }));
+    assert.ok(!r.keys.includes('BTCUSD|H1|1|1'), 'איתות CEO נשאר ברשימה הפעילה');
+    assert.ok(r.keys.includes('BTCUSD|H1|2|1'), 'איתות רגיל נמחק!');
+    assert.strictEqual(r.journal, 1, 'היומן נפגע');
+    assert.strictEqual(r.ceo.data.length, 1, 'איתות ה-CEO לא נשמר בארכיון');
+    assert.strictEqual(r.full.data.signals.length, 2, 'הגיבוי המלא חסר');
+    await goSector(page, 'protect');
+    await page.waitForFunction(() => /CEO/.test(document.getElementById('archList')?.innerText || ''));
+    assert.deepStrictEqual(errors, [], errors.join('\n'));
+  } finally { await close(); }
+});
+
+test('סקטור האיתותים: אין CEO ואין ועדה', async () => {
+  const { page, errors, close } = await openApp();
+  try {
+    await goSector(page, 'signals');
+    await page.waitForFunction(() => SIG[currentAsset] && SIG[currentAsset].tfs, null, { timeout: 30000 });
+    const t = await page.$eval('#sigRoot', e => e.innerText);
+    assert.ok(!/CEO/.test(t), 'נמצא CEO בסקטור האיתותים');
+    assert.ok(!/הוועדה|ועדת הסקילים/.test(t), 'נמצאה הוועדה בסקטור האיתותים');
+    assert.strictEqual(await page.$('#sigRoot .cmt-chip'), null);
+    assert.deepStrictEqual(errors, [], errors.join('\n'));
+  } finally { await close(); }
+});

@@ -21,7 +21,6 @@ async function refreshAsset(force){
   else{setNet(true);TFORD.forEach(k=>{const o=out.tfs[k];if(o)o.bias=biasAt(o.X,o.X.lc);});
    TFORD.forEach(k=>{const o=out.tfs[k];if(!o)return;o.bt=backtest(o.X);const hb=TFORD.slice(TFORD.indexOf(k)+1).map(h=>out.tfs[h]?out.tfs[h].bias:null).filter(v=>v!=null);
     o.cl=clustersFor(o.X,o.bt,hb.length?hb:[o.bias],STR,Math.max(210,o.X.n-1-Math.ceil(864e5*2/o.X.tf)));o.cl.forEach(x=>{x.tf=k;x.asset=asset;});});
-   try{ceoAttach(asset,out);}catch(e){}
    const an={ts:Date.now(),src:out.src,tf:{}};TFORD.forEach(k=>{if(out.tfs[k])an.tf[k]=analyze(out.tfs[k].X.raw);});AN[asset]=an;}
   SIG[asset]=out;if(!out.fail)trackAndRegister(asset,out);
  }catch(e){setNet(false);}finally{SIG._busy=null;}
