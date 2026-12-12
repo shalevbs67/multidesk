@@ -48,3 +48,30 @@
 .lx-switch{max-width:560px}
 .cmt-row{display:grid;grid-template-columns:76px 1fr 1fr 1fr;gap:6px;align-items:center;padding:8px 0;border-top:1px solid rgba(201,164,92,.12);text-align:center}.cmt-row small{display:block;font-size:.68rem;color:#a9a294}.cmt-row .badge{justify-self:start}
 #sector-agents table{font-size:.85rem}#sector-agents th,#sector-agents td{padding:7px 6px}
+/* ===== שיחה (חדר ניתוחים AI) ===== */
+.ch-card{display:flex;flex-direction:column;gap:10px}
+.ch-log{max-height:62vh;min-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;scroll-behavior:smooth}
+.ch-row{display:flex}.ch-row.me{justify-content:flex-start}.ch-row.bot{justify-content:flex-end}
+.ch-b{max-width:min(92%,620px);padding:10px 13px;border-radius:16px;line-height:1.6;font-size:.95rem;word-wrap:break-word}
+.ch-b.me{background:var(--accent);color:#0a0e14;border-bottom-right-radius:4px;font-weight:600}
+.ch-b.bot{background:var(--bg2,rgba(255,255,255,.05));border:1px solid var(--border);border-bottom-left-radius:4px}
+.ch-b.ch-unk{border-color:var(--gold,#e0a84a)}
+.ch-wait{opacity:.7;animation:chPulse 1.2s ease-in-out infinite}
+@keyframes chPulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.ch-wait{animation:none}.ch-log{scroll-behavior:auto}}
+.ch-meta{margin-top:6px;font-size:.78rem;color:var(--muted)}
+.ch-acts{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.ch-acts .mini-btn{min-height:44px}
+.ch-links{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:.82rem}.ch-links a{color:var(--blue);direction:ltr;text-align:left}
+.ch-svg{margin-top:8px;background:#0d1219;border-radius:10px;display:block;direction:ltr;width:100%}
+.ch-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.ch-chip{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--border);background:transparent;color:inherit;font:inherit;font-size:.86rem;cursor:pointer;white-space:nowrap}
+.ch-chip.f{border-color:var(--accent);color:var(--accent)}
+.ch-chip:hover,.ch-chip:focus-visible{background:rgba(255,255,255,.06)}
+.ch-form{display:flex;gap:8px;align-items:center}
+.ch-form input{flex:1;min-height:46px;font-size:1rem;padding:0 14px;border-radius:23px}
+.ch-form .btn{min-height:46px;min-width:72px;border-radius:23px}
+.ch-pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.ch-pin{border:1px solid var(--border);border-radius:12px;padding:10px}
+.ch-pin-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.ch-pin-h .mini-btn{min-width:44px;min-height:44px}

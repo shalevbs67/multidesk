@@ -112,7 +112,9 @@ async function pollLiq(){if(!MP.on||document.hidden)return;const s=MP.sym,iv=MP.
  if(s!==MP.sym||iv!==MP.lint)return;if(!Array.isArray(j)||j.length<50){MP.lq={err:'לא ניתן לטעון נרות לחישוב מפת הליקווידציה.'};drawLiq();return;}
  MP.kl=j.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],tb:+k[9]}));computeLiq();drawLiq();}
 const LEV=[[10,.34],[25,.30],[50,.22],[100,.14]],MMR=0.005,IVMS={'15m':9e5,'1h':36e5,'4h':144e5};
-function computeLiq(){const K=MP.kl;if(!K)return;const n=K.length,win=Math.min(n,520),st=n-win;let lo=1e18,hi=-1e18;for(let i=st;i<n;i++){lo=Math.min(lo,K[i].l);hi=Math.max(hi,K[i].h);}const pad=(hi-lo)*.06;lo-=pad;hi+=pad;const rows=210,rh=(hi-lo)/rows,G=new Float32Array(win*rows);
+/* מודל הליקווידציה כפונקציה (גם שיחה בחדר הניתוחים משתמשת בו). iv = '15m'/'1h'/'4h' */
+function computeLiq(){const K=MP.kl;if(!K)return;MP.lq=liqModel(K,MP.lint);}
+function liqModel(K,iv){const n=K.length,win=Math.min(n,520),st=n-win;let lo=1e18,hi=-1e18;for(let i=st;i<n;i++){lo=Math.min(lo,K[i].l);hi=Math.max(hi,K[i].h);}const pad=(hi-lo)*.06;lo-=pad;hi+=pad;const rows=210,rh=(hi-lo)/rows,G=new Float32Array(win*rows);
  for(let i=0;i<n;i++){const P=K[i].c,ub=K[i].tb*P,us=Math.max(0,K[i].v-K[i].tb)*P;for(const [L,w] of LEV){
   const lp=P*(1-1/L+MMR),sp=P*(1+1/L-MMR);
   if(lp>=lo&&lp<hi){let e=n-1;for(let j=i+1;j<n;j++)if(K[j].l<=lp){e=j;break;}const r=Math.floor((lp-lo)/rh),v=ub*w;for(let c=Math.max(i,st);c<=e;c++)G[r*win+(c-st)]+=v;}
@@ -120,7 +122,7 @@ function computeLiq(){const K=MP.kl;if(!K)return;const n=K.length,win=Math.min(n
  const hist=new Float32Array(rows);for(let r=0;r<rows;r++)hist[r]=G[r*win+win-1];const price=K[n-1].c,pr=Math.floor((price-lo)/rh);
  const mk=(from,to,step)=>{const o=[];for(let r=from;r!==to;r+=step){if(hist[r]>0&&Math.abs(lo+(r+.5)*rh-price)<=price*0.15)o.push({r,v:hist[r]});}return o;};
  const grp=a=>{const used=new Set(),o=[];a.sort((x,y)=>y.v-x.v).forEach(c=>{if(used.has(c.r))return;let s=0;for(let d=-3;d<=3;d++){const q=a.find(z=>z.r===c.r+d);if(q&&!used.has(q.r)){s+=q.v;used.add(q.r);}}o.push({p:lo+(c.r+.5)*rh,v:s});});return o.sort((x,y)=>y.v-x.v);};
- MP.lq={win,st,lo,hi,rows,rh,G,hist,price,iv:IVMS[MP.lint],cl:{up:grp(mk(pr+1,rows,1)).slice(0,3),dn:grp(mk(pr-1,-1,-1)).slice(0,3)}};}
+ return {win,st,lo,hi,rows,rh,G,hist,price,iv:IVMS[iv],cl:{up:grp(mk(pr+1,rows,1)).slice(0,3),dn:grp(mk(pr-1,-1,-1)).slice(0,3)}};}
 function drawLiq(){const cv=$('cvLiq');if(!cv)return;const {g,W,H}=sizeCv(cv,mapH('mbLiq',480));g.fillStyle='#0d1219';g.fillRect(0,0,W,H);const q=MP.lq;
  if(!q||q.err){g.fillStyle='#8c98a9';g.font='14px sans-serif';g.textAlign='center';g.fillText(q&&q.err?q.err:'מחשב מודל ליקווידציות מ-1000 נרות…',W/2,H/2);return;}
  const AX=96,PW=W-AX,{win,lo,hi,rows,rh,G,hist}=q,K=MP.kl,n=K.length,samp=[];for(let x=0;x<G.length;x+=Math.max(1,Math.floor(G.length/5000)))if(G[x]>0)samp.push(G[x]);samp.sort((a,b)=>a-b);const p97=samp.length?samp[Math.floor(samp.length*.97)]:1,px=new Uint8ClampedArray(win*rows*4);

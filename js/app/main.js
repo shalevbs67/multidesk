@@ -33,5 +33,7 @@ setTimeout(()=>{if(!AG.d)hj('analyses.json?t='+Date.now()).then(d=>{AG.d=d;AG.t=
 /* ניהול עסקאות לייב: כל 5 שניות כשהלשונית פעילה (מחיר מ-WebSocket, או חלופה כל 30 שניות). בלשונית מוסתרת: סוגרים את הסוקטים */
 setInterval(()=>{if(!document.hidden)ltTick();},5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)ltWsStop();});
+/* שיחה: כרטיסים נעוצים מתרעננים כל 15 שניות, רק כשלשונית השיחה בחדר הניתוחים פתוחה */
+setInterval(()=>{if(!document.hidden&&currentSector==='agents'&&AG.view==='chat')chatPinTick();},15000);
 /* השולחן היומי: רענון כל דקה כשסקטור האיתותים פתוח */
 setInterval(()=>{if(currentSector==='signals'&&!document.hidden)ddRefresh(false);},60000);
