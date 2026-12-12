@@ -34,7 +34,7 @@ function lvBuild(a,D){
  const dp=100-SC.reduce((p,s)=>p+s.p,0);SC[0].p+=dp;
  const ev=(typeof cmtEvents==='function'?cmtEvents(a):[]).find(e=>e.ts>Date.now()-36e5&&e.ts<Date.now()+8*36e5)||null,anaOk=typeof cmtAnaOk==='function'&&cmtAnaOk(Date.now());
  SC.forEach(s=>{try{s.P=cmtCore({a,dir:s.d>0?'long':'short',e:s.e,s:s.s,t:s.tp[1]},ctx,{noRiskState:true,noAna:!anaOk,evH:8});s.P.src='live';s.P.name=s.name;}catch(e){s.P=null;}});
- return {t:Date.now(),a,px,atr,T,dir,str,SC,lv:{R1,R2,S1,S2},M:{h1:M1,h4:M4,d:Md},r1,ev,src:D.k1.src.label||'Binance',nb:{h1:r1.length,h4:r4.length,d:rd?rd.length:0}};}
+ return {t:Date.now(),a,px,atr,T,dir,str,SC,lv:{R1,R2,S1,S2},lvReal:{R1:ups[0]!=null,R2:ups[1]!=null,S1:dns[0]!=null,S2:dns[1]!=null},M:{h1:M1,h4:M4,d:Md},r1,ev,src:D.k1.src.label||'Binance',nb:{h1:r1.length,h4:r4.length,d:rd?rd.length:0}};}
 async function lvRun(){const a=LV.a||currentAsset;if(LV.busy)return;LV.busy=true;LV.err='';agRender();
  try{const D=await lvFetch(a);if(!D)throw 'לא הצלחתי למשוך נרות לנכס הזה. נסה שוב בעוד רגע.';const R=lvBuild(a,D);LV.res[a]=R;LV.sel[a]=0;
   appData.lvLog=appData.lvLog||[];appData.lvLog.unshift({t:R.t,a,px:R.px,p:R.SC.map(s=>s.p),d:R.SC.map(s=>s.d),v:R.SC.map(s=>s.P?s.P.v:null)});if(appData.lvLog.length>40)appData.lvLog.length=40;saveData();}

@@ -13,7 +13,7 @@ function onShow(id){
  if(id==='news'){loadNewsWidgets();renderSessBoard();mbPaint();}
  if(id==='analysis'){setTimeout(loadTradingViewChart,80);tvWidget('tvTA','technical-analysis',{symbol:ASSET_PROFILES[currentAsset].tv,interval:'1h',showIntervalTabs:true},430);renderAnalysis();mapStart();setTimeout(()=>{renderZones();renderWhy();renderScen();renderLS();},350);}
  if(id==='signals'){renderSignalsUI();}
- if(id==='lab'){renderLab();}
+ if(id==='lab'){renderExperiments();renderLab();}
  if(id==='routine'){renderGuideBox();renderSessClock();}
  if(id==='performance'){try{renderReport();}catch(e){}setTimeout(drawEquityCurve,80);loadPulse();loadDerivs();loadPerfWidgets();renderBrief();}
  if(id==='publish'&&pubTab==='live')loadFeeds(false);
