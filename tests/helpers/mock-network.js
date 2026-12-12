@@ -10,7 +10,7 @@ function hash(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.
 
 function basePrice(sym) {
   if (/BTC/.test(sym)) return 60000; if (/ETH/.test(sym)) return 3000; if (/XAU|PAXG/.test(sym)) return 2400;
-  if (/XAG/.test(sym)) return 30; if (/EUR/.test(sym)) return 1.08; if (/SPY/.test(sym)) return 550; if (/QQQ/.test(sym)) return 480; return 100;
+  if (/XAG/.test(sym)) return 30; if (/^CL/.test(sym)) return 70; if (/ILS/.test(sym)) return 3.6; if (/EUR/.test(sym)) return 1.08; if (/SPY/.test(sym)) return 550; if (/QQQ/.test(sym)) return 480; return 100;
 }
 
 const MOCK_NOW = Date.UTC(2026, 11, 11, 10); // זהה לשעון הקבוע בדפדפן (tests/helpers/page.js)

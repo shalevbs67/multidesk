@@ -2,6 +2,7 @@
 // לכל סוכן "עדשה" (lens). כל עדשה מחזירה "עמדה" (view) מחושבת מהנתונים: כיוון, ביטחון, טיעונים עם מספרים,
 // חיזוק, מה הוא רואה אחרת, ומה יבטל אותו. אין נתון = "אין מקור", לא ממציאים.
 import { market, morning, ASSETS, byId } from './data.js';
+import { spec, lotsFor, notional, account as specAccount, money as specMoney } from './specs.js';
 import { plan, scenarios, backtest, analogs, STRATS, fmt, round, ema } from './ta.js';
 import { FACTS, noteFor, notes } from './knowledge.js';
 import { AGENTS, agentById, agentsIn } from './roster.js';
@@ -16,7 +17,7 @@ const dirHe = d => d === 'long' ? 'לונג' : d === 'short' ? 'שורט' : 'נ�
 export const stanceHe = dirHe;
 const trendHe = t => t === 'up' ? 'עולה' : t === 'down' ? 'יורדת' : 'דשדוש';
 export const MKEY = { XAU: 'XAUUSD', BTC: 'BTCUSD' };
-export const PAIR = { XAU: 'XAG', XAG: 'XAU', BTC: 'ETH', ETH: 'BTC', NQ: 'SPX', SPX: 'NQ' };
+export const PAIR = { XAU: 'XAG', XAG: 'XAU', BTC: 'ETH', ETH: 'BTC', NQ: 'SPX', SPX: 'NQ', OIL: 'SPX', EUR: 'XAU', ILS: 'NQ' };
 const pct = x => (x >= 0 ? '+' : '') + (x * 100).toFixed(0) + '%';
 const sg = (x, d = 2) => (x >= 0 ? '+' : '') + x.toFixed(d);
 const fact = id => (FACTS.find(f => f.id === id) || {}).text || '';
@@ -190,7 +191,7 @@ export const VIEWS = {
     return v;
   },
   risk(a, s) {
-    const h = s.rep1h, h4 = s.rep4h || h, e = nextEvent(), hrs = hoursTo(e), pair = { XAU: 'XAG', XAG: 'XAU', BTC: 'ETH', ETH: 'BTC', NQ: 'SPX', SPX: 'NQ' }[a.id];
+    const h = s.rep1h, h4 = s.rep4h || h, e = nextEvent(), hrs = hoursTo(e), pair = PAIR[a.id];
     const ps = market[pair], corrSame = ps && ps.rep1h && ps.rep1h.trend === h.trend;
     const htfDir = h4.trend === 'up' ? 'long' : h4.trend === 'down' ? 'short' : null;
     let dir = htfDir, conf = 40;
@@ -541,11 +542,12 @@ Object.assign(VIEWS, {
     return v;
   },
   sizing(a, s, o, ag) {
-    const h = s.rep1h, d = h.trend === 'down' ? 'short' : 'long', p = plan(h, d), eq = 10000, risk = eq * 0.01, units = risk / p.r;
-    const v = meta(`לסכן 1%: ${units >= 1 ? units.toFixed(2) : units.toPrecision(2)} יחידות ${a.en} לכל 10,000$`, [`מרחק סטופ: ${fmt(p.r)} (${p.rAtr.toFixed(1)} ATR)`, `סכום בסיכון: ${risk.toFixed(0)}$ מתוך 10,000$ (דוגמה. גודל החשבון שלך: אין מקור)`, `שווי הפוזיציה: ${(units * h.price).toFixed(0)}$, כלומר פי ${(units * h.price / eq).toFixed(2)} מהחשבון`], { tags: ['risk'] });
+    const h = s.rep1h, d = h.trend === 'down' ? 'short' : 'long', p = plan(h, d), acct = specAccount(), eq = acct || 10000, risk = eq * 0.01, lf = lotsFor(a.id, risk, p.r), sp = spec(a.id), eqTxt = eq.toLocaleString('en-US') + '$' + (acct ? '' : ' (דוגמה)');
+    const lotsTxt = lf ? (lf.lots >= 0.01 ? lf.lots.toFixed(2) + ' לוט' : 'פחות מ-0.01 לוט') : 'אין מחיר';
+    const v = meta(`לסכן 1% מ-${eqTxt}: ${lotsTxt} ב-${sp ? sp.sym : a.en}`, [`מרחק סטופ: ${fmt(p.r)} (${p.rAtr.toFixed(1)} ATR). כל 0.01 לוט מסכן ${lf ? specMoney(lf.per) : 'אין מקור'}`, sp ? `מפרט: לוט = ${sp.size.toLocaleString('en-US')} ${sp.unit}${sp.custom ? ' (עדכנת)' : ' (מפרט נפוץ. בדוק אצל הברוקר שלך)'}` : 'מפרט: אין מקור', lf && lf.lots < 0.01 ? 'הסטופ רחב מדי לסיכון הזה: גם הלוט הקטן ביותר מסכן יותר מ-1%' : `שווי הפוזיציה: ${lf ? specMoney((notional(a.id, lf.lots) || 0)) : '—'}`], { tags: ['risk'] });
     v.reinforce = 'סטופ רחב = פוזיציה קטנה. ככה הסיכון נשאר 1% בכל מצב.';
     v.different = 'אף אחד לא מפסיד חשבון מעסקה אחת. מפסידים מגודל לא נכון שחוזר על עצמו.';
-    v.watching = [{ label: 'סטופ', value: fmt(p.r) }, { label: 'יחידות/10K', value: units.toPrecision(3) }];
+    v.watching = [{ label: 'סטופ', value: fmt(p.r) }, { label: 'לוטים ל-1%', value: lf ? lf.lots.toFixed(2) : '—' }, { label: '0.01 לוט מסכן', value: lf ? specMoney(lf.per) : '—' }];
     return v;
   },
   tails(a, s, o, ag) {

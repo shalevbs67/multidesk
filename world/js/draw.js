@@ -124,8 +124,8 @@ export function wallChart(ctx, w, h, assetId, tf = '1h') {
 }
 
 export function tiles(ctx, w, h, sel) {
-  bg(ctx, w, h); header(ctx, w, 'מחירים · 6 נכסים', new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }));
-  const cols = 2, rows = 3, tw = (w - 30) / cols, th = (h - 84) / rows;
+  bg(ctx, w, h); header(ctx, w, `מחירים · ${ASSETS.length} נכסים`, new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }));
+  const cols = 3, rows = Math.ceil(ASSETS.length / 3), tw = (w - 30) / cols, th = (h - 84) / rows;
   ASSETS.forEach((a, i) => {
     const s = market[a.id], cx = w - 10 - (i % cols) * tw - tw, cy = 74 + Math.floor(i / cols) * th;
     ctx.fillStyle = a.id === sel ? 'rgba(79,195,247,.16)' : 'rgba(255,255,255,.04)'; rr(ctx, cx + 6, cy + 6, tw - 12, th - 12, 14); ctx.fill();

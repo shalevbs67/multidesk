@@ -15,11 +15,12 @@ async function openWorld() {
   return app;
 }
 
-test('המתחם עולה: נתונים לששת הנכסים, 12 חדרים, 74 סוכנים (6+ בכל חדר), מסכים ולוחות, בלי שגיאות', async () => {
+test('המתחם עולה: נתונים לתשעת הנכסים (כולל נפט, יורו/דולר, דולר/שקל), 12 חדרים, 74 סוכנים (6+ בכל חדר), מסכים ולוחות, בלי שגיאות', async () => {
   const { page, errors, close } = await openWorld();
   try {
     const info = await page.evaluate(() => { const w = window.__world, per = {}; w.W.agents.forEach(r => per[r.room] = (per[r.room] || 0) + 1); return { assets: Object.values(w.market).map(s => [s.id, s.src, !!s.rep1h]), agents: w.W.agents.length, per, rooms: Object.keys(w.W.roomGroups).length, surfaces: w.W.surfaces.length, errs: w.errors }; });
-    assert.strictEqual(info.assets.length, 6);
+    assert.strictEqual(info.assets.length, 9);
+    for (const id of ['OIL', 'EUR', 'ILS']) assert.ok(info.assets.some(a => a[0] === id), 'חסר ' + id);
     for (const [id, src, ok] of info.assets) { assert.ok(ok, `אין ניתוח ל-${id} (${src})`); assert.notStrictEqual(src, 'אין מקור', id); }
     assert.strictEqual(info.agents, 74);
     assert.strictEqual(info.rooms, 12);
@@ -153,5 +154,41 @@ test('עסקה חיה ושחזור: מעקב לפי הכללים, סגירה ב-
     assert.ok(r.back, 'לא חזר להווה');
     assert.deepStrictEqual(r.errs, []);
     noErrors(errors, 'עסקה ושחזור');
+  } finally { await close(); }
+});
+
+test('מפרט חוזים MT5: שווי לוט ותנועה לכל נכס, לוח בכל חדר ובלובי, עריכה נשמרת בלי מחיקה', async () => {
+  const { page, errors, close } = await openWorld();
+  try {
+    const r = await page.evaluate(async () => {
+      const w = window.__world, sp = await import('./js/specs.js'), $ = s => document.querySelector(s);
+      const boards = Object.keys(w.W.byKind).filter(k => /spec$/i.test(k)), rooms = new Set(boards.map(k => w.W.byKind[k].room));
+      const m = { xau: sp.moneyFor('XAU', 1), xag: sp.moneyFor('XAG', 0.1), btc: sp.moneyFor('BTC', 100), oil: sp.moneyFor('OIL', 0.1), eur: sp.moneyFor('EUR', 0.001), ils: sp.moneyFor('ILS', 0.01), ilsPx: w.market.ILS.price };
+      const mg = { xau: sp.margin('XAU'), btc: sp.margin('BTC'), xag: sp.margin('XAG'), nq: sp.margin('NQ') };
+      const lots = sp.lotsFor('XAU', 100, 10);
+      w.ui.specs(); const rows = document.querySelectorAll('#spBody tr[data-id]').length;
+      const inp = document.querySelector('#spBody tr[data-id="NQ"] .spSize'); inp.value = '10'; inp.dispatchEvent(new Event('change'));
+      const nq10 = sp.moneyFor('NQ', 10), saved = JSON.parse(localStorage.getItem('mdw.specs'));
+      const v = (await import('./js/agents.js')).viewOf('size', 'XAU');
+      return { boards: boards.length, rooms: [...rooms], m, mg, lots, rows, nq10, saved: saved.NQ && saved.NQ.size, hist: (saved.history || []).length, sizing: v.headline, errs: w.errors };
+    });
+    assert.ok(r.boards >= 12, 'לוחות מפרט: ' + r.boards);
+    for (const room of ['lobby', 'trade', 'news', 'lab', 'risk', 'signals', 'evo', 'memory', 'protect', 'academy', 'perf', 'arena']) assert.ok(r.rooms.includes(room), 'אין לוח מפרט ב-' + room);
+    assert.ok(Math.abs(r.m.xau - 1) < 1e-9, 'זהב: 0.01 לוט, 1$ במחיר = 1$');
+    assert.ok(Math.abs(r.m.xag - 5) < 1e-9, 'כסף: 10 סנט = 5$');
+    assert.ok(Math.abs(r.m.btc - 1) < 1e-9, 'ביטקוין: 100$ = 1$');
+    assert.ok(Math.abs(r.m.oil - 1) < 1e-9, 'נפט: 10 סנט = 1$');
+    assert.ok(Math.abs(r.m.eur - 1) < 1e-9, 'יורו: 10 פיפס = 1$');
+    assert.ok(Math.abs(r.m.ils - 10 / r.m.ilsPx) < 1e-9, 'שקל: אגורה = 10 ש"ח מומר לדולר');
+    assert.strictEqual(r.mg.xau.v, 10); assert.strictEqual(r.mg.xau.est, false);
+    assert.strictEqual(r.mg.btc.v, 50);
+    assert.ok(r.mg.xag && r.mg.xag.est, 'כסף: הערכה מזהב, מסומנת');
+    assert.strictEqual(r.mg.nq, null, 'נאסד"ק: אין מקור, לא ממציאים');
+    assert.strictEqual(r.lots.lots, 0.1, 'סיכון 100$ עם סטופ 10$ בזהב = 0.10 לוט');
+    assert.strictEqual(r.rows, 9);
+    assert.ok(Math.abs(r.nq10 - 1) < 1e-9 && r.saved === 10 && r.hist >= 1, 'עריכה: ' + JSON.stringify(r));
+    assert.ok(/לוט/.test(r.sizing), 'סוכן גודל הפוזיציה מדבר בלוטים: ' + r.sizing);
+    assert.deepStrictEqual(r.errs, []);
+    noErrors(errors, 'מפרט חוזים');
   } finally { await close(); }
 });

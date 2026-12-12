@@ -1,6 +1,7 @@
 // ממשק: חלונות שנפתחים בלחיצה (מחשב של סוכן, לוח, מסך, שולחן הדיונים, לוח מודעות, השוואה) וחלון הדיון החי.
 import { AGENTS, agentById, agentsIn, viewOf, stanceHe, G, nextEvent, PRICE_LENSES } from './agents.js';
 import { ASSETS, byId, market, morning, setReplay, exitReplay, realOf, inReplay } from './data.js';
+import { DEF as SPEC_DEF, SOURCES as SPEC_SRC, spec, userSpec, saveSpec, account, saveAccount, row as specRow, money, lotsFor, moneyFor } from './specs.js';
 import { ROOMS, roomById } from './scene.js';
 import { feed, ASKS } from './talk.js';
 import { lessons, setLesson, trades, openTrade, closeTrade, updateTrade, tradeStatus, league, verdictStats, H as HIST } from './learn.js';
@@ -216,6 +217,35 @@ export class UI {
     $('#sCine').onclick = () => { this.close(); this.h.toggleCine(); };
   }
 
+  // ---------- מפרט חוזים MT5 ----------
+  specs() {
+    const S = this.S;
+    this.open('מפרט חוזים MT5: כמה שווה כל תנועה', `
+      <p><b>לוט</b> = יחידת הגודל של עסקה ב-MT5. <b>גודל חוזה</b> = כמה יחידות של הנכס יש בלוט אחד (בזהב 100 אונקיות, ולכן 0.01 לוט = אונקייה אחת: כל 1$ במחיר = 1$ רווח או הפסד).
+      <b>מרווח (margin)</b> = הסכום שהברוקר "נועל" כדי לפתוח את העסקה. הוא לא הסיכון: הסיכון נקבע לפי המרחק לסטופ.</p>
+      <p class="muted">ברירות המחדל הן המפרט הנפוץ אצל ברוקרים, לא בהכרח שלך. מעדכנים ב-MT5: Market Watch ← קליק ימני על הסימבול ← Specification ← Contract size. מרווח: מה שאמרת (זהב 10$, ביטקוין 50$ ל-0.01). לנכס בלי ערך מוצגת הערכה מנכס דומה, מסומנת ~.</p>
+      <div class="row"><span>גודל החשבון ($)</span><input id="spAcct" type="number" min="0" step="100" value="${account() || ''}" placeholder="אין מקור: הזן"><span class="muted">לחישוב לוטים ל-1% סיכון</span></div>
+      <table class="evo-tbl spec-tbl"><thead><tr><th>נכס</th><th>סימבול</th><th>גודל חוזה</th><th>0.01 לוט =</th><th>תנועה</th><th>רווח/הפסד ל-0.01</th><th>1 ATR שעה</th><th>מרווח ל-0.01 ($)</th><th>לוטים ל-1%</th></tr></thead><tbody id="spBody"></tbody></table>
+      <h4 class="sec">מחשבון</h4>
+      <div class="row">${this.assetSel('spA', S.focus)}<span>סיכון $</span><input id="spRisk" type="number" value="100" min="1" style="width:80px"><span>מרחק סטופ (במחיר)</span><input id="spStop" type="number" step="any" style="width:100px"><b id="spOut"></b></div>
+      <p class="muted">מקורות המחקר: ${SPEC_SRC.join(' · ')}. ערכים שעדכנת נשמרים בדפדפן (mdw.specs), וגם הערכים הקודמים נשמרים בהיסטוריה.</p>`, 'wide');
+    const draw = () => {
+      $('#spBody').innerHTML = ASSETS.filter(a => SPEC_DEF[a.id]).map(a => { const r = specRow(a.id), u = userSpec(a.id);
+        return `<tr data-id="${a.id}"><td style="color:${a.color}"><b>${a.name}</b></td><td><input class="spSym" value="${esc(r.s.sym)}" style="width:80px"></td><td><input class="spSize" type="number" step="any" value="${r.s.size}" style="width:90px"></td><td>${esc(r.lotTxt)}</td><td>${esc(r.moveTxt)}</td><td><b>${r.perMove != null ? money(r.perMove) : 'אין מחיר'}</b></td><td>${r.perAtr != null ? money(r.perAtr) : 'אין מקור'}</td>
+        <td><input class="spMargin" type="number" step="any" value="${u.margin != null ? u.margin : SPEC_DEF[a.id].margin != null ? SPEC_DEF[a.id].margin : ''}" placeholder="${r.margin ? '~' + r.margin.v.toFixed(1) : 'אין מקור'}" style="width:80px"></td><td>${r.lots ? (r.lots.lots >= 0.01 ? r.lots.lots.toFixed(2) : 'פחות מ-0.01') : '—'}</td></tr><tr class="note"><td colspan="9" class="muted">${esc(SPEC_DEF[a.id].note)}${r.margin && r.notional ? ` · שווי 0.01 לוט: ${money(r.notional)} · מינוף ${r.margin.est ? 'משוער' : 'משתמע'} 1:${Math.round(r.margin.lev)}` : ''}</td></tr>`; }).join('');
+      $('#spBody').querySelectorAll('tr[data-id]').forEach(tr => { const id = tr.dataset.id;
+        tr.querySelector('.spSym').onchange = e => { saveSpec(id, { sym: e.target.value.trim() || null }); draw(); };
+        tr.querySelector('.spSize').onchange = e => { const v = +e.target.value; if (v > 0) saveSpec(id, { size: v }); draw(); };
+        tr.querySelector('.spMargin').onchange = e => { const v = e.target.value === '' ? null : +e.target.value; saveSpec(id, { margin: v > 0 ? v : null }); draw(); }; });
+      calc(); this.h.specsChanged && this.h.specsChanged();
+    };
+    const calc = () => { const id = $('#spA').value, m = market[id], st = $('#spStop'); if (!st.value && m && m.rep1h) st.value = +(m.rep1h.atr * 1.8).toPrecision(4);
+      const r = lotsFor(id, +$('#spRisk').value, +st.value); $('#spOut').textContent = r ? `${r.lots >= 0.01 ? r.lots.toFixed(2) + ' לוט' : 'פחות מ-0.01 לוט: הסטופ רחב מדי לסיכון הזה'} · כל 0.01 לוט מסכן ${money(r.per)}` : 'אין מחיר לנכס'; };
+    $('#spAcct').onchange = e => { saveAccount(+e.target.value); draw(); };
+    $('#spA').onchange = () => { $('#spStop').value = ''; calc(); }; $('#spRisk').oninput = calc; $('#spStop').oninput = calc;
+    draw();
+  }
+
   // ---------- מעבדת האבולוציה ----------
   evo() {
     const S = this.S;
@@ -300,6 +330,7 @@ export class UI {
       <ul class="facts">
         <li><b>הסתכלות:</b> גרירה עם האצבע או העכבר.</li>
         <li><b>הליכה:</b> הקשה על הרצפה, הג׳ויסטיק בפינה (מגע), או WASD / חיצים במקלדת. Shift = ריצה.</li>
+        <li><b>💲 מפרט חוזים:</b> כמה שווה 0.01 לוט בכל נכס ב-MT5, כמה כסף זז על כל תנועה, מרווח, וכמה לוטים לסכן 1%. הלוח תלוי בלובי ובכל חדר. מעדכנים לפי הברוקר שלך.</li>
         <li><b>מעבר בין חדרים:</b> הכפתורים למטה, או הקשה על השלט מעל דלת.</li>
         <li><b>מחשב של סוכן:</b> הקשה על הסוכן או על המחשב שלו פותחת את המסך שלו: מה הוא מנתח, על מה הוא מסתכל, הטיעון, החיזוק, מה הוא רואה אחרת ויומן הסריקה החי.</li>
         <li><b>דיון:</b> הקשה על השולחן בכל חדר. אפשר לשאול כל סוכן, לחבר שניים לוויכוח, או להשוות ביניהם. ההצבעה משוקללת לפי דיוק בעבר.</li>

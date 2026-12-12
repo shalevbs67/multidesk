@@ -220,7 +220,7 @@ const ui = new UI(S, {
   },
   goto: id => { ui.close(); player.gotoRoom(id); },
   walk: from => talk.maybeWalk(from),
-  talk, W, audio, toggleCine: () => toggleCine(), feedSeen: () => { feedSeen = feed.length; feedN.textContent = '0'; },
+  talk, W, audio, toggleCine: () => toggleCine(), specsChanged: () => Object.keys(W.byKind || {}).filter(k => /spec$|Spec$/i.test(k)).forEach(k => W.byKind[k].dirty = true), feedSeen: () => { feedSeen = feed.length; feedN.textContent = '0'; },
   onReplay: info => { S.replayInfo = info; W.surfaces.forEach(s => s.dirty = true); buildHolo(); },
 });
 
@@ -242,6 +242,8 @@ document.getElementById('qBtn').onclick = () => { quality = quality === 'high' ?
 document.getElementById('helpBtn').onclick = () => ui.help();
 document.getElementById('talkBtn').onclick = () => { const r = player.room(); if (r && r.id !== 'lobby' && W.tables[r.id]) ui.table(r.id); else { ui.close(); player.gotoRoom('trade'); setTimeout(() => ui.table('trade'), 400); } };
 document.getElementById('feedBtn').onclick = () => ui.feed();
+document.getElementById('specBtn').onclick = () => ui.specs();
+assetsEl.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { assetsEl.scrollBy({ left: -e.deltaY }); e.preventDefault(); } }, { passive: false });
 document.getElementById('mapBtn').onclick = () => ui.map();
 document.getElementById('setBtn').onclick = () => ui.settings();
 document.getElementById('cineBtn').onclick = () => toggleCine();
@@ -323,7 +325,7 @@ let scanI = 0; const cursor = {};
 function scanStep() {
   const pr = player.room(), here = W.agents.filter(r => r.room === (pr && pr.id)), pool = here.length && scanI % 3 ? here : W.agents;
   const r = pool[scanI++ % pool.length], id = r.ag.id; cursor[id] = (cursor[id] || 0) + 1;
-  const n = cursor[id], asset = r.ag.lens === 'scanner' || r.ag.lens === 'quant' ? ASSETS[n % 6].id : (n % 3 === 0 ? ASSETS[(n / 3 | 0) % 6].id : S.focus);
+  const n = cursor[id], asset = r.ag.lens === 'scanner' || r.ag.lens === 'quant' ? ASSETS[n % ASSETS.length].id : (n % 3 === 0 ? ASSETS[(n / 3 | 0) % ASSETS.length].id : S.focus);
   if (!market[asset] || !market[asset].rep1h) return;
   try {
     const th = thought(id, asset); S.logs[id].push(th); if (S.logs[id].length > 40) S.logs[id].shift();
@@ -414,7 +416,7 @@ setRoom(roomAt(player.pos.x, player.pos.z) || ROOMS[0]);
 setFocus(S.focus);
 requestAnimationFrame(frame);
 const prog = document.getElementById('loadMsg');
-prog.textContent = 'מושך נרות לששת הנכסים…';
+prog.textContent = 'מושך נרות לתשעת הנכסים…';
 loadAll().then(() => {
   W.surfaces.forEach(s => s.dirty = true); buildHolo(); hudPrices();
   for (let i = 0; i < 20; i++) scanStep();

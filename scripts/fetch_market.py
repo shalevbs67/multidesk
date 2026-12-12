@@ -7,7 +7,7 @@
 """
 import json, os, sys, time, urllib.request, urllib.error
 
-SYMBOLS = {"GC=F": "זהב", "SI=F": "כסף", "BTC-USD": "ביטקוין", "ETH-USD": "את'ריום", "^NDX": "נאסד\"ק 100", "^GSPC": "S&P 500"}
+SYMBOLS = {"GC=F": "זהב", "SI=F": "כסף", "BTC-USD": "ביטקוין", "ETH-USD": "את'ריום", "^NDX": "נאסד\"ק 100", "^GSPC": "S&P 500", "CL=F": "נפט WTI", "EURUSD=X": "יורו/דולר", "ILS=X": "דולר/שקל"}
 # מדדים: 60 יום (צריך 15+ סשנים ל-Time Machine). השאר גיבוי בלבד: 10 ימים, כדי שהקבצים יישארו קטנים
 RANGE = {"^NDX": "60d", "^GSPC": "60d"}
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "market")

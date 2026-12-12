@@ -1,4 +1,4 @@
-// נתוני שוק למתחם: נרות 5 דק' ושעה לששת הנכסים, מחיר חי, וניתוח הבוקר (analyses.json).
+// נתוני שוק למתחם: נרות 5 דק' ושעה לתשעת הנכסים, מחיר חי, וניתוח הבוקר (analyses.json).
 // שרשרת מקורות לכל נכס. אין מקור = "אין מקור" (לא ממציאים מחיר). כל מקור מסומן בשמו.
 import { aggregate, analyze, last } from './ta.js';
 
@@ -9,6 +9,9 @@ export const ASSETS = [
   { id: 'ETH', name: 'את׳ריום', en: 'ETH/USD', color: '#8c9eff', key: 'ETHUSDT', file: 'ETH_USD', src: [['spot', 'ETHUSDT', 'Binance ETHUSDT'], ['bybit', 'ETHUSDT', 'Bybit']] },
   { id: 'NQ', name: 'נאסד״ק 100', en: 'NQ100', color: '#4dd0e1', key: 'NAS100', file: '_NDX', src: [['yahoo', '^NDX', 'Yahoo (פרוקסי ציבורי)']] },
   { id: 'SPX', name: 'S&P 500', en: 'SPX', color: '#81c784', key: 'US500', file: '_GSPC', src: [['yahoo', '^GSPC', 'Yahoo (פרוקסי ציבורי)']] },
+  { id: 'OIL', name: 'נפט WTI', en: 'USOIL', color: '#a1887f', key: 'USOIL', file: 'CL_F', src: [['yahoo', 'CL=F', 'Yahoo חוזה WTI (פרוקסי ציבורי)']] },
+  { id: 'EUR', name: 'יורו/דולר', en: 'EUR/USD', color: '#64b5f6', key: 'EURUSD', file: 'EURUSD_X', src: [['spot', 'EURUSDT', 'Binance EURUSDT (קירוב: USDT≈דולר)'], ['yahoo', 'EURUSD=X', 'Yahoo (פרוקסי ציבורי)']] },
+  { id: 'ILS', name: 'דולר/שקל', en: 'USD/ILS', color: '#90caf9', key: 'USDILS', file: 'ILS_X', src: [['yahoo', 'ILS=X', 'Yahoo (פרוקסי ציבורי)']] },
 ];
 export const byId = id => ASSETS.find(a => a.id === id);
 
