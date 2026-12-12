@@ -20,7 +20,7 @@ const FL_AGD=[
  {id:'tm',n:'מכונאי הזמן',role:'מחפש מקרים דומים בהיסטוריה ובודק שמקורות הנתונים חיים.'},
  {id:'risk',n:'מנהל הסיכונים',role:'בודק תנודתיות, עלות וחשיפה, ושואל "מה אם זה ייכשל".'}];
 const FL={a:null,k:1,raf:0,last:0,t0:0,cv:null,cx:null,cam:{x:null,y:0,z:1,tx:null,ty:0,tz:1},ag:[],sel:null,drag:null,W:null,panel:''};
-function flCfg(){const F=appData.floor||(appData.floor={});F.cfg=Object.assign({mode:'normal',save:0,theme:'clean',budget:3},F.cfg||{});return F.cfg;}
+function flCfg(){const F=appData.floor||(appData.floor={}),c=F.cfg||(F.cfg={});[['mode','normal'],['save',0],['theme','clean'],['budget',3]].forEach(([k,v])=>{if(c[k]==null)c[k]=v;});return c;}
 function flTheme(){return FLT[flCfg().theme]||FLT.clean;}
 const flRM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
 const flStatic=()=>!!flCfg().save||flRM();
@@ -95,6 +95,7 @@ function flSide(){const el=$('flSide');if(!el)return;if(!FL.panel){el.innerHTML=
  <div class="muted small">${esc(ag.role)} ${esc(st.d)}</div>${ag.why?`<div class="fl-why">עכשיו כאן כי: ${esc(ag.why)}</div>`:''}${body}`;}
 /* ---------- המסך ---------- */
 const flA=()=>FL.a||(FL.a=currentAsset);
+function flSetMode(m){flCfg().mode=m;if(m!=='normal'&&FLE.cur){const o=flObsById(FLE.cur);if(o&&!(m==='focus'&&o.exc))flPopClose();}FLE.queue=m==='off'||m==='quiet'?[]:FLE.queue;saveData();agRender();}
 function flPrefT(k){const c=flCfg();c[k]=c[k]?0:1;saveData();agRender();}
 function flSetTheme(id){flCfg().theme=id;saveData();agRender();}
 function flHtml(){const c=flCfg(),T=flTheme();
@@ -103,6 +104,9 @@ function flHtml(){const c=flCfg(),T=flTheme();
   <span class="fl-sp"></span>
   ${Object.values(FLT).map(t=>`<button class="mini-btn ${t.id===T.id?'on':''}" onclick="flSetTheme('${t.id}')">${esc(t.n)}</button>`).join('')}
   <button class="mini-btn ${c.save?'on':''}" onclick="flPrefT('save')" title="מקפיא את העולם לתמונה סטטית">🔋 חסוך סוללה</button></div>
+ <div class="fl-bar"><span class="small">קשב:</span>${[['normal','רגיל','עד '+c.budget+' קפיצות בשעה. חריגים תמיד עוברים'],['quiet','שקט','בלי קפיצות. הכול נאסף במגש'],['focus','פוקוס','רק חריגים: סטופ קרוב, אירוע בתוך 30 דק׳'],['off','כבוי','המנוע לא סורק בכלל']].map(([k,l,t])=>`<button class="mini-btn ${c.mode===k?'on':''}" title="${t}" onclick="flSetMode('${k}')">${l}</button>`).join('')}
+  <label class="small">תקציב <select class="mini-btn" onchange="flCfg().budget=+this.value;saveData()">${[1,2,3,4,6].map(n=>`<option ${n===c.budget?'selected':''}>${n}</option>`).join('')}</select> בשעה</label>
+  ${flOpenPos().length?'<span class="small fl-tag">פוזיציה פתוחה: רק חריגים</span>':''}</div>
  ${flRM()?'<div class="fl-note">המכשיר מבקש פחות תנועה (prefers-reduced-motion): העולם סטטי וההבחנות מוצגות כטקסט בלבד.</div>':''}
  <div class="fl-stage" id="flStage"><canvas id="flCv"></canvas><div class="fl-ov" id="flOv"></div></div>
  <div class="fl-side" id="flSide"></div>
@@ -170,6 +174,15 @@ function flClaude(id){const o=typeof id==='string'?(flObsById(id)||(FLE.last||[]
  window.open('https://claude.ai/new?q='+encodeURIComponent(t),'_blank','noopener');toast('ההודעה הועתקה ונפתחה ב-Claude');}
 /* ---------- מגש: ההבחנות האחרונות (גם אלה שלא קפצו) ---------- */
 const FL_RE={show:'נפתחה',later:'נדחתה ל-30 דק׳',irr:'לא רלוונטי',ignored:'התעלמת'};
-function flTray(){const el=$('flTray');if(!el)return;const now=Date.now(),L=flData().log.filter(x=>now-x.t<48*36e5).slice(0,12);
- el.innerHTML=`<h4 class="fl-h4">📥 הבחנות אחרונות (48 שעות)</h4>${L.length?L.map(x=>`<div class="fl-li" onclick="FL.panel='obs:${esc(x.id)}';FL.a='${x.a}';flSide()"><span class="fl-dot fl-c-${x.ag}"></span> <span class="muted small">${ilTime(x.t)}</span> ${flTx(x.title)} <span class="muted small">${x.re?'· '+FL_RE[x.re]:x.pop?'· הוצגה':''}</span></div>`).join(''):'<p class="muted small">עוד אין הבחנות. המנוע סורק כל דקה כשהזירה פתוחה.</p>'}`;}
-function flPanelsHtml(){return `<div class="fl-side" id="flTray"></div>`;}
+function flTray(){const ce=$('flCert');if(ce)ce.innerHTML=flCertHtml();const el=$('flTray');if(!el)return;const now=Date.now(),L=flData().log.filter(x=>now-x.t<48*36e5).slice(0,12);
+ el.innerHTML=`<h4 class="fl-h4">📥 הבחנות אחרונות (48 שעות)</h4>${L.length?L.map(x=>`<div class="fl-li" onclick="FL.panel='obs:${esc(x.id)}';${ASSET_PROFILES[x.a]?`FL.a='${x.a}';`:''}flSide()"><span class="fl-dot fl-c-${x.ag}"></span> <span class="muted small">${ilTime(x.t)}</span> ${flTx(x.title)} <span class="muted small">${x.re?'· '+FL_RE[x.re]:x.pop?'· הוצגה':''}${flDetState(x.det).muted?' · גלאי מושתק':''}</span></div>`).join(''):'<p class="muted small">עוד אין הבחנות. המנוע סורק כל דקה כשהזירה פתוחה.</p>'}`;}
+function flPanelsHtml(){return `<div class="fl-side" id="flTray"></div><div class="fl-side" id="flCert">${flCertHtml()}</div>`;}
+/* ---------- תעודת גלאים: כמה כל גלאי היה מועיל, עם גודל המדגם ---------- */
+function flCertHtml(){const ST={'':'אוטומטי',on:'הופעל ידנית',off:'מושתק ידנית'};
+ return `<h4 class="fl-h4">🎓 תעודת גלאים</h4><div class="muted small">מדד: הבחנה "מועילה" אם תוך ${FL_EVAL.bars} נרות שעה המחיר זז לפחות ${FL_EVAL.mv} ATR מהנקודה שבה נאמרה (כלומר היה למה לשים לב). מתחת ל-10 דגימות אין ציון. אחרי 30 דגימות, גלאי עם פחות מ-35% מושתק אוטומטית (ממשיך למדוד בשקט). 3 פעמים "לא רלוונטי" מנמיכות גלאי: הוא נכנס למגש ולא קופץ.</div>
+ <div class="table-wrapper"><table class="fl-ev fl-cert"><tr><td>גלאי</td><td>סוכן</td><td>מדגם</td><td>מועיל</td><td>"לא רלוונטי"</td><td>מצב</td></tr>
+ ${Object.keys(FL_DET).map(k=>{const D=FL_DET[k],S=flDetState(k),s=S.s,ag=FL_AGD.find(g=>g.id===D.ag);
+  const st=S.muted?(S.man==='off'?'מושתק ידנית':'מושתק אוטומטית'):S.low?'מונמך (רק במגש)':'פעיל';
+  return `<tr><td><b>${esc(D.n)}</b><div class="muted small">${esc(D.d)}</div></td><td><span class="fl-dot fl-c-${D.ag}"></span> ${esc(ag.n)}</td><td><span class="fl-m">${s.n}</span>${s.all>s.n?`<div class="muted small">${s.all-s.n} ממתינות למדידה</div>`:''}</td>
+  <td>${s.n<10?'<span class="muted small">אין מספיק נתונים</span>':`<span class="fl-m">${Math.round(s.rate*100)}%</span> <span class="muted small">(${s.ok}/${s.n})</span>`}</td><td><span class="fl-m">${s.irr}</span></td>
+  <td class="${S.muted?'r':S.low?'muted':'g'}">${st}<div><button class="mini-btn" onclick="flMuteCycle('${k}');$('flCert').innerHTML=flCertHtml()" title="אוטומטי ← הפעל ידנית ← השתק ידנית">${ST[S.man]}</button></div></td></tr>`;}).join('')}</table></div>`;}

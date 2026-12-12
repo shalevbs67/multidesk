@@ -100,3 +100,61 @@ test('קפיצת דמות עם בועה, ו"לא רלוונטי" נרשם', asyn
   assert.ok((await ev(() => flData().log.length)) > 0, 'הסריקה מצאה הבחנות בנתוני הבדיקה');
   assert.deepStrictEqual(app.errors, []);
 });
+
+// ---------- שלב 3: שאר הגלאים, תקציב קשב, למידה ותעודה ----------
+test('תקציב קשב: 3 בשעה, חריג תמיד עובר, שקט/פוקוס/פוזיציה פתוחה', async () => {
+  const r = await ev(() => {
+    const F = flData(), now = Date.now(), keepS = appData.signals; FLE.queue = []; F.irr = {}; F.mute = {};
+    F.log = [1, 2, 3].map(i => ({ id: 'x' + i, det: 'level', pop: 1, popT: now - i * 6e5, exc: false }));
+    const n = { det: 'level', exc: false }, x = { det: 'event', exc: true }, c = flCfg(); c.mode = 'normal'; c.budget = 3;
+    const full = flAttend(n, now), exc = flAttend(x, now); F.log = []; const free = flAttend(n, now);
+    c.mode = 'quiet'; const q = [flAttend(n, now), flAttend(x, now)]; c.mode = 'focus'; const f = [flAttend(n, now), flAttend(x, now)]; c.mode = 'normal';
+    appData.signals = [{ key: 'k1', asset: 'XAUUSD', taken: true, done: false, st: 'open', e: 100, sl: 99, d: 1, tf: 'H1' }];
+    const pos = [flAttend(n, now), flAttend(x, now)]; appData.signals = keepS;
+    return { full, exc, free, q, f, pos };
+  });
+  assert.strictEqual(r.full, false, 'כבר 3 קפיצות בשעה האחרונה');
+  assert.strictEqual(r.exc, true); assert.strictEqual(r.free, true);
+  assert.deepStrictEqual(r.q, [false, false]); assert.deepStrictEqual(r.f, [false, true]); assert.deepStrictEqual(r.pos, [false, true]);
+});
+
+test('למידה: מדידה אחרי 6 נרות, הנמכה, השתקה אוטומטית ותעודה', async () => {
+  const r = await ev(() => {
+    const F = flData(), now = Date.now(), t0 = Math.floor(now / 36e5) * 36e5 - 10 * 36e5, keep = FLE.k.XAUUSD;
+    const bars = []; for (let i = 0; i < 300; i++) { const t = t0 - (290 - i) * 36e5, c = 100 + (i > 290 ? (i - 290) * .5 : 0); bars.push({ t, tc: t + 36e5 - 1, o: c, h: c + .1, l: c - .1, c, v: 1 }); }
+    FLE.k.XAUUSD = { t: now, data: bars };
+    F.log = [{ id: 'm1', det: 'level', a: 'XAUUSD', t: t0 + 1, px: 100, atr: 1, out: null }, { id: 'm2', det: 'level', a: 'XAUUSD', t: now - 36e5, px: 100, atr: 1, out: null }];
+    flEval(now); const o1 = F.log[0].out, o2 = F.log[1].out; FLE.k.XAUUSD = keep;
+    F.irr = { vol: 3 }; F.mute = {};
+    F.log = Array.from({ length: 30 }, (_, i) => ({ id: 's' + i, det: 'ema', out: { mv: .2, ok: i < 5 ? 1 : 0 } })).concat(Array.from({ length: 4 }, (_, i) => ({ id: 'q' + i, det: 'sess', out: { mv: 2, ok: 1 } })));
+    const low = flDetState('vol').low, auto = flDetState('ema').muted, sess = flDetState('sess');
+    flMuteCycle('ema'); const forced = flDetState('ema').muted; flMuteCycle('ema'); flMuteCycle('ema');
+    AG.view = 'floor'; agRender(); const cert = $('flCert').innerText;
+    return { o1, o2, low, auto, forced, sessMuted: sess.muted, cert };
+  });
+  assert.ok(r.o1 && r.o1.ok === 1 && r.o1.mv >= 1, 'המחיר זז 3 ATR בנרות שאחרי: מועיל');
+  assert.strictEqual(r.o2, null, 'עוד לא עברו 6 נרות: לא נמדד');
+  assert.ok(r.low, '3 "לא רלוונטי" מנמיכים');
+  assert.ok(r.auto, '30 דגימות ו-17% מועיל: מושתק אוטומטית');
+  assert.strictEqual(r.forced, false, 'הפעלה ידנית גוברת');
+  assert.strictEqual(r.sessMuted, false);
+  assert.match(r.cert, /אין מספיק נתונים/);
+  assert.match(r.cert, /17%/);
+  assert.match(r.cert, /מושתק אוטומטית/);
+  await ev(() => { flData().log = []; flData().irr = {}; flData().mute = {}; });
+});
+
+test('פוזיציה פתוחה ליד הסטופ = חריג; מקור שנפל = הבחנה בלי מחיר', async () => {
+  const r = await ev(() => {
+    const keepS = appData.signals, keepK = FLE.k.XAUUSD, now = Date.now(), I = flIndA('XAUUSD');
+    if (!I) return { skip: true };
+    appData.signals = [{ key: 'kp', asset: 'XAUUSD', taken: true, done: false, st: 'open', e: I.px + I.atr * 0.8, sl: I.px - I.atr * 0.2, d: 1, tf: 'H1' }];
+    const p = flDetPos(now); appData.signals = keepS;
+    FLE.k.ZZ = { t: now, fail: true }; ASSET_PROFILES.ZZ = { short: 'בדיקה', src: [{ label: 'X' }] };
+    const s = flDetSrc(now); delete FLE.k.ZZ; delete ASSET_PROFILES.ZZ;
+    return { p: p[0] && { exc: p[0].exc, ag: p[0].ag, t: p[0].title }, s: s.find(o => o.a === 'ZZ') };
+  });
+  if (r.skip) return;
+  assert.ok(r.p && r.p.exc, 'R = -0.8: חריג'); assert.strictEqual(r.p.ag, 'risk'); assert.match(r.p.t, /-0\.80R/);
+  assert.ok(r.s && r.s.px === null && /אין נתונים/.test(r.s.title));
+});

@@ -31,3 +31,6 @@
 .fl-h4{margin:8px 0 4px;font-size:.9rem}
 .fl-li{padding:4px 2px;border-top:1px solid var(--fl-line);cursor:pointer;font-size:.88rem}.fl-li:hover{background:rgba(195,154,46,.08)}
 .fl-bar select{width:auto;max-width:150px}
+.fl-tag{background:rgba(179,54,44,.1);color:var(--fl-con);border-radius:6px;padding:2px 6px}
+.fl-cert td{font-size:.82rem}.fl-cert tr:first-child td{font-weight:700;color:var(--fl-mut)}
+.fl-root .g{color:var(--fl-pro)}.fl-root .r{color:var(--fl-con)}

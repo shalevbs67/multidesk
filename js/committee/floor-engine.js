@@ -8,7 +8,12 @@ const FL_DET={
  vol:{n:'שינוי משטר תנודתיות',ag:'risk',cool:12,d:'ATR מול הממוצע שלו ב-50 הנרות האחרונים'},
  ema:{n:'חציית EMA50/200 או מתיחה',ag:'scan',cool:12,d:'חציה ב-3 הנרות האחרונים, או מחיר רחוק יותר מ-3 ATR מ-EMA50'},
  event:{n:'אירוע מאקרו מתקרב',ag:'news',cool:24,d:'אירוע בהשפעה גבוהה בשעתיים הקרובות'},
- verdict:{n:'פסק הוועדה השתנה',ag:'time',cool:2,d:'פסק תרחיש ב-cmtCore שונה מהפעם הקודמת שהסתכלת'}};
+ verdict:{n:'פסק הוועדה השתנה',ag:'time',cool:2,d:'פסק תרחיש ב-cmtCore שונה מהפעם הקודמת שהסתכלת'},
+ gate:{n:'איתות נחסם בשער',ag:'risk',cool:24,d:'איתות חי עם ציון 60+ ששער האיכות (qGate) לא העביר'},
+ pos:{n:'פוזיציה: סטופ קרוב או R חדש',ag:'exit',cool:1,d:'R נוכחי ≤ -0.75 (חריג), או חציית 1R/2R/3R'},
+ fund:{n:'היפוך Funding / קפיצת OI',ag:'news',cool:8,d:'סימן ה-Funding התהפך, או Open Interest זז 8%+ ב-24 שעות'},
+ sess:{n:'פתיחת סשן',ag:'time',cool:12,d:'לונדון / ניו יורק / וול סטריט נפתחו ב-20 הדקות האחרונות'},
+ src:{n:'מקור נתונים נפל',ag:'tm',cool:3,d:'לא התקבלו נרות לנכס, או מקור חלופי נכשל ב-10 הדקות האחרונות'}};
 const FL_EVAL={bars:6,mv:1}; /* מדד תועלת: האם תוך 6 נרות שעה המחיר זז לפחות 1 ATR מנקודת ההבחנה */
 function flData(){const F=appData.floor||(appData.floor={});F.log=F.log||[];F.irr=F.irr||{};F.st=F.st||{};F.seenV=F.seenV||{};F.later=F.later||{};return F;}
 const flNm=a=>(ASSET_PROFILES[a]||{}).short||a;
@@ -113,3 +118,43 @@ function flWorldData(W){const now=Date.now(),sk=flSkyNow(now),SN={wall:'וול �
  FL.stx={timing:{lamps:[sessionState(SESS.london,now).open?1:0,sessionState(SESS.ny,now).open?1:0,vr?2:0],boardTxt:s?s.s.short+' נפתח':'טריגרים'},
   news:{alert:FL.ag.some(g=>g.id==='news'&&g.alert)},risk:{alert:FL.ag.some(g=>g.id==='risk'&&g.alert)}};}
 function flOpenSig(){return (appData.signals||[]).filter(s=>!s.done&&s.st==='open'&&s.src!=='backfill');}
+
+/* ---------- שלב 3: שאר הגלאים ---------- */
+function flDetGate(now){const out=[];Object.keys(SIG).forEach(a=>{const S=SIG[a];if(!S||!S.tfs)return;TFORD.forEach(tf=>{const o=S.tfs[tf];if(!o||!o.cl)return;
+ o.cl.forEach(c=>{if(c.pre||c.score<60||o.X.lc-c.i>1)return;let ok=true;try{ok=qGate(a,tf,c);}catch(e){}if(ok)return;
+  const why=[];if(c.score<68)why.push(['ציון מתחת לסף',`${c.score} < 68`]);if(tf==='M15')why.push(['טיים-פריים','M15 לא עובר את השער']);if(c.parts&&c.parts.htf<0)why.push(['נגד הטיים-פריים הגבוה',`htf = ${c.parts.htf}`]);
+  try{if(realBlock(a,tf,c.d))why.push(['בלימה לפי תוצאות אמיתיות','האיתותים שנסגרו כאן מפסידים בממוצע']);}catch(e){}if(!why.length)return;
+  out.push(flObs('gate',a,tf+'|'+c.t+'|'+c.d,{sev:1,title:`${flNm(a)} ${tf}: איתות ${c.d>0?'לונג':'שורט'} (${c.score}) נחסם בשער`,
+   say:`שים לב: איתות ${c.d>0?'לונג':'שורט'} ב-${flNm(a)} ${tf} עם ציון ${c.score} לא עבר את שער האיכות: ${why.map(w=>w[0]).join(', ')}.`,
+   ev:[['ציון',String(c.score)],['מחיר האיתות',fmtP(c.price)]].concat(why),act:'השער הוא יועץ. אם אתה בכל זאת בוחן אותו, לחץ "בדוק איתות זה" בוועדת 6 התפקידים.'},flIndA(a),now));});});});return out;}
+function flDetPos(now){const F=flData(),PR=F.st.posR||(F.st.posR={}),out=[];flOpenPos().forEach(s=>{const I=flIndA(s.asset),r=Math.abs(s.e-s.sl);if(!I||!r)return;const m=(I.px-s.e)*s.d/r;
+ const ev=[['כניסה',fmtP(s.e)],['סטופ',fmtP(s.sl)],['מחיר עכשיו',fmtP(I.px)],['R',`(${fmtP(I.px)} − ${fmtP(s.e)}) × ${s.d} ÷ ${fmtP(r)} = ${flF(m)}`]];
+ if(m<=-.75){out.push(flObs('pos',s.asset,s.key+'|stop',{sev:3,exc:true,ag:'risk',title:`${flNm(s.asset)} ${s.tf}: ${flF(m)}R, הסטופ קרוב`,say:`שים לב: הפוזיציה ב-${flNm(s.asset)} ב-${flF(m)}R. הסטופ ב-${fmtP(s.sl)}, במרחק ${flF(Math.abs(I.px-s.sl)/I.atr)} ATR.`,
+  ev:ev.concat([['מרחק לסטופ',`|${fmtP(I.px)} − ${fmtP(s.sl)}| ÷ ATR ${fmtP(I.atr)} = ${flF(Math.abs(I.px-s.sl)/I.atr)} ATR`]]),act:'לא מזיזים סטופ להרחקה. מחליטים מראש: יוצאים בסטופ, או סוגרים עכשיו.'},I,now));return;}
+ const lvl=Math.floor(m);if(lvl>=1&&lvl<=3&&(PR[s.key]||0)<lvl){PR[s.key]=lvl;out.push(flObs('pos',s.asset,s.key+'|R'+lvl,{sev:2,title:`${flNm(s.asset)} ${s.tf}: חצה ${lvl}R`,say:`שים לב: הפוזיציה ב-${flNm(s.asset)} חצתה ${lvl}R (עכשיו ${flF(m)}R).`,
+  ev,act:lvl===1?'שקול להעביר סטופ לנקודת הכניסה או לממש חלק.':'שקול לממש חלק ולהדק סטופ מתחת לשפל האחרון.'},I,now));}});return out;}
+function flDetFund(now){const F=flData(),out=[];if(typeof DER==='undefined')return out;Object.keys(DER).forEach(a=>{const D=DER[a];if(!D||now-D.t>18e5||D.fr==null)return;const S=F.st[a]||(F.st[a]={}),sg=Math.sign(D.fr),prev=S.frS;if(sg)S.frS=sg;
+ const ev=[['Funding עכשיו',(D.fr*100).toFixed(4)+'%'+(D.alt?' ('+D.alt+')':' (Binance)')],['OI 24 שעות',D.oi!=null?flF(D.oi,1)+'%':'אין מקור']];
+ if(prev!=null&&sg&&sg!==prev)out.push(flObs('fund',a,'flip|'+sg+'|'+Math.floor(now/288e5),{sev:2,title:`${flNm(a)}: Funding התהפך ל${sg>0?'חיובי':'שלילי'}`,say:`שים לב: ה-Funding של ${flNm(a)} התהפך ל${sg>0?'חיובי (הלונגים משלמים)':'שלילי (השורטים משלמים)'}: ${(D.fr*100).toFixed(4)}%.`,
+  ev:ev.concat([['קודם','סימן '+(prev>0?'חיובי':'שלילי')]]),act:'היפוך Funding אומר שהצד הצפוף התחלף. לא סיגנל לבד: בדוק אם המחיר מאשר.'},flIndA(a),now));
+ if(D.oi!=null&&Math.abs(D.oi)>=8)out.push(flObs('fund',a,'oi|'+Math.sign(D.oi)+'|'+Math.floor(now/216e5),{sev:1,title:`${flNm(a)}: Open Interest ${D.oi>0?'+':''}${flF(D.oi,1)}% ב-24 שעות`,say:`שים לב: ה-Open Interest של ${flNm(a)} ${D.oi>0?'עלה':'ירד'} ${flF(Math.abs(D.oi),1)}% ב-24 שעות. ${D.oi>0?'כסף חדש נכנס: תנועה חזקה או סחיטה בדרך.':'פוזיציות נסגרות: המגמה מאבדת דלק.'}`,
+  ev,act:'בדוק אם המחיר זז באותו כיוון. OI עולה עם מחיר עולה = מגמה בריאה.'},flIndA(a),now));});return out;}
+function flDetSess(now){const s=flSessOpen(now);if(!s)return [];const a=FL.a||currentAsset,m=Math.round((now-s.o)/6e4);
+ return [flObs('sess',a,s.k+'|'+s.o,{sev:1,title:`${s.s.short} נפתח לפני ${m} דק׳`,say:`שים לב: ${s.s.name} נפתח לפני ${m} דקות. הנזילות עולה, ו-30 הדקות הראשונות נוטות לפריצות שווא.`,
+  ev:[['סשן',s.s.name],['נפתח',ilTime(s.o)],['לפני',`${m} דק׳`],['נכס למדידה',flNm(a)]],act:'חכה לסגירת נר ה-15 דקות הראשון לפני כניסה.'},flIndA(a),now)];}
+function flDetSrc(now){const out=[];Object.keys(FLE.k).forEach(a=>{const k=FLE.k[a];if(!k.fail)return;const prev=ASSET_PROFILES[a].src.map(x=>x.label).join(' / ');
+ out.push(flObs('src',a,'k|'+Math.floor(now/108e5),{sev:1,px:null,atr:null,title:`אין נתונים ל-${flNm(a)}`,say:`שים לב: לא הצלחתי למשוך נרות ל-${flNm(a)}. כל מה שמבוסס על הנכס הזה מוצג כ"אין מקור".`,
+  ev:[['מקורות שנוסו',prev+' + חלופות (Bybit / OKX / Yahoo)'],['ניסיון אחרון',ilTime(k.t)]],act:'לא לסחור בנכס על סמך המערכת עד שהמקור חוזר.'},null,now));});
+ Object.keys(SRCH).forEach(n=>{const h=SRCH[n];if(h.ok||now-h.t>6e5)return;out.push(flObs('src','*',n+'|'+Math.floor(now/108e5),{sev:1,px:null,atr:null,title:`מקור ${n} לא עונה`,say:`שים לב: המקור החלופי ${n} נכשל לפני ${Math.round((now-h.t)/6e4)} דקות.`,ev:[['מקור',n],['נכשל ב',ilTime(h.t)]],act:'המערכת תנסה מקור אחר אוטומטית.'},null,now));});
+ return out;}
+function flDetMore(now){const L=[];[flDetGate,flDetPos,flDetFund,flDetSess,flDetSrc].forEach(f=>{try{L.push(...f(now));}catch(e){}});return L;}
+/* ---------- תקציב קשב ומצבים ---------- */
+/* מצב: רגיל (עד N קפיצות בשעה), שקט (בלי קפיצות, הכול במגש), פוקוס (רק חריגים), כבוי (המנוע לא רץ). בפוזיציה פתוחה: רק חריגים */
+function flAttend(o,now){const c=flCfg(),S=flDetState(o.det);if(c.mode==='off'||c.mode==='quiet')return false;if(S.muted&&!o.exc)return false;if(o.exc)return true;
+ if(c.mode==='focus'||flOpenPos().length||S.low)return false;
+ const L=flData().log,used=L.filter(x=>x.pop&&!x.exc&&now-(x.popT||0)<36e5).length+FLE.queue.filter(id=>{const x=flObsById(id);return x&&!x.exc;}).length;return used<c.budget;}
+/* ---------- למידה: דירוג כל גלאי ---------- */
+function flDetStats(det){const L=flData().log.filter(x=>x.det===det),E=L.filter(x=>x.out),ok=E.filter(x=>x.out.ok).length;return {n:E.length,ok,rate:E.length?ok/E.length:null,all:L.length,irr:flData().irr[det]||0};}
+function flDetState(det){const F=flData(),M=F.mute||{},s=flDetStats(det),auto=s.n>=30&&s.rate<.35;
+ return {s,auto,low:s.irr>=3&&M[det]!=='on',muted:M[det]==='off'||(M[det]!=='on'&&auto),man:M[det]||''};}
+function flMuteCycle(det){const F=flData(),M=F.mute||(F.mute={}),nx={'':'on',on:'off',off:''}[M[det]||''];if(nx)M[det]=nx;else delete M[det];saveData();}
