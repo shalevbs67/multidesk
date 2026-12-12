@@ -9,7 +9,7 @@
    3. תזמון כניסה   ddSession    פריצת טווח הפתיחה (15 דק') של העוגן, בנר סגור בלבד
    4. תכנון יציאה   ddPlan       סטופ באמצע הטווח, TP1/TP2/TP3 ב-1R/2R/3R, נקבע לפני הכניסה
    5. Time Machine  ddSimulate   10,000 הרצות מהנרות של הנכס עצמו + ddHistory: אותה תבנית בכל יום עבר
-   6. מנהל סיכונים  ddRisk       יחס סיכוי-סיכון כמידע בלבד (כלל ה-$5 מושהה עד הגדרת החשבון) */
+   6. מנהל סיכונים  ddRisk       מידע בלבד: מרחק לסטופ באחוזים, R של כל יעד, גודל טווח הפתיחה */
 
 const DD_ANCHORS={
  london:{name:'פתיחת לונדון',tz:'Europe/London',h:8,m:0},
@@ -92,8 +92,9 @@ function ddScan(bars,now){const H=new Map();bars.forEach(b=>{if(b.t+DD_STEP>now)
  const X={H:bars.map(b=>b.h),L:bars.map(b=>b.l),C:bars.map(b=>b.c)},at=atrA(X,14),atr=at[at.length-1];
  return {px,trend,e20:e20[n],e50:e50[n],pdh,pdl,atr,last:bars[bars.length-1].t};}
 
-/* מנהל סיכונים: מידע בלבד. כלל ה-$5 ל-0.01 לוט מושהה עד שיוגדרו פרטי החשבון (גודל חוזה לכל נכס) */
-function ddRisk(pl){if(!pl||!pl.ok)return null;return {riskPct:pl.risk/pl.e*100,rr:pl.rs.map(r=>'1:'+r),rule5:'מושהה עד הגדרת החשבון'};}
+/* מנהל סיכונים: מידע בלבד, בלי חישוב בדולרים. מרחק לסטופ באחוזים, R לכל יעד, וגודל טווח הפתיחה (במחיר ובאחוזים) */
+function ddRisk(pl,or){if(!pl||!pl.ok)return null;const o={riskPct:pl.risk/pl.e*100,rr:pl.rs.map(r=>'1:'+r),tpR:pl.rs.slice()};
+ if(or&&or.h>or.l){o.orSize=or.h-or.l;o.orPct=(or.h-or.l)/pl.e*100;}return o;}
 
 /* הרכבה: כל התפקידים לנכס אחד. מחזיר אובייקט אחד שהממשק מציג */
 function ddAnalyze(asset,bars,now){const A=DD_ASSETS[asset],byT=ddIndex(bars),out={asset,now,scan:null,anchors:{}};if(!bars||bars.length<100)return out;
@@ -103,6 +104,6 @@ function ddAnalyze(asset,bars,now){const A=DD_ASSETS[asset],byT=ddIndex(bars),ou
   const ses=cur?ddSession(byT,cur,now):{status:'pre'};ses.next=next||ddAnchorTimes(an,now+864e5,0)[0];ses.sessions=past.length;
   if(ses.status==='triggered'&&ses.plan&&ses.plan.ok){
    if(past.length>=DD_CFG.minSessions){ses.sim=ddSimulate(ddPool(past),ses.plan,ses.trig.i);ses.verdict=ddVerdict(ses.sim);}
-   ses.hist=ddHistory(past,ses.trig.d);ses.risk=ddRisk(ses.plan);ses.align=out.scan.trend===0?0:out.scan.trend===ses.trig.d?1:-1;}
+   ses.hist=ddHistory(past,ses.trig.d);ses.risk=ddRisk(ses.plan,ses.or);ses.align=out.scan.trend===0?0:out.scan.trend===ses.trig.d?1:-1;}
   out.anchors[an]=ses;}
  return out;}

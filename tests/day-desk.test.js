@@ -15,6 +15,15 @@ test('תכנון יציאה: סטופ באמצע הטווח, TP1/2/3 ב-1R/2R/3R
   assert.strictEqual(r.tight.ok, false, 'סטופ צמוד מדי חייב להיפסל');
 });
 
+test('מנהל סיכונים: מידע בלבד (מרחק לסטופ, R לכל יעד, גודל טווח הפתיחה), בלי כלל $5 ובלי דולרים', async () => {
+  const r = await ev(() => ({ k: ddRisk(ddPlan(1, 110, 108, 100), { h: 108, l: 100 }), none: ddRisk({ ok: false }), noOr: ddRisk(ddPlan(1, 110, 108, 100)) }));
+  assert.deepStrictEqual(Object.keys(r.k).sort(), ['orPct', 'orSize', 'riskPct', 'rr', 'tpR']);
+  assert.strictEqual(+r.k.riskPct.toFixed(6), +(6 / 110 * 100).toFixed(6));
+  assert.deepStrictEqual(r.k.rr, ['1:1', '1:2', '1:3']); assert.deepStrictEqual(r.k.tpR, [1, 2, 3]);
+  assert.strictEqual(r.k.orSize, 8); assert.strictEqual(+r.k.orPct.toFixed(6), +(8 / 110 * 100).toFixed(6));
+  assert.strictEqual(r.none, null); assert.ok(!('orSize' in r.noOr));
+});
+
 test('הליכה על נרות: הסטופ נבדק לפני היעד באותו נר (שמרני)', async () => {
   const r = await ev(() => { const pl = ddPlan(1, 110, 108, 100); return [
     ddWalk(pl, [{ h: 130, l: 103, c: 110 }]),          // נוגע בשניהם: נספר כסטופ
@@ -64,5 +73,6 @@ test('בדפדפן: השולחן היומי טוען 6 נכסים, מריץ Time
   assert.ok(r.some(x => x.sim), 'אף Time Machine לא רץ');
   for (const a of ['XAUUSD', 'NAS100']) await ev(a => ddPick(a), a);
   assert.match(await app.page.$eval('#ddRoot', e => e.innerText), /מנהל סיכונים/);
+  assert.doesNotMatch(await app.page.$eval('#ddRoot', e => e.innerText), /\$5|מושהה|לוט/, 'שארית של כלל ה-$5');
   assert.deepStrictEqual(app.errors, [], app.errors.join('\n'));
 });

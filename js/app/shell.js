@@ -10,6 +10,7 @@ function onShow(id){
  if(id==='signals'){try{ddRefresh(false);}catch(e){}}
  if(id==='agents'){agLoad();}
  if(id==='home')renderHome();
+ if(id==='exp')renderExperiments();
  if(id==='news'){loadNewsWidgets();renderSessBoard();mbPaint();}
  if(id==='analysis'){setTimeout(loadTradingViewChart,80);tvWidget('tvTA','technical-analysis',{symbol:ASSET_PROFILES[currentAsset].tv,interval:'1h',showIntervalTabs:true},430);renderAnalysis();mapStart();setTimeout(()=>{renderZones();renderWhy();renderScen();renderLS();},350);}
  if(id==='signals'){renderSignalsUI();}

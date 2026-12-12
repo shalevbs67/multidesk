@@ -137,3 +137,44 @@ test('סקטור האיתותים: אין CEO ואין ועדה', async () => {
     assert.deepStrictEqual(errors, [], errors.join('\n'));
   } finally { await close(); }
 });
+
+test('חדר ניתוחים AI: אין כרטיס CEO (השדה technical.ceo ב-analyses.json לא מוצג)', async () => {
+  const { page, errors, close } = await openApp();
+  try {
+    await goSector(page, 'agents');
+    await page.waitForFunction(() => AG.d, null, { timeout: 15000 });
+    const assets = await page.evaluate(() => Object.keys(AG.d.assets));
+    assert.ok(assets.length > 0);
+    for (const a of assets) for (const t of ['sum', 'tech', 'macro', 'scen', 'risk']) {
+      await page.evaluate(([a, t]) => { AG.view = 'mkt'; AG.a = a; AG.tab = t; agRender(); }, [a, t]);
+      assert.match(await page.$eval('#agRoot', e => e.innerText), /הניתוח האחרון/);
+      assert.ok(!/CEO/.test(await page.$eval('#agRoot', e => e.innerText)), `CEO מוצג ב-${a}/${t}`);
+    }
+    assert.deepStrictEqual(errors, [], errors.join('\n'));
+  } finally { await close(); }
+});
+
+test('שער האיכות: ציון 50 ומעלה עובר (גם דרגה C), מתחת ל-50 לא', async () => {
+  const { page, close } = await openApp();
+  try {
+    const r = await page.evaluate(() => [49, 50, 63, 68].map(score => qGate('BTCUSD', 'H1', { score, d: 1, parts: { htf: 0 } })));
+    assert.deepStrictEqual(r, [false, true, true, true]);
+  } finally { await close(); }
+});
+
+test('מתגים: ברירות מחדל, שמירה, ונתונים ישנים בלי flags מקבלים ברירות מחדל בלי לאבד כלום', async () => {
+  const { page, errors, close } = await openApp({ storage: JSON.stringify({ signals: [], analyses: [{ id: 7, note: 'שלי' }], risk: { capital: 500 } }) });
+  try {
+    const d = await page.evaluate(() => JSON.parse(JSON.stringify(appData.flags)));
+    assert.deepStrictEqual(d.smcChecks, { liquidity: true, fvg: true, bos: true, fib: true, psych: true, pdhl: true, pwhl: true });
+    for (const k of ['exp1', 'exp2', 'exp3', 'exp10', 'exp12', 'exp14', 'exp15']) assert.strictEqual(d[k], false, k);
+    assert.deepStrictEqual(await page.evaluate(() => [appData.analyses.length, appData.risk.capital]), [1, 500]);
+    await goSector(page, 'exp');
+    assert.match(await page.$eval('#expRoot', e => e.innerText), /בדיקות SMC/);
+    await page.click('#fl-exp3'); await page.click('#fl-fvg');
+    const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).flags, 'multiDeskV31');
+    assert.strictEqual(saved.exp3, true); assert.strictEqual(saved.smcChecks.fvg, false); assert.strictEqual(saved.smcChecks.bos, true);
+    assert.deepStrictEqual(await page.evaluate(() => [flagOn('exp3'), flagOn('exp1'), smcOn('fvg'), smcOn('fib')]), [true, false, false, true]);
+    assert.deepStrictEqual(errors, [], errors.join('\n'));
+  } finally { await close(); }
+});

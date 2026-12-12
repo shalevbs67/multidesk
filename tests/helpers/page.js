@@ -29,7 +29,7 @@ async function openApp({ query = '', storage = null } = {}) {
   return { page, errors, blocked, close: () => context.close() };
 }
 
-const SECTORS = ['home', 'news', 'analysis', 'signals', 'agents', 'routine', 'performance', 'arena', 'publish', 'achieve', 'academy', 'lab', 'protect'];
+const SECTORS = ['home', 'news', 'analysis', 'signals', 'agents', 'routine', 'performance', 'arena', 'publish', 'achieve', 'academy', 'lab', 'protect', 'exp'];
 
 async function goSector(page, id) {
   await page.evaluate(id => switchSector(id, document.querySelector('[data-sec=' + id + ']')), id);

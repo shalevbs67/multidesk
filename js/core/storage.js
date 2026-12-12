@@ -14,6 +14,8 @@ function mergeDefaults(d){d=d||{};['news','srLevels','analyses','trades','trash'
  if(!Array.isArray(d.checklist)||d.checklist.length!==8||typeof d.checklist[0]!=='boolean')d.checklist=CHECK_Q.map(()=>false);
  d.checkDay=d.checkDay||dayKey();d.checkLog=d.checkLog||{};d.quiz=d.quiz||{};
  d.risk=Object.assign({capital:0,riskPct:1,dailyLimit:0,maxTrades:5,streak:3,cooldown:0},d.risk||{});
+ d.flags=Object.assign({exp1:false,exp2:false,exp3:false,exp10:false,exp12:false,exp14:false,exp15:false},d.flags||{});
+ d.flags.smcChecks=Object.assign({liquidity:true,fvg:true,bos:true,fib:true,psych:true,pdhl:true,pwhl:true},d.flags.smcChecks||{});
  d.author=d.author||'';d.arena=Object.assign({name:'',room:'',feed:[],cards:{},posts:0},d.arena||{});d.method=d.method||'';d.sound=d.sound!==false;return d;}
 function readKey(k){try{const r=localStorage.getItem(k);return r?JSON.parse(r):null;}catch(e){return null;}}
 function loadBest(){for(const k of [MD_KEY,MD_KEY+'_b1',MD_KEY+'_b2']){const d=readKey(k);if(d)return mergeDefaults(d);}return null;}
