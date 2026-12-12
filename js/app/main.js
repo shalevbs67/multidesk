@@ -10,6 +10,7 @@ function tick(){const c=$('clockChip');if(c)c.textContent='🕒 '+new Date().toL
  const par=new URLSearchParams(location.search);
  buildStatic();registerCustom();
  if(!appData.signals.length&&!appData.analyses.length&&!appData.published.length&&!appData.srLevels.length){const d=await idbLoad();if(d)appData=mergeDefaults(d);registerCustom();}
+ await archMigrateV15(); /* גיבוי לארכיון לפני הסרת CEO (פעם אחת) */
  rollChecklist();renderDnaStatic();renderAll();renderSessBoard();setPubTab('live');tick();setInterval(tick,1000);
  tvWidget('tickerTape','ticker-tape',{symbols:[{proName:'OANDA:XAUUSD',title:'זהב'},{proName:'BINANCE:BTCUSDT',title:'BTC'},{proName:'BINANCE:ETHUSDT',title:'ETH'},{proName:'FOREXCOM:SPXUSD',title:'S&P 500'},{proName:'FOREXCOM:NSXUSD',title:'NAS100'},{proName:'OANDA:EURUSD',title:'EUR/USD'},{proName:'TVC:DXY',title:'DXY'}],showSymbolLogo:true,displayMode:'adaptive'},78);
  onShow('news');loadPulse();refreshAsset(true);
@@ -29,3 +30,5 @@ setInterval(()=>{if(!document.hidden)skRefresh();},300000);
 setInterval(()=>{if(!document.hidden)chgSave();},60000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)chgSave();});
 setTimeout(()=>{if(!AG.d)hj('analyses.json?t='+Date.now()).then(d=>{AG.d=d;AG.t=Date.now();mbPaint();if(currentSector==='home')homePaint();}).catch(()=>{});},400);
+/* השולחן היומי: רענון כל דקה כשסקטור האיתותים פתוח */
+setInterval(()=>{if(currentSector==='signals'&&!document.hidden)ddRefresh(false);},60000);

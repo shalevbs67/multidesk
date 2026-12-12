@@ -1,0 +1,33 @@
+name: נתוני שוק (Yahoo)
+# מושך נרות 5 דקות לשולחן היומי ושומר ב-data/market. רץ רק מהענף הראשי (schedule).
+# בדחיפה לענף אחר הוא רק בודק שהסמלים תקינים, בלי לשמור.
+on:
+  schedule:
+    - cron: '7,27,47 * * * 1-5'
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/fetch_market.py
+      - .github/workflows/market-data.yml
+permissions:
+  contents: write
+concurrency:
+  group: market-data
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: בדיקת סמלים בלבד
+        if: github.event_name == 'push'
+        run: python3 scripts/fetch_market.py --verify | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: משיכה ושמירה
+        if: github.event_name != 'push'
+        run: |
+          python3 scripts/fetch_market.py | tee -a "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/market
+          git diff --cached --quiet || git commit -m "Market data $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase --autostash -q && git push

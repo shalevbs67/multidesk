@@ -1,6 +1,7 @@
 name: בדיקות
 on:
   push:
+    paths-ignore: ['data/market/**']
   pull_request:
 jobs:
   test:
