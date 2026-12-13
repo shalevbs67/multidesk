@@ -24,7 +24,8 @@ const fact = id => (FACTS.find(f => f.id === id) || {}).text || '';
 
 export function nextEvent() {
   if (!morning || !morning.events) return null;
-  const now = Date.now(), ev = morning.events.map(e => ({ ...e, ts: new Date(e.t).getTime() })).filter(e => e.ts > now - 36e5).sort((a, b) => a.ts - b.ts);
+  // שם האירוע בלי סוגריים: "מדד המחירים ליצרן (PPI)" הופך ל"מדד המחירים ליצרן PPI"
+  const now = Date.now(), ev = morning.events.map(e => ({ ...e, e: String(e.e || '').replace(/\s*\(([^)]*)\)/g, ' $1').trim(), ts: new Date(e.t).getTime() })).filter(e => e.ts > now - 36e5).sort((a, b) => a.ts - b.ts);
   return ev[0] || null;
 }
 export function hoursTo(e) { return e ? (e.ts - Date.now()) / 36e5 : Infinity; }

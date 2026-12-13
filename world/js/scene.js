@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.bundle.js';
 import { chair, laptop, person } from './people.js';
 import { sign, poster } from './draw.js';
+import { boxUV } from './architecture/kit.js';
 
 export const WALL_H = 4.2;
 export const ROOMS = [
@@ -26,6 +27,10 @@ export const DOORS = [
   ['risk', 'memory', -7, 13], ['lab', 'memory', -13, 7], ['risk', 'protect', 7, 13], ['news', 'protect', 13, 7],
   ['risk', 'academy', 0, 19], ['academy', 'perf', 7, 25], ['protect', 'perf', 13, 19], ['academy', 'arena', -7, 25], ['memory', 'arena', -13, 19], ['news', 'council', 19, 0],
 ].map(([a, b, x, z]) => ({ a, b, x, z }));
+// הקומה הפתוחה סביב החדרים (עקרונות הרובע): לוח קומה גדול, חלונות מסביב, ויציאות מהחדרים החיצוניים אליה
+export const PLATE = { x1: -37, x2: 45, z1: -39, z2: 45 };
+export const EXITS = [['evo', -23, -13], ['lab', -19, 0], ['memory', -19, 13], ['arena', -13, 31], ['academy', 0, 31], ['perf', 13, 31], ['protect', 19, 13], ['council', 31, 0], ['signals', 23, -13]]
+  .map(([a, x, z]) => ({ a, b: 'open', x, z, exit: true }));
 export const roomById = id => ROOMS.find(r => r.id === id);
 export const roomAt = (x, z) => ROOMS.find(r => x > r.x1 && x < r.x2 && z > r.z1 && z < r.z2) || null;
 export const center = r => [(r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2];
@@ -33,6 +38,7 @@ export const neighbors = id => DOORS.filter(d => d.a === id || d.b === id).map(d
 
 // נקודה בתוך חדר, k מטרים מהדלת
 export function doorInside(d, roomId, k = 1.3) {
+  if (roomId === 'open') { const [ix, iz] = doorInside(d, d.a, k); return [2 * d.x - ix, 2 * d.z - iz]; }
   const r = roomById(roomId), [cx, cz] = center(r), horiz = Math.abs(d.z - r.z1) < 0.01 || Math.abs(d.z - r.z2) < 0.01;
   return horiz ? [d.x, d.z + Math.sign(cz - d.z) * k] : [d.x + Math.sign(cx - d.x) * k, d.z];
 }
@@ -72,7 +78,10 @@ export function localPath(roomId, a, b) {
 // מסלול מלא בין שתי נקודות במתחם (גם לשחקן וגם לסוכנים)
 export function route(ax, az, bx, bz) {
   const ra = roomAt(ax, az), rb = roomAt(bx, bz);
-  if (!ra || !rb) return [[bx, bz]];
+  if (!ra && !rb) return [[bx, bz]];
+  const near = (x, z) => EXITS.reduce((a, e) => Math.hypot(e.x - x, e.z - z) < Math.hypot(a.x - x, a.z - z) ? e : a);
+  if (!ra) { const e = near(ax, az); return [doorInside(e, 'open'), doorInside(e, e.a), ...route(...doorInside(e, e.a), bx, bz)]; }
+  if (!rb) { const e = near(bx, bz); return [...route(ax, az, ...doorInside(e, e.a)), doorInside(e, 'open'), [bx, bz]]; }
   const rooms = roomPath(ra.id, rb.id), pts = []; let cur = [ax, az];
   for (let i = 0; i < rooms.length - 1; i++) {
     const d = doorBetween(rooms[i], rooms[i + 1]), p1 = doorInside(d, rooms[i]), p2 = doorInside(d, rooms[i + 1]);
@@ -118,6 +127,13 @@ const FLOOR_CACHE = {};
 const floorTex = k => { if (!FLOOR_CACHE[k]) { const t = FLOORS[k](); t.wrapS = t.wrapT = THREE.RepeatWrapping; FLOOR_CACHE[k] = t; } return FLOOR_CACHE[k]; };
 const wallTex = (base = '#161d33') => canvasTex(512, 512, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); noise(x, w, h, 12000, 0.05); noise(x, w, h, 6000, 0.025, true); for (let i = 0; i < w; i += 128) { x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(i, 0, 2, h); } }, [3, 1]);
 
+// קיר עץ: לוחות אנכיים בגוון אגוז עם מרווחים כהים, מרקם של 2.4 מטר (UV בקנה מידה אמיתי)
+const slatTex = () => canvasTex(512, 512, (x, w, h) => {
+  x.fillStyle = '#2a1d14'; x.fillRect(0, 0, w, h); const n = 16, sw = w / n;
+  for (let i = 0; i < n; i++) { const t = 0.85 + ((i * 37) % 11) / 40; x.fillStyle = `rgb(${Math.round(124 * t)},${Math.round(92 * t)},${Math.round(64 * t)})`; x.fillRect(i * sw + 3, 0, sw - 6, h);
+    for (let k = 0; k < 14; k++) { x.fillStyle = `rgba(60,38,22,${0.05 + Math.random() * 0.08})`; x.fillRect(i * sw + 3 + Math.random() * (sw - 8), 0, 1.2, h); } }
+  noise(x, w, h, 5000, 0.04);
+}, [1, 1]);
 // זכוכית חלבית: מרקם חלבי עם פסי פרטיות עדינים. שקופה חלקית, לא כותבת לעומק, אור וצבע עוברים, החדר הסמוך נראה מטושטש
 const frostTex = () => canvasTex(256, 256, (x, w, h) => {
   x.fillStyle = '#c7d6ef'; x.fillRect(0, 0, w, h); noise(x, w, h, 9000, 0.12, true); noise(x, w, h, 6000, 0.1);
@@ -167,15 +183,14 @@ const BACK_M = new THREE.MeshStandardMaterial({ color: '#0c1222' });
 
 // ---------- בניית העולם ----------
 export function buildWorld(scene) {
-  const W = { colliders: [], clickables: [], surfaces: [], agents: [], seats: [], roomGroups: {}, standing: {}, strips: {} };
+  const W = { colliders: [], clickables: [], surfaces: [], agents: [], seats: [], roomGroups: {}, standing: {}, strips: {}, outerWalls: [] };
   const statics = new THREE.Group(); scene.add(statics); W.statics = statics;
   if (!GLASS_M.map) { GLASS_M.map = frostTex(); GLASS_M.needsUpdate = true; }
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex(), roughness: 0.85 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: slatTex(), roughness: 0.62 });
   const trimMat = new THREE.MeshStandardMaterial({ color: '#1a2440', roughness: 0.35, metalness: 0.6 });
   const addCol = (x1, z1, x2, z2) => W.colliders.push({ x1: Math.min(x1, x2), z1: Math.min(z1, z2), x2: Math.max(x1, x2), z2: Math.max(z1, z2) });
   for (const r of ROOMS) { const g = new THREE.Group(); g.userData.room = r.id; scene.add(g); W.roomGroups[r.id] = g; }
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({ color: '#070a12', roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; statics.add(ground);
 
   const panelM = new THREE.MeshBasicMaterial({ color: '#a9c6ff', toneMapped: false }), ceilM = new THREE.MeshStandardMaterial({ color: '#0f1424', roughness: 0.95 });
   for (const r of ROOMS) {
@@ -222,7 +237,7 @@ export function buildWorld(scene) {
     for (const iv of ivs) { const m = merged[merged.length - 1]; if (m && iv[0] <= m[1] + 0.01) m[1] = Math.max(m[1], iv[1]); else merged.push([...iv]); }
     const horiz = k[0] === 'h', c = +k.slice(1);
     for (const [a0, a1] of merged) {
-      const doors = DOORS.filter(d => horiz ? Math.abs(d.z - c) < 0.01 && d.x > a0 && d.x < a1 : Math.abs(d.x - c) < 0.01 && d.z > a0 && d.z < a1).map(d => horiz ? d.x : d.z).sort((p, q) => p - q);
+      const doors = [...DOORS, ...EXITS].filter(d => horiz ? Math.abs(d.z - c) < 0.01 && d.x > a0 && d.x < a1 : Math.abs(d.x - c) < 0.01 && d.z > a0 && d.z < a1).map(d => horiz ? d.x : d.z).sort((p, q) => p - q);
       const cuts = [a0]; doors.forEach(p => cuts.push(p - 1.2, p + 1.2)); cuts.push(a1);
       for (let i = 0; i < cuts.length; i += 2) {
         const a = cuts[i], b = cuts[i + 1]; if (b - a < 0.01) continue; const mid = (a + b) / 2;
@@ -232,12 +247,12 @@ export function buildWorld(scene) {
           const p0 = cutsIn[j], p1 = cutsIn[j + 1], pm = (p0 + p1) / 2;
           const inner = horiz ? roomAt(pm, c - 0.4) && roomAt(pm, c + 0.4) : roomAt(c - 0.4, pm) && roomAt(c + 0.4, pm);
           if (inner) glassSeg(horiz, c, p0, p1);
-          else { const g = new THREE.BoxGeometry(horiz ? p1 - p0 : 0.2, WALL_H, horiz ? 0.2 : p1 - p0); g.translate(horiz ? (p0 + p1) / 2 : c, WALL_H / 2, horiz ? c : (p0 + p1) / 2); wallGeos.push(g); }
+          else { const g = new THREE.BoxGeometry(horiz ? p1 - p0 : 0.2, WALL_H, horiz ? 0.2 : p1 - p0); g.translate(horiz ? (p0 + p1) / 2 : c, WALL_H / 2, horiz ? c : (p0 + p1) / 2); wallGeos.push(boxUV(g, 2.4)); W.outerWalls.push({ horiz, c, p0, p1 }); }
         }
         const bg = new THREE.BoxGeometry(horiz ? b - a : 0.24, 0.12, horiz ? 0.24 : b - a); bg.translate(horiz ? mid : c, 0.06, horiz ? c : mid); baseGeos.push(bg);
         if (horiz) addCol(a - 0.12, c - 0.12, b + 0.12, c + 0.12); else addCol(c - 0.12, a - 0.12, c + 0.12, b + 0.12);
       }
-      for (const p of doors) { const top = 2.7, g = new THREE.BoxGeometry(horiz ? 2.4 : 0.2, WALL_H - top, horiz ? 0.2 : 2.4); g.translate(horiz ? p : c, top + (WALL_H - top) / 2, horiz ? c : p); wallGeos.push(g); }
+      for (const p of doors) { const top = 2.7, g = new THREE.BoxGeometry(horiz ? 2.4 : 0.2, WALL_H - top, horiz ? 0.2 : 2.4); g.translate(horiz ? p : c, top + (WALL_H - top) / 2, horiz ? c : p); wallGeos.push(boxUV(g, 2.4)); }
     }
   }
   const walls = new THREE.Mesh(mergeSimple(wallGeos), wallMat); walls.castShadow = true; walls.receiveShadow = true; statics.add(walls);

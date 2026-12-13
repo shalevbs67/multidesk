@@ -388,7 +388,7 @@ test('מעבדה וגשר לקלאסית: רובוטים, מוח ומסכי מר
   } finally { await close(); }
 });
 
-test('יציבות ועיצוב: אחסון מלא לא מפיל, ארכיון עובר למסד מקומי, הלולאה שורדת שגיאה, מסכים חסכוניים, קירות זכוכית, רובוטים לפי חדר, מפות בחדר המסחר', async () => {
+test('יציבות ועיצוב: אחסון מלא לא מפיל, ארכיון עובר למסד מקומי, הלולאה שורדת שגיאה, מסכים חסכוניים, קירות זכוכית, דמויות אנושיות, מפות בחדר המסחר', async () => {
   const { page, errors, close } = await openWorld();
   try {
     const r = await page.evaluate(async () => {
@@ -419,7 +419,8 @@ test('יציבות ועיצוב: אחסון מלא לא מפיל, ארכיון �
       out.tele = w.telemetry().store.classic >= 0;
       // עיצוב
       out.glass = !!w.W.glass && w.W.glass.material.transparent;
-      out.dark = w.W.agents.filter(a => a.room === 'trade').every(a => a.person.userData.finish === 'dark') && w.W.agents.filter(a => a.room === 'lab').every(a => a.person.userData.finish === 'white');
+      // דמויות אנושיות (לא רובוטים): ראש ופה לכל סוכן, בלי גימור רובוטי
+      out.dark = w.W.agents.every(a => a.person.userData.parts.head && a.person.userData.parts.mouth && !a.person.userData.finish);
       // מפות בחדר המסחר
       out.maps = ['tLiq', 'tSD', 'tHeat', 'tDepth'].map(k => w.W.byKind[k] && w.W.byKind[k].room === 'trade');
       ['tLiq', 'tSD', 'tHeat'].forEach(k => { const s = w.W.byKind[k]; s.ensure(); s.render(); });
@@ -436,7 +437,7 @@ test('יציבות ועיצוב: אחסון מלא לא מפיל, ארכיון �
     assert.ok(r.scale > 0 && r.scale <= 1 && r.mem && r.px && r.rel, 'מסכים: ' + JSON.stringify(r));
     assert.ok(r.tele);
     assert.ok(r.glass, 'אין קירות זכוכית');
-    assert.ok(r.dark, 'גימור הרובוטים לפי חדר');
+    assert.ok(r.dark, 'דמויות אנושיות לכל הסוכנים');
     assert.deepStrictEqual(r.maps, [true, true, true, true]);
     assert.ok(r.sd, 'אזורי היצע וביקוש');
     assert.deepStrictEqual(r.errs, []);

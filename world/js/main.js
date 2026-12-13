@@ -7,6 +7,7 @@ import { furnish } from './rooms.js';
 import { Player } from './controls.js';
 import { UI } from './ui.js';
 import { animate, setPose, IDLE } from './people.js';
+import { buildOpen, redrawOpen } from './openfloor.js';
 import { AGENTS, agentById, viewOf, thought, nextEvent, hoursTo, PRICE_LENSES } from './agents.js';
 import { ASSETS, market, loadAll, tickNext, onMarket, byId, morning } from './data.js';
 import { Talk, onTalk, feed, setRoomNames } from './talk.js';
@@ -39,12 +40,13 @@ const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-const scene = new THREE.Scene(); scene.background = new THREE.Color('#04060c'); scene.fog = new THREE.FogExp2('#050914', 0.017);
-const camera = new THREE.PerspectiveCamera(68, 1, 0.05, 90);
+// יום קיץ: השמיים מגיעים מכיפת שמיים (openfloor.js), ערפל קל ורחוק בגוון האופק
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe3f2'); scene.fog = new THREE.Fog('#dbe8f1', 120, 700);
+const camera = new THREE.PerspectiveCamera(68, 1, 0.05, 1000);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.32;
-scene.add(new THREE.HemisphereLight('#b9ccff', '#0b0e1c', 0.35));
-const sun = new THREE.DirectionalLight('#e4ecff', 1.0); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4; scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight('#dceeff', '#8d8a78', 0.85));
+const sun = new THREE.DirectionalLight('#fff2dc', 1.5); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4; scene.add(sun, sun.target);
 // מאגר אורות קבוע: מזיזים אותם לחדר הנוכחי במקום להדליק ולכבות (בלי קימפול מחדש של שיידרים)
 const lights = [0, 1, 2].map(i => { const l = new THREE.PointLight(i ? '#8fb4ff' : '#cfe0ff', i ? 6 : 14, i ? 12 : 16, 1.6); scene.add(l); return l; });
 
@@ -91,6 +93,7 @@ canvas.addEventListener('webglcontextrestored', () => {
 // ---------- עולם ----------
 const W = buildWorld(scene);
 furnish(scene, W, S);
+buildOpen(scene, W, S);
 const player = new Player(camera, canvas, W);
 scene.updateMatrixWorld(true);
 setRoomNames(Object.fromEntries(ROOMS.map(r => [r.id, r.name])));
@@ -146,7 +149,7 @@ function buildHolo() {
 }
 
 // ---------- שיחות וסוכנים שהולכים ----------
-let visible = new Set(['lobby']);
+let visible = new Set(['lobby', 'open']);
 const talk = new Talk(() => S.focus, room => visible.has(room));
 const walkers = [];
 // נקודת עמידה ליד שולחן של חדר (לנציגי המועצה ולמפקח): על מעגל סביב השולחן
@@ -509,7 +512,7 @@ function releaseStep() {
   }
 }
 function setRoom(r) {
-  curRoom = r; visible = new Set([r.id, ...neighbors(r.id)]);
+  curRoom = r; visible = new Set([r.id, ...neighbors(r.id), 'open']);
   for (const [id, g] of Object.entries(W.roomGroups)) g.visible = visible.has(id);
   W.agents.forEach(a => { if (visible.has(a.room)) ensureTag(a); });
   W.surfaces.forEach(s => { if (visible.has(s.room)) { s.ensure(); if (s.dirty) s.render(); releaseT[s.id] = 0; } });
@@ -583,7 +586,7 @@ function step() {
   // למידה ברקע: דיוק היסטורי (כמה צעדים קטנים), אבולוציה, תחזיות
   if (acc.learn > 0.15) { acc.learn = 0; if (window.__world.ready) histStep(); }
   if (acc.evo > 2.5) { acc.evo = 0; if (window.__world.ready) { const a = ASSETS[(++evoI) % ASSETS.length].id; evoStep(a); if (a === S.focus && visible.has('evo')) ['evoBoard', 'evoLog', 'evoCurve', 'evoHall'].forEach(k => W.byKind[k] && (W.byKind[k].dirty = true)); } }
-  if (acc.slow > 20) { acc.slow = 0; if (window.__world.ready) { snapshot(); evalPreds(); checkAlerts(); } S.rot++; }
+  if (acc.slow > 20) { acc.slow = 0; if (window.__world.ready) { snapshot(); evalPreds(); checkAlerts(); redrawOpen(W); } S.rot++; }
   // המפקח יוצא לסבב, ובדיקה אם צריך לכנס את המועצה
   if (acc.sup > 75) { acc.sup = 0; if (window.__world.ready && !talk.paused) supervisorTour(); }
   if (acc.cou > 30) { acc.cou = 0; if (window.__world.ready && !talk.paused) convene(needCouncil(S.focus)); }
@@ -616,7 +619,7 @@ onStorageWarn(() => { const el = document.createElement('div'); el.className = '
 const prog = document.getElementById('loadMsg');
 prog.textContent = 'מושך נרות לתשעת הנכסים…';
 loadAll().then(() => {
-  W.surfaces.forEach(s => s.dirty = true); buildHolo(); hudPrices();
+  W.surfaces.forEach(s => s.dirty = true); redrawOpen(W); buildHolo(); hudPrices();
   for (let i = 0; i < 20; i++) scanStep();
   document.getElementById('loading').classList.add('gone');
   window.__world.ready = true;

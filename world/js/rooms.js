@@ -1,7 +1,7 @@
 // תוכן כל חדר: שולחנות, סוכנים, מסכים, לוחות, עיצוב (שור, דוב, זהב, כסף, ביטקוין, את׳ריום, NQ, SPX).
 // כל ציור קורא את מצב העולם (S) בזמן הציור, כך שהמסכים תמיד מציגים נתון עדכני.
 import * as THREE from '../vendor/three.bundle.js';
-import { Surface, skyline, ROOMS, DOORS, roomById, center } from './scene.js';
+import { Surface, skyline, ROOMS, DOORS, EXITS, roomById, center } from './scene.js';
 import { AGENTS, agentById, agentsIn, ranking, nextEvent, hoursTo, viewOf, cachedView, PRICE_LENSES, stanceHe } from './agents.js';
 import { ASSETS, market, morning, byId } from './data.js';
 import { FACTS, notes } from './knowledge.js';
@@ -64,7 +64,7 @@ export function furnish(scene, W, S) {
   // ---------- נקודות פנויות על הקירות (לא מעל דלת) ----------
   function spots(r) {
     const out = [], [cx, cz] = center(r), hw = (r.x2 - r.x1) / 2, hd = (r.z2 - r.z1) / 2, off = [-3.4, 0, 3.4];
-    const doorsOn = (horiz, c) => DOORS.filter(d => horiz ? Math.abs(d.z - c) < 0.01 && d.x > r.x1 && d.x < r.x2 : Math.abs(d.x - c) < 0.01 && d.z > r.z1 && d.z < r.z2).map(d => horiz ? d.x : d.z);
+    const doorsOn = (horiz, c) => [...DOORS, ...EXITS].filter(d => horiz ? Math.abs(d.z - c) < 0.01 && d.x > r.x1 && d.x < r.x2 : Math.abs(d.x - c) < 0.01 && d.z > r.z1 && d.z < r.z2).map(d => horiz ? d.x : d.z);
     const walls = [[true, r.z1, 0, cx, hw], [false, r.x2, -PI / 2, cz, hd], [true, r.z2, PI, cx, hw], [false, r.x1, PI / 2, cz, hd]];
     for (const [horiz, c, ry, mid, half] of walls) {
       const ds = doorsOn(horiz, c), inset = c === r.z1 || c === r.x1 ? 0.16 : -0.16;
@@ -411,7 +411,7 @@ function artwork(c, w, h, kind) {
 
 // ---------- לוח מפרט החוזים (MT5) ----------
 const ICON = { XAU: 'gold', XAG: 'silver', BTC: 'btc', ETH: 'eth', NQ: 'nq', SPX: 'spx', OIL: 'oil', EUR: 'eur', ILS: 'ils' };
-function specBoard(c, w, h) {
+export function specBoard(c, w, h) {
   D.bg(c, w, h); const rows = ASSETS.filter(a => SPEC_DEF[a.id]).map(a => specRow(a.id)), eq = rows[0] ? rows[0].eq : 10000, acct = rows[0] && rows[0].acct;
   D.header(c, w, 'מפרט חוזים MT5 · כמה שווה כל תנועה', `ל-0.01 לוט · סטופ 1.8 ATR · 1% מ-${eq.toLocaleString('en-US')}$${acct ? '' : ', דוגמה'}`, '#ffc23d');
   const cols = ['נכס', '0.01 לוט =', 'תנועה של', 'רווח/הפסד', '1 ATR שעה', 'מרווח ל-0.01', 'לוטים ל-1%'], cx = [w - 30, w - 330, w - 600, w - 820, w - 1000, w - 1180, w - 1400];

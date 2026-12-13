@@ -42,7 +42,7 @@ function plate(text, sub, w, h, color = '#2f3740', bg = null) {
 
 // ---------- רהיטים ייעודיים לקומות ----------
 // מדף ספרים מאלון 2.0×2.2×0.4: מסגרת, 5 מדפים, ספרים בגבהים ובגוונים שקטים
-function bookshelf(seed = 1, wood = 'oak') {
+export function bookshelf(seed = 1, wood = 'oak') {
   const W = MAT[wood](), P = [[RB(2.0, 2.2, 0.04, 0.005), W, [0, 1.1, -0.18]]];
   for (const x of [-0.98, 0.98]) P.push([RB(0.04, 2.2, 0.4, 0.005), W, [x, 1.1, 0]]);
   for (let k = 0; k < 6; k++) P.push([RB(2.0, 0.03, 0.4, 0.004), W, [0, 0.06 + k * 0.42, 0]]);
