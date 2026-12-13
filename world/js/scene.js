@@ -4,22 +4,24 @@ import * as THREE from '../vendor/three.bundle.js';
 import { chair, laptop, person } from './people.js';
 import { sign, poster } from './draw.js';
 import { boxUV } from './architecture/kit.js';
+import { MAT, C } from './rendering/palette.js';
+import { carpet } from './architecture/upper.js';
 
 export const WALL_H = 4.2;
 export const ROOMS = [
-  { id: 'lobby', name: 'לובי', sub: 'מרכז המתחם', x1: -7, x2: 7, z1: -7, z2: 7, color: '#3aa0ff', floor: 'stone', kind: 'lobby' },
-  { id: 'trade', name: 'חדר המסחר', sub: '14 סוכנים, הגרף והדיונים', x1: -11, x2: 11, z1: -25, z2: -7, color: '#5b7cff', floor: 'wood', kind: 'trade' },
-  { id: 'news', name: 'חדר החדשות', sub: 'אירועים, מאקרו, סשנים', x1: 7, x2: 19, z1: -7, z2: 7, color: '#4fd0ff', floor: 'carpetBlue', kind: 'round' },
-  { id: 'lab', name: 'מכונת הזמן', sub: 'אנלוגים, בדיקות עבר ושחזור', x1: -19, x2: -7, z1: -7, z2: 7, color: '#19d3c5', floor: 'tiles', kind: 'round' },
-  { id: 'risk', name: 'חדר הסיכונים', sub: 'תנודתיות, גודל, עלויות', x1: -7, x2: 7, z1: 7, z2: 19, color: '#b07bff', floor: 'carpetRed', kind: 'round' },
-  { id: 'signals', name: 'חדר האיתותים', sub: 'איתותים, תרחישים, טריגרים', x1: 11, x2: 23, z1: -19, z2: -7, color: '#2ee6d6', floor: 'tiles', kind: 'round' },
-  { id: 'evo', name: 'מעבדת האבולוציה', sub: 'אסטרטגיות שמשתפרות', x1: -23, x2: -11, z1: -19, z2: -7, color: '#9d7bff', floor: 'tiles', kind: 'round' },
-  { id: 'memory', name: 'חדר הזיכרון', sub: 'לקחים ומסקנות', x1: -19, x2: -7, z1: 7, z2: 19, color: '#7a8cff', floor: 'wood', kind: 'round' },
-  { id: 'protect', name: 'הגנה על ההון', sub: 'עסקה חיה במעקב', x1: 7, x2: 19, z1: 7, z2: 19, color: '#c06bff', floor: 'carpetRed', kind: 'round' },
-  { id: 'academy', name: 'האקדמיה', sub: 'מושגים עם דוגמה חיה', x1: -7, x2: 7, z1: 19, z2: 31, color: '#5fb8ff', floor: 'wood', kind: 'round' },
-  { id: 'perf', name: 'ביצועים ודיוק', sub: 'מי צודק, משקלים, כיול', x1: 7, x2: 19, z1: 19, z2: 31, color: '#3fe0c0', floor: 'carpetBlue', kind: 'round' },
-  { id: 'arena', name: 'זירה ופרסום', sub: 'ליגת סוכנים, שיתוף', x1: -19, x2: -7, z1: 19, z2: 31, color: '#d47bff', floor: 'carpetBlue', kind: 'round' },
-  { id: 'council', name: 'אולם המועצה', sub: 'סיכום רוחבי ברגעי הכרעה', x1: 19, x2: 31, z1: -7, z2: 7, color: '#a8b8ff', floor: 'carpetRed', kind: 'round' },
+  { id: 'lobby', name: 'לובי', sub: 'מרכז המתחם', x1: -7, x2: 7, z1: -7, z2: 7, color: '#327C83', floor: 'stone', kind: 'lobby' },
+  { id: 'trade', name: 'חדר המסחר', sub: '14 סוכנים, הגרף והדיונים', x1: -11, x2: 11, z1: -25, z2: -7, color: '#24465E', floor: 'wood', kind: 'trade' },
+  { id: 'news', name: 'חדר החדשות', sub: 'אירועים, מאקרו, סשנים', x1: 7, x2: 19, z1: -7, z2: 7, color: '#3F7395', floor: 'carpetBlue', kind: 'round' },
+  { id: 'lab', name: 'מכונת הזמן', sub: 'אנלוגים, בדיקות עבר ושחזור', x1: -19, x2: -7, z1: -7, z2: 7, color: '#2F7F7A', floor: 'tiles', kind: 'round' },
+  { id: 'risk', name: 'חדר הסיכונים', sub: 'תנודתיות, גודל, עלויות', x1: -7, x2: 7, z1: 7, z2: 19, color: '#5E6894', floor: 'carpetRed', kind: 'round' },
+  { id: 'signals', name: 'חדר האיתותים', sub: 'איתותים, תרחישים, טריגרים', x1: 11, x2: 23, z1: -19, z2: -7, color: '#3A8A86', floor: 'tiles', kind: 'round' },
+  { id: 'evo', name: 'מעבדת האבולוציה', sub: 'אסטרטגיות שמשתפרות', x1: -23, x2: -11, z1: -19, z2: -7, color: '#665F8E', floor: 'tiles', kind: 'round' },
+  { id: 'memory', name: 'חדר הזיכרון', sub: 'לקחים ומסקנות', x1: -19, x2: -7, z1: 7, z2: 19, color: '#4C5E88', floor: 'wood', kind: 'round' },
+  { id: 'protect', name: 'הגנה על ההון', sub: 'עסקה חיה במעקב', x1: 7, x2: 19, z1: 7, z2: 19, color: '#76668F', floor: 'carpetRed', kind: 'round' },
+  { id: 'academy', name: 'האקדמיה', sub: 'מושגים עם דוגמה חיה', x1: -7, x2: 7, z1: 19, z2: 31, color: '#4A82A3', floor: 'wood', kind: 'round' },
+  { id: 'perf', name: 'ביצועים ודיוק', sub: 'מי צודק, משקלים, כיול', x1: 7, x2: 19, z1: 19, z2: 31, color: '#3B857A', floor: 'carpetBlue', kind: 'round' },
+  { id: 'arena', name: 'זירה ופרסום', sub: 'ליגת סוכנים, שיתוף', x1: -19, x2: -7, z1: 19, z2: 31, color: '#7A6693', floor: 'carpetBlue', kind: 'round' },
+  { id: 'council', name: 'אולם המועצה', sub: 'סיכום רוחבי ברגעי הכרעה', x1: 19, x2: 31, z1: -7, z2: 7, color: '#B69A65', floor: 'carpetRed', kind: 'round' },
 ];
 export const DOORS = [
   ['lobby', 'trade', 0, -7], ['lobby', 'news', 7, 0], ['lobby', 'lab', -7, 0], ['lobby', 'risk', 0, 7],
@@ -125,6 +127,14 @@ const gridTex = () => GRID = GRID || canvasTex(256, 256, (x, w, h) => {
 }, [1, 1]);
 const FLOOR_CACHE = {};
 const floorTex = k => { if (!FLOOR_CACHE[k]) { const t = FLOORS[k](); t.wrapS = t.wrapT = THREE.RepeatWrapping; FLOOR_CACHE[k] = t; } return FLOOR_CACHE[k]; };
+// חומר רצפה לחדר לפי סוג, כמו בקומות המשרדים: wood = אלון (קומה 3), stone = אבן בהירה, carpet/tiles = שטיח אריחים (קומה 1), carpetRed = שיש (קומה 6)
+function roomFloor(kind, w, d) {
+  const base = kind === 'wood' ? MAT.oak() : kind === 'stone' ? MAT.pavingIn() : kind === 'carpetRed' ? MAT.marble() : carpet(kind === 'tiles' ? '#767c82' : '#6f7a84', kind === 'tiles' ? 'c4' : 'c1');
+  const m = base.clone(), sc = kind === 'wood' ? [1, 2] : kind === 'stone' ? [2.4, 2.4] : kind === 'carpetRed' ? [3.2, 3.2] : [2, 2];
+  m.map = base.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(w / sc[0], d / sc[1]);
+  if (base.bumpMap) { m.bumpMap = base.bumpMap.clone(); m.bumpMap.needsUpdate = true; m.bumpMap.repeat.copy(m.map.repeat); }
+  m.envMapIntensity = 0.28; if (kind === 'wood') m.roughness = 0.46; return m;
+}
 const wallTex = (base = '#161d33') => canvasTex(512, 512, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); noise(x, w, h, 12000, 0.05); noise(x, w, h, 6000, 0.025, true); for (let i = 0; i < w; i += 128) { x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(i, 0, 2, h); } }, [3, 1]);
 
 // קיר עץ: לוחות אנכיים בגוון אגוז עם מרווחים כהים, מרקם של 2.4 מטר (UV בקנה מידה אמיתי)
@@ -136,10 +146,10 @@ const slatTex = () => canvasTex(512, 512, (x, w, h) => {
 }, [1, 1]);
 // זכוכית חלבית: מרקם חלבי עם פסי פרטיות עדינים. שקופה חלקית, לא כותבת לעומק, אור וצבע עוברים, החדר הסמוך נראה מטושטש
 const frostTex = () => canvasTex(256, 256, (x, w, h) => {
-  x.fillStyle = '#c7d6ef'; x.fillRect(0, 0, w, h); noise(x, w, h, 9000, 0.12, true); noise(x, w, h, 6000, 0.1);
+  x.fillStyle = '#e4ecf0'; x.fillRect(0, 0, w, h); noise(x, w, h, 9000, 0.12, true); noise(x, w, h, 6000, 0.1);
   for (let y = 0; y < h; y += 32) { x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, y, w, 14); }
 }, [2, 2]);
-export const GLASS_M = new THREE.MeshStandardMaterial({ color: '#9fb6dc', map: null, transparent: true, opacity: 0.32, roughness: 0.18, metalness: 0.25, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 });
+export const GLASS_M = new THREE.MeshStandardMaterial({ color: '#c9d9e2', map: null, transparent: true, opacity: 0.32, roughness: 0.18, metalness: 0.25, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 });
 const BLANK = new THREE.MeshBasicMaterial({ color: '#0a0f1a' });
 const EDGE_M = new THREE.MeshBasicMaterial({ color: new THREE.Color('#4fb6ff').multiplyScalar(0.75), toneMapped: false });
 // ---------- Surface: מסך או לוח. ה-canvas נוצר רק כשהחדר נראה, ומשתחרר כשמתרחקים (חיסכון בזיכרון) ----------
@@ -187,19 +197,18 @@ export function buildWorld(scene) {
   const statics = new THREE.Group(); scene.add(statics); W.statics = statics;
   if (!GLASS_M.map) { GLASS_M.map = frostTex(); GLASS_M.needsUpdate = true; }
   const wallMat = new THREE.MeshStandardMaterial({ map: slatTex(), roughness: 0.62 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: '#1a2440', roughness: 0.35, metalness: 0.6 });
+  const trimMat = MAT.metalDark();
   const addCol = (x1, z1, x2, z2) => W.colliders.push({ x1: Math.min(x1, x2), z1: Math.min(z1, z2), x2: Math.max(x1, x2), z2: Math.max(z1, z2) });
   for (const r of ROOMS) { const g = new THREE.Group(); g.userData.room = r.id; scene.add(g); W.roomGroups[r.id] = g; }
 
 
-  const panelM = new THREE.MeshBasicMaterial({ color: '#a9c6ff', toneMapped: false }), ceilM = new THREE.MeshStandardMaterial({ color: '#0f1424', roughness: 0.95 });
+  const panelM = MAT.lightPanel(1.35), ceilM = MAT.wall();
   for (const r of ROOMS) {
     const w = r.x2 - r.x1, d = r.z2 - r.z1, [cx, cz] = center(r), G = W.roomGroups[r.id];
-    const ft = floorTex(r.floor).clone(); ft.needsUpdate = true; const sc = r.floor === 'stone' ? 3.5 : r.floor === 'wood' ? 4.5 : 2; ft.repeat.set(w / sc, d / sc);
-    // רצפה כהה ומבריקה עם רשת ניאון זוהרת בצבע החדר
+    // רצפה בחומרים של קומות המשרדים: אלון, אבן בהירה, שטיח אריחים או שיש, ורשת עדינה בצבע החדר
+    const fm = roomFloor(r.floor, w, d);
     const gt = gridTex().clone(); gt.needsUpdate = true; gt.repeat.set(w / 2, d / 2);
-    const carpet = /carpet/.test(r.floor);
-    const fm = new THREE.MeshStandardMaterial({ map: ft, roughness: carpet ? 0.6 : 0.36, metalness: carpet ? 0.1 : 0.3, emissiveMap: gt, emissive: new THREE.Color(r.color), emissiveIntensity: 0.42 });
+    fm.emissiveMap = gt; fm.emissive = new THREE.Color(r.color); fm.emissiveIntensity = 0.12;
     const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fm); f.rotation.x = -Math.PI / 2; f.position.set(cx, 0, cz); f.receiveShadow = true; f.userData.floor = true; statics.add(f); W.clickables.push(f);
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilM); ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, WALL_H, cz); statics.add(ceil);
     // פנלי אור: מאוחדים לרשת אחת לכל חדר
@@ -259,11 +268,11 @@ export function buildWorld(scene) {
   if (glassGeos.length) {
     const gl = new THREE.Mesh(mergeSimple(glassGeos), GLASS_M); gl.renderOrder = 2; statics.add(gl); W.glass = gl;
     const mu = new THREE.Mesh(mergeSimple(mullGeos), trimMat); mu.castShadow = true; statics.add(mu);
-    statics.add(new THREE.Mesh(mergeSimple(neonGeos), new THREE.MeshBasicMaterial({ color: '#5fb4ff', toneMapped: false })));
+    statics.add(new THREE.Mesh(mergeSimple(neonGeos), MAT.metal()));
   }
   statics.add(new THREE.Mesh(mergeSimple(baseGeos), trimMat));
   // משקופים ושלטים
-  const fr = new THREE.MeshStandardMaterial({ color: '#1b2130', roughness: 0.35, metalness: 0.7 }), frG = [];
+  const fr = MAT.metalDark(), frG = [];
   for (const d of DOORS) {
     const ra = roomById(d.a), horiz = Math.abs(d.z - ra.z1) < 0.01 || Math.abs(d.z - ra.z2) < 0.01, top = 2.7;
     for (const [o, y, a, b] of [[-1.2, top / 2, 0.08, top], [1.2, top / 2, 0.08, top], [0, top, 2.48, 0.08]]) { const g = new THREE.BoxGeometry(horiz ? a : 0.28, b, horiz ? 0.28 : a); g.translate(d.x + (horiz ? o : 0), y, d.z + (horiz ? 0 : o)); frG.push(g); }
@@ -281,15 +290,13 @@ export function buildWorld(scene) {
 
   // ---------- עזרי ריהוט ----------
   const M = {
-    walnut: new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.55, metalness: 0.35 }),
-    steel: new THREE.MeshStandardMaterial({ color: '#8b95a5', roughness: 0.3, metalness: 0.85 }),
-    black: new THREE.MeshStandardMaterial({ color: '#12151c', roughness: 0.5, metalness: 0.3 }),
-    leaf: new THREE.MeshStandardMaterial({ color: '#2f8a4e', roughness: 0.75 }),
-    pot: new THREE.MeshStandardMaterial({ color: '#7d8088', roughness: 0.8 }),
-    sofa: new THREE.MeshStandardMaterial({ color: '#1a2547', roughness: 0.8 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: '#9fd0ff', roughness: 0.05, transparent: true, opacity: 0.3 }),
-    glow: new THREE.MeshBasicMaterial({ color: '#3aa0ff', toneMapped: false }),
-    gold: new THREE.MeshStandardMaterial({ color: '#f3c04f', roughness: 0.22, metalness: 1 }),
+    walnut: MAT.walnut(), steel: MAT.metal(), black: MAT.metalDark(),
+    leaf: new THREE.MeshStandardMaterial({ color: C.leaf, roughness: 0.75 }),
+    pot: new THREE.MeshStandardMaterial({ color: '#d9d5cc', roughness: 0.8 }),
+    sofa: MAT.fabric('#5E6870'),
+    glass: new THREE.MeshPhysicalMaterial({ color: C.glass, roughness: 0.05, transparent: true, opacity: 0.3 }),
+    glow: new THREE.MeshBasicMaterial({ color: '#7fb9bd', toneMapped: false }),
+    gold: new THREE.MeshStandardMaterial({ color: C.gold, roughness: 0.22, metalness: 1 }),
     silver: new THREE.MeshStandardMaterial({ color: '#d6dbe2', roughness: 0.2, metalness: 1 }),
   };
   W.M = M;
@@ -321,7 +328,7 @@ export function buildWorld(scene) {
     W.agents.push(rec); addCol(x - 0.33, z - 0.33, x + 0.33, z + 0.33);
     return rec;
   };
-  W.emptySeat = (roomId, x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; const c = chair('#1d2433'); g.add(c); W.roomGroups[roomId].add(g); const s = { x, z, ry }; W.seats.push(s); c.userData.action = { type: 'seat', seat: s }; W.clickables.push(c); return s; };
+  W.emptySeat = (roomId, x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; const c = chair('#3F4A54'); g.add(c); W.roomGroups[roomId].add(g); const s = { x, z, ry }; W.seats.push(s); c.userData.action = { type: 'seat', seat: s }; W.clickables.push(c); return s; };
   W.posterAt = (g, title, lines, color, x, z, ry, action) => { const sf = new Surface(1.3, 1.85, 420, 600, { frame: 'screen', emissive: true, keep: true, action: action || { type: 'poster', title, lines }, draw: (c, w, h) => poster(c, w, h, title, lines, color) }); surfaceOn(g, sf, x, 1.65, z, ry); sf.render(); return sf; };
   return W;
 }

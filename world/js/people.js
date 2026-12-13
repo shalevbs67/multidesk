@@ -23,7 +23,7 @@ export function merged(parts, mat = MAT) {
 }
 const CAP = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 12), SPH = (r, w = 20) => new THREE.SphereGeometry(r, w, Math.round(w * 0.7)), BOX = (a, b, c) => new THREE.BoxGeometry(a, b, c);
 
-export function chair(color = '#1d2433') {
+export function chair(color = '#3F4A54') {
   const P = [[BOX(0.52, 0.09, 0.5), color, [0, 0.47, 0]], [BOX(0.5, 0.62, 0.07), color, [0, 0.86, 0.24], [-0.12, 0, 0]], [new THREE.CylinderGeometry(0.03, 0.03, 0.36, 10), '#9aa3b2', [0, 0.26, 0]]];
   for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; P.push([BOX(0.04, 0.035, 0.32), '#15181f', [Math.sin(a) * 0.16, 0.06, Math.cos(a) * 0.16], [0, a, 0]], [SPH(0.03, 8), '#15181f', [Math.sin(a) * 0.3, 0.03, Math.cos(a) * 0.3]]); }
   [-1, 1].forEach(s => P.push([BOX(0.05, 0.04, 0.32), '#15181f', [s * 0.28, 0.68, 0.02]], [BOX(0.03, 0.2, 0.03), '#9aa3b2', [s * 0.28, 0.58, 0.1]]));

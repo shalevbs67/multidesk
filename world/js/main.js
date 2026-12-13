@@ -48,7 +48,7 @@ scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture; 
 scene.add(new THREE.HemisphereLight('#dceeff', '#8d8a78', 0.85));
 const sun = new THREE.DirectionalLight('#fff2dc', 1.5); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4; scene.add(sun, sun.target);
 // מאגר אורות קבוע: מזיזים אותם לחדר הנוכחי במקום להדליק ולכבות (בלי קימפול מחדש של שיידרים)
-const lights = [0, 1, 2].map(i => { const l = new THREE.PointLight(i ? '#8fb4ff' : '#cfe0ff', i ? 6 : 14, i ? 12 : 16, 1.6); scene.add(l); return l; });
+const lights = [0, 1, 2].map(i => { const l = new THREE.PointLight(i ? '#ffe6cc' : '#fff1de', i ? 6 : 14, i ? 12 : 16, 1.6); scene.add(l); return l; });
 
 let composer = null, bloom = null, dyn = 1, prBase = 1;
 function setupQuality() {
@@ -581,7 +581,7 @@ function step() {
   if (acc.ticker > 2) { acc.ticker = 0; if (visible.has('lobby')) { const tk = W.surfaces.find(s => s.id === 'ticker'); if (tk) tk.render(); } const st = W.byKind.strip; if (st && st.alive) st.render(); }
   if (acc.tick > 2.5) { acc.tick = 0; tickNext(); }
   if (acc.hud > 1) { acc.hud = 0; hudPrices(); }
-  if (acc.mini > 0.25) { acc.mini = 0; decay(0.25 * 4); drawMini(); lampUpdate(t); if (curRoom) { const h = heat(curRoom.id); lights[0].intensity = 14 + h * 4; lights[0].color.setHSL(0.62 - h * 0.08, 0.5, 0.84); } }
+  if (acc.mini > 0.25) { acc.mini = 0; decay(0.25 * 4); drawMini(); lampUpdate(t); if (curRoom) { const h = heat(curRoom.id); lights[0].intensity = 14 + h * 4; lights[0].color.setHSL(0.09 - h * 0.03, 0.45, 0.9); } }
   if (acc.stat > 1.5) { acc.stat = 0; roomsStatus(); if (CST.council && Date.now() > CST.council.deadline) finishCouncil(); }
   // למידה ברקע: דיוק היסטורי (כמה צעדים קטנים), אבולוציה, תחזיות
   if (acc.learn > 0.15) { acc.learn = 0; if (window.__world.ready) histStep(); }

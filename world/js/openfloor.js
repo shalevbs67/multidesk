@@ -3,7 +3,7 @@
 // ועמודי מסכים מפוזרים עם מפות חום, נזילות, ליקווידציות והיצע וביקוש. החדרים עצמם נשארים כמו שהיו.
 import * as THREE from '../vendor/three.bundle.js';
 import { ROOMS, roomAt, roomById, EXITS, PLATE, WALL_H, Surface, mergeSimple, doorInside } from './scene.js';
-import { MAT } from './rendering/palette.js';
+import { MAT, woodTex } from './rendering/palette.js';
 import { RB, BOX, CYL, template, place, single } from './architecture/kit.js';
 import { desk, taskChair, monitorSet, sofa, coffeeTable, planter, lounge, pendant, meetingTable } from './architecture/furniture.js';
 import { treeTemplate } from './architecture/trees.js';
@@ -16,6 +16,8 @@ import { hasBook } from './live.js';
 import { specBoard } from './rooms.js';
 
 const PI = Math.PI;
+// המרפסת: עומק 5.5 מטר מחוץ לחזית המערבית, ופתח בקיר הזכוכית
+const BAL = { depth: 5.5, z0: -4, z1: 18, d0: 6, d1: 9 };
 const inRoom = (x, z, m = 0) => ROOMS.some(r => x > r.x1 - m && x < r.x2 + m && z > r.z1 - m && z < r.z2 + m);
 // כיוון השמש לנוף הקיץ: גבוה, מדרום-מערב
 const SUN = new THREE.Vector3(Math.sin(-0.6) * Math.cos(0.96), Math.sin(0.96), Math.cos(-0.6) * Math.cos(0.96)).normalize();
@@ -62,10 +64,12 @@ export function buildOpen(scene, W, S) {
       const g = new THREE.BoxGeometry(hz ? L : 0.02, WALL_H, hz ? 0.02 : L); g.translate((ax + bx) / 2, WALL_H / 2, (az + bz) / 2); gl.push(g);
       for (let i = 0; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, m = new THREE.BoxGeometry(hz ? 0.06 : 0.14, WALL_H, hz ? 0.14 : 0.06); m.translate(x, WALL_H / 2, z); mu.push(m); }
       for (const [y, h] of [[0.06, 0.12], [WALL_H - 0.06, 0.12], [1.05, 0.05]]) { const m = new THREE.BoxGeometry(hz ? L : 0.1, h, hz ? 0.1 : L); m.translate((ax + bx) / 2, y, (az + bz) / 2); mu.push(m); } };
-    side(P.x1, P.z1, P.x2, P.z1); side(P.x1, P.z2, P.x2, P.z2); side(P.x1, P.z1, P.x1, P.z2); side(P.x2, P.z1, P.x2, P.z2);
+    // בצד המערבי פתח של 3 מטר למרפסת
+    side(P.x1, P.z1, P.x2, P.z1); side(P.x1, P.z2, P.x2, P.z2); side(P.x1, P.z1, P.x1, BAL.d0); side(P.x1, BAL.d1, P.x1, P.z2); side(P.x2, P.z1, P.x2, P.z2);
+    { const h = new THREE.BoxGeometry(0.16, 0.14, BAL.d1 - BAL.d0); h.translate(P.x1, 2.75, (BAL.d0 + BAL.d1) / 2); mu.push(h); }
     const g = new THREE.Mesh(mergeSimple(gl), glassM); g.renderOrder = 3; G.add(g);
     const m = new THREE.Mesh(mergeSimple(mu), MAT.metalDark()); m.castShadow = true; G.add(m);
-    col(P.x1 - 0.3, P.z1 - 0.3, P.x2 + 0.3, P.z1 + 0.35); col(P.x1 - 0.3, P.z2 - 0.35, P.x2 + 0.3, P.z2 + 0.3); col(P.x1 - 0.3, P.z1, P.x1 + 0.35, P.z2); col(P.x2 - 0.35, P.z1, P.x2 + 0.3, P.z2);
+    col(P.x1 - 0.3, P.z1 - 0.3, P.x2 + 0.3, P.z1 + 0.35); col(P.x1 - 0.3, P.z2 - 0.35, P.x2 + 0.3, P.z2 + 0.3); col(P.x1 - 0.3, P.z1, P.x1 + 0.35, BAL.d0); col(P.x1 - 0.3, BAL.d1, P.x1 + 0.35, P.z2); col(P.x2 - 0.35, P.z1, P.x2 + 0.3, P.z2);
   }
 
   // ---------- יציאות מהחדרים: משקוף ושלט עם שם החדר מבחוץ ----------
@@ -75,6 +79,38 @@ export function buildOpen(scene, W, S) {
     single(G, fr, e.x, 0, e.z, 0);
     const sf = new Surface(1.9, 0.55, 640, 186, { frame: 'none', keep: true, draw: (c, w, h) => D.sign(c, w, h, r.name, r.sub, r.color) });
     sf.render(); sf.group.position.set(e.x + nx * 0.13, 3.25, e.z + nz * 0.13); sf.group.rotation.y = Math.atan2(nx, nz); sf.mesh.userData.action = { type: 'goto', room: e.a }; G.add(sf.group); W.clickables.push(sf.mesh);
+  }
+
+  // ---------- מרפסת מערבית: דק עץ, מעקה זכוכית, גגון, פינת ישיבה ושולחנות קטנים ----------
+  {
+    const x0 = P.x1 - BAL.depth, x1 = P.x1, z0 = BAL.z0, z1 = BAL.z1, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, bw = x1 - x0, bd = z1 - z0;
+    const dm = new THREE.MeshStandardMaterial({ color: '#ffffff', map: woodTex('#8a6c50', 'deck').clone(), roughness: 0.7 }); dm.map.needsUpdate = true; dm.map.wrapS = dm.map.wrapT = THREE.RepeatWrapping; dm.map.repeat.set(bd / 1.0, bw / 2.0); dm.map.rotation = PI / 2;
+    const deck = new THREE.Mesh(new THREE.PlaneGeometry(bw, bd), dm); deck.rotation.x = -PI / 2; deck.position.set(mx, 0.005, mz); deck.receiveShadow = true; deck.userData.floor = true; G.add(deck); W.clickables.push(deck);
+    const fas = template([[BOX(bw, 0.1, bd), MAT.stoneOut(), [0, -0.05, 0]]]); single(G, fas, mx, 0, mz, 0);
+    // מעקה: זכוכית בגובה 1.05 עם מאחז מתכת ועמודים כל 1.5 מטר
+    const gl = [], mt = [];
+    const rail = (ax, az, bx, bz) => { const hz = az === bz, L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 1.5));
+      const g = new THREE.BoxGeometry(hz ? L : 0.02, 0.95, hz ? 0.02 : L); g.translate((ax + bx) / 2, 0.52, (az + bz) / 2); gl.push(g);
+      const t = new THREE.BoxGeometry(hz ? L + 0.05 : 0.06, 0.05, hz ? 0.06 : L + 0.05); t.translate((ax + bx) / 2, 1.05, (az + bz) / 2); mt.push(t);
+      for (let i = 0; i <= n; i++) { const q = i / n, p = new THREE.BoxGeometry(0.05, 1.05, 0.05); p.translate(ax + (bx - ax) * q, 0.525, az + (bz - az) * q); mt.push(p); }
+      col(Math.min(ax, bx) - 0.2, Math.min(az, bz) - 0.2, Math.max(ax, bx) + 0.2, Math.max(az, bz) + 0.2); };
+    rail(x0, z0, x0, z1); rail(x0, z0, x1, z0); rail(x0, z1, x1, z1);
+    // גגון דק ליד החזית: מצל על החלק הקרוב לבניין
+    const cw = 2.4, cg = new THREE.BoxGeometry(cw, 0.12, bd + 0.4); cg.translate(x1 - cw / 2, WALL_H - 0.06, mz); mt.push(cg);
+    const rg = new THREE.Mesh(mergeSimple(gl), new THREE.MeshPhysicalMaterial({ color: '#cfe0e8', transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide })); rg.renderOrder = 3; G.add(rg);
+    const rm = new THREE.Mesh(mergeSimple(mt), MAT.metalDark()); rm.castShadow = true; G.add(rm);
+    // שתי כורסאות ושולחן קפה מול הנוף, ספה לאורך הקיר
+    place(G, lounge('#B9B3A6'), [{ x: x0 + 1.7, y: 0, z: mz - 1.3, ry: -PI / 2 }, { x: x0 + 1.7, y: 0, z: mz + 1.3, ry: -PI / 2 }]); place(G, coffeeTable(), [{ x: x0 + 1.1, y: 0, z: mz, ry: PI / 2 }]);
+    col(x0 + 0.5, mz - 2.1, x0 + 2.4, mz + 2.1);
+    // שולחנות עגולים קטנים עם שני כסאות בכל אחד
+    const tbl = template([[CYL(0.42, 0.42, 0.03, 28), MAT.marble(), [0, 0.74, 0]], [CYL(0.03, 0.03, 0.72, 10), MAT.metalDark(), [0, 0.37, 0]], [CYL(0.24, 0.26, 0.03, 20), MAT.metalDark(), [0, 0.015, 0]]]), tabs = [{ x: x0 + 2.2, z: z0 + 2.0 }, { x: x0 + 2.2, z: z1 - 2.0 }];
+    place(G, tbl, tabs.map(t => ({ ...t, y: 0 }))); place(G, taskChair('#66503E'), tabs.flatMap(t => [{ x: t.x, y: 0, z: t.z - 0.75, ry: 0 }, { x: t.x, y: 0, z: t.z + 0.75, ry: PI }]));
+    tabs.forEach(t => col(t.x - 0.5, t.z - 1.1, t.x + 0.5, t.z + 1.1));
+    place(G, planter(0.62, 0.55), [{ x: x0 + 0.45, y: 0, z: z0 + 0.45 }, { x: x0 + 0.45, y: 0, z: z1 - 0.45 }, { x: x1 - 0.6, y: 0, z: z0 + 0.6 }, { x: x1 - 0.6, y: 0, z: z1 - 0.6 }]);
+    // שלט מעל הפתח, מבפנים
+    const sf = new Surface(1.9, 0.55, 640, 186, { frame: 'none', keep: true, draw: (c, w, h) => D.sign(c, w, h, 'מרפסת', 'נוף ואוויר', '#327C83') });
+    sf.render(); sf.group.position.set(P.x1 + 0.12, 3.25, (BAL.d0 + BAL.d1) / 2); sf.group.rotation.y = PI / 2; G.add(sf.group);
+    const l = new THREE.PointLight('#fff1dc', 3, 10, 1.6); l.position.set(x1 - 1.2, WALL_H - 0.4, mz); G.add(l);
   }
 
   // ---------- מסכים חיים ----------

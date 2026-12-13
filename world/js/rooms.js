@@ -10,6 +10,7 @@ import { H as HIST, league, lessons, trades, tradeStatus, verdictStats, preds } 
 import { evoState, evoBest, FAMS } from './evo.js';
 import { feed } from './talk.js';
 import * as D from './draw.js';
+import { MAT } from './rendering/palette.js';
 import { heat, status, diversity, councilLog, supLog } from './council.js';
 import { consensus } from './agents.js';
 import { row as specRow, money, DEF as SPEC_DEF } from './specs.js';
@@ -37,7 +38,7 @@ export function furnish(scene, W, S) {
   // לוח מפרט חוזים (MT5): כמה שווה כל לוט וכל תנועה, לכל 9 הנכסים
   function specOn(g, sid, x, y, z, ry, w = 3.0, h = 1.85) { return reg(sid, surfaceOn(g, SF(w, h, 1600, 990, { draw: (c, W2, H2) => specBoard(c, W2, H2) }), x, y, z, ry), 'מפרט חוזים MT5: שווי לוט ותנועה', { type: 'specs' }); }
   function barrel(g, x, z) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.92, 32), new THREE.MeshStandardMaterial({ color: '#1f2a36', roughness: 0.45, metalness: 0.7 })); b.position.set(x, 0.46, z); b.castShadow = true; g.add(b);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.92, 32), MAT.metalDark()); b.position.set(x, 0.46, z); b.castShadow = true; g.add(b);
     [0.12, 0.46, 0.8].forEach(y => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.325, 0.018, 8, 40), M.steel); r.rotation.x = PI / 2; r.position.set(x, y, z); g.add(r); });
     const lbl = SF(0.5, 0.36, 200, 144, { frame: 'none', keep: true, draw: (c, w, h) => { c.fillStyle = '#0a1020'; c.fillRect(0, 0, w, h); symbol(c, 'oil', w / 2, h * 0.38, h * 0.55); D.txt(c, 'נפט · WTI', w / 2, h * 0.92, { size: 26, weight: 800, align: 'center', color: '#d9b78c' }); } });
     lbl.render(); lbl.group.position.set(x, 0.5, z + 0.33); g.add(lbl.group); addCol(x - 0.36, z - 0.36, x + 0.36, z + 0.36);
@@ -96,7 +97,7 @@ export function furnish(scene, W, S) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.02, 8, 64), new THREE.MeshBasicMaterial({ color: r.color, toneMapped: false })); ring.rotation.x = PI / 2; ring.position.set(cx, 0.79, cz); g.add(ring);
     top.userData.action = { type: 'table', room: id }; W.clickables.push(top);
     addCol(cx - 1.5, cz - 1.5, cx + 1.5, cz + 1.5);
-    const rug = new THREE.Mesh(new THREE.CircleGeometry(3.3, 64), new THREE.MeshStandardMaterial({ color: '#141b29', roughness: 1 })); rug.rotation.x = -PI / 2; rug.position.set(cx, 0.006, cz); rug.receiveShadow = true; g.add(rug);
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(3.3, 64), MAT.fabric('#8C8676')); rug.rotation.x = -PI / 2; rug.position.set(cx, 0.006, cz); rug.receiveShadow = true; g.add(rug);
     const ags = agentsIn(id), n = ags.length;
     ags.forEach((ag, i) => { const an = (i + 0.5) / n * PI * 2 + PI / 2, x = cx + Math.cos(an) * 2.05, z = cz + Math.sin(an) * 2.05; W.seatAgent(ag, x, z, Math.atan2(x - cx, z - cz), 0.785, 0.64); });
     const sp = spots(r); let k = 0;
@@ -122,7 +123,7 @@ export function furnish(scene, W, S) {
     top.userData.action = inlay.userData.action = { type: 'table', room: 'trade' }; W.clickables.push(top, inlay);
     addCol(T.x - T.w / 2 - 0.05, T.z - T.l / 2 - 0.05, T.x + T.w / 2 + 0.05, T.z + T.l / 2 + 0.05);
     W.table = W.tables.trade = { x: T.x, z: T.z, y: 0.78 };
-    const rug = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 14), new THREE.MeshStandardMaterial({ color: '#1a2233', roughness: 1 })); rug.rotation.x = -PI / 2; rug.position.set(0, 0.005, T.z); rug.receiveShadow = true; g.add(rug);
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 14), MAT.fabric('#8C8676')); rug.rotation.x = -PI / 2; rug.position.set(0, 0.005, T.z); rug.receiveShadow = true; g.add(rug);
     const L = ['scanner', 'smc', 'entry', 'exit', 'mom', 'vol', 'fib'], R = ['tm', 'news', 'risk', 'devil', 'corr', 'regime', 'stat'];
     L.forEach((id, i) => W.seatAgent(agentById(id), -1.68, -20.4 + i * 1.5, -PI / 2, 0.78, 0.6));
     R.forEach((id, i) => W.seatAgent(agentById(id), 1.68, -20.4 + i * 1.5, PI / 2, 0.78, 0.6));

@@ -17,7 +17,7 @@ const FLOOR_FIN = {
   1: () => carpet('#6f7a84', 'c1'), 2: () => { const m = MAT.pavingIn().clone(); m.envMapIntensity = 0.3; return m; }, 3: () => { const m = MAT.oak().clone(); m.roughness = 0.46; m.envMapIntensity = 0.25; return m; },
   4: () => carpet('#767c82', 'c4'), 5: () => carpet('#857f74', 'c5'), 6: () => { const m = MAT.marble().clone(); m.envMapIntensity = 0.28; m.roughness = 0.34; return m; },
 };
-function carpet(c, key) { return mat('carpet-' + key, () => new THREE.MeshStandardMaterial({ color: '#ffffff', map: carpetTex(c, key), roughness: 0.95, metalness: 0 })); }
+export function carpet(c, key) { return mat('carpet-' + key, () => new THREE.MeshStandardMaterial({ color: '#ffffff', map: carpetTex(c, key), roughness: 0.95, metalness: 0 })); }
 function carpetTex(base, key) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d'); x.fillStyle = base; x.fillRect(0, 0, 512, 512);
   let s = key.length * 77 + 1; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
