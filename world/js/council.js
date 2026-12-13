@@ -7,6 +7,7 @@ import { ROOMS, roomById } from './scene.js';
 import { think, weightNow, reputation } from './mind.js';
 import { lessons } from './learn.js';
 import { learned } from './knowledge.js';
+import { lsSet } from './store.js';
 
 const nm = id => (agentById(id) || {}).name || (id === 'you' ? 'אתה' : '');
 const rn = id => (roomById(id) || {}).name || id;
@@ -117,7 +118,7 @@ export function closeCouncil(talk) {
   const res = !votes.length ? 'אין הכרעה: אף נציג לא הגיע עם כיוון' : share >= 0.65 ? `נטייה ל${stanceHe(lead)}, ${Math.round(share * 100)}% מהמשקל` : `אין הכרעה: ${Math.round(share * 100)}% בלבד לצד המוביל`;
   const text = `החלטת המועצה על ${byId(S.asset).name}: ${res}. בכל המתחם: ${c.L} לונג, ${c.S} שורט. ${share >= 0.65 ? 'זו הערכה משוקללת, לא הוראה. התוכנית צריכה סטופ ויעד' : 'ממתינים לאישור מהמחיר לפני כניסה'}`;
   talk.say('council', 'chair', 'council', text, { asset: S.asset, synth: true });
-  const log = councilLog(); log.unshift({ t: new Date().toISOString(), asset: S.asset, why: S.why, res, votes }); localStorage.setItem('mdw.council', JSON.stringify(log.slice(0, 100)));
+  const log = councilLog(); log.unshift({ t: new Date().toISOString(), asset: S.asset, why: S.why, res, votes }); lsSet('mdw.council', JSON.stringify(log.slice(0, 100)));
   state.council = null; return text;
 }
 
@@ -134,7 +135,7 @@ export function roundReport(since = round.start) {
 export function closeRound() {
   const r = roundReport(); const L = load('mdw.rounds', []);
   L.unshift({ n: r.n, since: r.since, until: r.until, msgs: r.msgs, rooms: r.rooms.slice(0, 6), assets: r.assets.map(a => ({ id: a.id, label: a.c.label, L: a.c.L, S: a.c.S })), council: r.council.length, sup: r.sup.length, lessons: r.lessons });
-  localStorage.setItem('mdw.rounds', JSON.stringify(L.slice(0, 50)));
+  lsSet('mdw.rounds', JSON.stringify(L.slice(0, 50)));
   round.start = Date.now(); round.n++; return r;
 }
 export const rounds = () => load('mdw.rounds', []);

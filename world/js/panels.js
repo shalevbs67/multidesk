@@ -13,6 +13,7 @@ import { agentName } from './debate.js';
 import { hypotheses, allHypotheses, changes } from './hypo.js';
 import { classic, stats as cStats, openSignals, CLASSIC_ID } from './classic.js';
 import { hasBook, bookSummary } from './live.js';
+import { lsSet, archAppend } from './store.js';
 
 const $ = s => document.querySelector(s);
 const stCls = s => s === 'long' ? 'long' : s === 'short' ? 'short' : 'neu';
@@ -30,8 +31,8 @@ const CK = 'mdw.chat';
 const chatAll = () => { try { return JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { return {}; } };
 function chatPush(id, m) {
   const all = chatAll(), L = all[id] = all[id] || []; L.push(m);
-  if (L.length > 80) { const old = L.splice(0, L.length - 80), a = JSON.parse(localStorage.getItem(CK + '.archive') || '[]'); a.push(...old.map(x => ({ ...x, agent: id }))); localStorage.setItem(CK + '.archive', JSON.stringify(a)); }
-  localStorage.setItem(CK, JSON.stringify(all));
+  if (L.length > 80) { const old = L.splice(0, L.length - 80); archAppend(CK, old.map(x => ({ ...x, agent: id }))); }
+  lsSet(CK, JSON.stringify(all));
 }
 
 Object.assign(UI.prototype, {
@@ -261,6 +262,7 @@ Object.assign(UI.prototype, {
         <h4 class="sec">עומס דיון בכל חדר</h4><div class="heatrows">${ROOMS.filter(r => agentsIn(r.id).length).map(r => `<button class="hr" data-go="${r.id}"><span>${status(r.id).icon} ${r.name}</span><i style="width:${Math.round(heat(r.id) * 100)}%;background:${r.color}"></i></button>`).join('')}</div>
         <h4 class="sec">ההשערות העמוקות במתחם</h4>${H.length ? `<ul class="facts hyp">${H.map(x => hypRow(x).replace('</li>', ` · ${roomById(x.room).name}</li>`)).join('')}</ul>` : '<p class="muted">עוד אין השערות עם ראיות</p>'}
         <h4 class="sec">שינויים משמעותיים</h4>${changes.length ? `<ul class="log">${changes.slice(0, 6).map(c => `<li><time>${ago(c.t)}</time>${esc(c.text)}</li>`).join('')}</ul>` : '<p class="muted">אין עדיין</p>'}
+        <h4 class="sec">זיכרון ואחסון</h4><p>מסכים חיים: ${T.mem} מגה בזיכרון, רזולוציית מסכים ${Math.round(T.scale * 100)}%. אחסון בדפדפן: המתחם ${T.store.world} ק״ב, הקלאסית ${T.store.classic} ק״ב, סך הכל ${T.store.total} ק״ב מתוך כ-5,000. ארכיונים ישנים של המתחם עוברים למסד מקומי נפרד, לא נמחקים.</p>
         <h4 class="sec">גשר למערכת הקלאסית</h4><p>${C.ok ? `קריאה בלבד מ-${C.from}${C.backup ? ', גיבוי' : ''}: ${C.signals.length} איתותים, ${openSignals().length} פתוחים, נקרא ${ago(C.at)}` : esc(C.why)}</p>`;
       this.body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => this.h.goto(b.dataset.go));
     };

@@ -11,6 +11,7 @@ import { Debate, agentName } from './debate.js';
 import { FACTS } from './knowledge.js';
 import { fmt } from './ta.js';
 import * as D from './draw.js';
+import { lsSet } from './store.js';
 
 const $ = s => document.querySelector(s);
 export const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -200,9 +201,9 @@ export class UI {
       <div class="row"><button class="b" id="sCine">🎬 מצלמה קולנועית</button><span class="muted">המצלמה עוברת בין מי שמדבר. הקשה במסך חוזרת אליך.</span></div>`);
     $('#sSound').onchange = e => A.setSound(e.target.checked);
     $('#sVoice').onchange = e => { A.setVoice(e.target.checked); if (e.target.checked) A.speak('שלום, אני מדבר עברית', 'm'); };
-    $('#sFeed').onchange = e => { localStorage.setItem('mdw.feed', e.target.checked ? '1' : '0'); document.getElementById('lfeed').classList.toggle('off', !e.target.checked); };
-    $('#sAlerts').onchange = e => localStorage.setItem('mdw.alerts', e.target.checked ? '1' : '0');
-    $('#sNotify').onchange = async e => { if (e.target.checked && 'Notification' in window) { const p = await Notification.requestPermission(); e.target.checked = p === 'granted'; } localStorage.setItem('mdw.notify', e.target.checked ? '1' : '0'); };
+    $('#sFeed').onchange = e => { lsSet('mdw.feed', e.target.checked ? '1' : '0'); document.getElementById('lfeed').classList.toggle('off', !e.target.checked); };
+    $('#sAlerts').onchange = e => lsSet('mdw.alerts', e.target.checked ? '1' : '0');
+    $('#sNotify').onchange = async e => { if (e.target.checked && 'Notification' in window) { const p = await Notification.requestPermission(); e.target.checked = p === 'granted'; } lsSet('mdw.notify', e.target.checked ? '1' : '0'); };
     $('#sCine').onclick = () => { this.close(); this.h.toggleCine(); };
   }
 

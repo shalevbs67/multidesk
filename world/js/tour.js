@@ -1,4 +1,5 @@
 // סיור של כ-20 שניות למשתמש חדש: 6 תחנות, כל אחת מדגישה חלק במסך. נשמר רק דגל אחד (mdw.tour).
+import { lsSet } from './store.js';
 const STEPS = [
   ['#gl', 'ברוך הבא למתחם', '13 חדרים ו-76 סוכנים שסורקים 9 נכסים, מתווכחים ולומדים. גרירה = הסתכלות, הקשה על הרצפה = הליכה.'],
   ['#assets', 'בחירת נכס', 'הנכס שתבחר כאן מופיע בכל המסכים והלוחות במתחם.'],
@@ -11,7 +12,7 @@ export function tour(onEnd) {
   const ov = document.createElement('div'); ov.id = 'tour'; ov.innerHTML = '<div class="hole"></div><div class="tip"><b></b><p></p><div class="bar"><i></i></div><div class="row"><button class="b sm" data-a="skip">דלג</button><button class="b sm" data-a="next">הבא</button></div></div>';
   document.body.appendChild(ov);
   const hole = ov.querySelector('.hole'), tip = ov.querySelector('.tip'), fill = ov.querySelector('.bar i'); let i = -1, timer = null;
-  const end = () => { clearTimeout(timer); ov.remove(); localStorage.setItem('mdw.tour', '1'); onEnd && onEnd(); };
+  const end = () => { clearTimeout(timer); ov.remove(); lsSet('mdw.tour', '1'); onEnd && onEnd(); };
   const show = () => {
     i++; if (i >= STEPS.length) return end();
     const [sel, h, p] = STEPS[i], el = document.querySelector(sel), r = el && el.offsetParent !== null ? el.getBoundingClientRect() : null;

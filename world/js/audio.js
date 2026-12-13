@@ -1,5 +1,6 @@
 // אווירה וצליל: רחש משרד עדין, הקלדה, צליל התראה, וקול עברי (he-IL) לבועות הדיבור בחדר שבו אתה עומד.
 // הכל כבוי עד שהמשתמש מפעיל (דפדפנים לא מאפשרים צליל לפני לחיצה). ההגדרות נשמרות בדפדפן.
+import { lsSet } from './store.js';
 const LS = k => localStorage.getItem(k) === '1';
 export const audio = {
   ctx: null, master: null, amb: null, on: LS('mdw.sound'), voice: LS('mdw.voice'), heVoice: null, lastSpeak: 0,
@@ -15,8 +16,8 @@ export const audio = {
     this.pickVoice(); if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => this.pickVoice();
   },
   pickVoice() { if (!window.speechSynthesis) return; const vs = speechSynthesis.getVoices(); this.heVoice = vs.find(v => /^he/i.test(v.lang)) || null; },
-  setSound(on) { this.on = on; localStorage.setItem('mdw.sound', on ? '1' : '0'); this.init(); if (this.master) this.master.gain.value = on ? 0.6 : 0; if (on && this.ctx.state === 'suspended') this.ctx.resume(); },
-  setVoice(on) { this.voice = on; localStorage.setItem('mdw.voice', on ? '1' : '0'); if (!on && window.speechSynthesis) speechSynthesis.cancel(); },
+  setSound(on) { this.on = on; lsSet('mdw.sound', on ? '1' : '0'); this.init(); if (this.master) this.master.gain.value = on ? 0.6 : 0; if (on && this.ctx.state === 'suspended') this.ctx.resume(); },
+  setVoice(on) { this.voice = on; lsSet('mdw.voice', on ? '1' : '0'); if (!on && window.speechSynthesis) speechSynthesis.cancel(); },
   // הקלדה: כמה נקישות קצרות
   type(level = 1) {
     if (!this.on || !this.ctx) return; const c = this.ctx, t = c.currentTime;

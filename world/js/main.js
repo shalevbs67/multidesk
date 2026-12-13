@@ -2,7 +2,7 @@
 // התראות, מצלמה קולנועית וצליל. מהירות: מציירים רק את החדר הנוכחי והשכנים, משאבים משותפים (מסכי מחשב,
 // בועות דיבור, אורות), צללים שמתעדכנים במשורה, ורזולוציה שמתאימה את עצמה לקצב הפריימים.
 import * as THREE from '../vendor/three.bundle.js';
-import { buildWorld, ROOMS, roomAt, roomById, neighbors, route, center } from './scene.js';
+import { buildWorld, ROOMS, roomAt, roomById, neighbors, route, center, SURF } from './scene.js';
 import { furnish } from './rooms.js';
 import { Player } from './controls.js';
 import { UI } from './ui.js';
@@ -23,6 +23,7 @@ import { hypotheses, needCounter, counterCheck, lastSignificant, noteChange } fr
 import { pollBook, hasBook } from './live.js';
 import { classic, openSignals } from './classic.js';
 import { consensus } from './agents.js';
+import { lsSet, offload, usage, onStorageWarn } from './store.js';
 
 const errors = [];
 addEventListener('error', e => errors.push(String(e.message || e)));
@@ -38,7 +39,7 @@ const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-const scene = new THREE.Scene(); scene.background = new THREE.Color('#05070d');
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#04060c'); scene.fog = new THREE.FogExp2('#050914', 0.017);
 const camera = new THREE.PerspectiveCamera(68, 1, 0.05, 90);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.32;
@@ -49,6 +50,13 @@ const lights = [0, 1, 2].map(i => { const l = new THREE.PointLight(i ? '#8fb4ff'
 
 let composer = null, bloom = null, dyn = 1, prBase = 1;
 function setupQuality() {
+  // מסכים: בנייד רזולוציה נמוכה יותר ובלי מיפ-מאפים, כדי לא לעבור את תקרת הזיכרון של הדפדפן
+  const sc = quality === 'high' ? (isTouch ? 0.8 : 1) : quality === 'medium' ? (isTouch ? 0.6 : 0.8) : (isTouch ? 0.45 : 0.6);
+  const mips = quality === 'high' && !isTouch;
+  if (sc !== SURF.scale || mips !== SURF.mips) {
+    SURF.scale = sc; SURF.mips = mips;
+    if (typeof W !== 'undefined' && W.surfaces) W.surfaces.forEach(s => { if (s.alive) { s.release(true); s.ensure(); s.dirty = true; if (s.alive) s.render(); } });
+  }
   prBase = Math.min(devicePixelRatio || 1, quality === 'high' ? 2 : quality === 'medium' ? 1.5 : 1); dyn = 1;
   renderer.setPixelRatio(prBase);
   sun.castShadow = quality !== 'low'; const ms = quality === 'high' ? 2048 : 1024;
@@ -57,7 +65,7 @@ function setupQuality() {
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     composer = new THREE.EffectComposer(renderer, rt);
     composer.addPass(new THREE.RenderPass(scene, camera));
-    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.45, 0.86); composer.addPass(bloom);
+    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.26, 0.85); composer.addPass(bloom);
     composer.addPass(new THREE.OutputPass());
   } else composer = null;
   resize(); renderer.shadowMap.needsUpdate = true;
@@ -68,6 +76,17 @@ function resize() {
   if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
 }
 addEventListener('resize', resize);
+// אובדן הקשר הגרפי: בטלפון או בטאבלט, כשנגמר זיכרון המעבד הגרפי, הכל הופך שחור. תופסים את זה ומשחזרים
+let ctxLost = false;
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault(); ctxLost = true; errors.push('webgl context lost');
+  const o = document.getElementById('lostMsg'); if (o) o.hidden = false;
+  setTimeout(() => { if (ctxLost) location.reload(); }, 6000);
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  ctxLost = false; const o = document.getElementById('lostMsg'); if (o) o.hidden = true;
+  renderer.shadowMap.needsUpdate = true; W.surfaces.forEach(s => s.dirty = true);
+});
 
 // ---------- עולם ----------
 const W = buildWorld(scene);
@@ -279,7 +298,7 @@ const ui = new UI(S, {
 });
 
 function setFocus(id) {
-  S.focus = id; localStorage.setItem('mdw.focus', id);
+  S.focus = id; lsSet('mdw.focus', id);
   document.querySelectorAll('#assets button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
   W.surfaces.forEach(s => s.dirty = true); buildHolo();
   W.agents.forEach(r => { if (r.screen.p) drawScreen(r); });
@@ -354,7 +373,8 @@ function detectChanges() {
 // טלמטריה: נתונים לחלון 📡
 function telemetry() {
   const rn = id => (roomById(id) || {}).name || id;
-  return { fps: Math.round(fps.v), quality: { high: 'HD+', medium: 'HD', low: 'חסכוני' }[quality], dyn, paused: talk.paused,
+  const u = usage();
+  return { fps: Math.round(fps.v), quality: { high: 'HD+', medium: 'HD', low: 'חסכוני' }[quality], dyn, paused: talk.paused, mem: Math.round(SURF.alive / 1048576), scale: SURF.scale, store: { world: Math.round(u.world / 1024), classic: Math.round(u.classic / 1024), total: Math.round(u.total / 1024) }, lost: ctxLost,
     walkers: walkers.map(r => { const w = r.walking.w; return `${r.ag.name}: ${r.walking.phase === 'back' ? 'חוזר ל' + rn(r.room) : r.walking.phase === 'talk' ? 'מדבר ב' + rn(w.toRoom) : 'בדרך מ' + rn(w.fromRoom || r.room) + ' ל' + rn(w.toRoom)}${w.kind === 'council' ? ', נציג למועצה' : w.kind === 'supervise' ? ', סבב מפקח' : ''}`; }) };
 }
 // מה מוצג במרכז השולחן של חדר
@@ -375,7 +395,7 @@ const roomsEl = document.getElementById('rooms');
 roomsEl.innerHTML = ROOMS.map(r => `<button data-id="${r.id}" style="--c:${r.color}">${r.name}<span class="st"></span></button>`).join('');
 function roomsStatus() { roomsEl.querySelectorAll('button').forEach(b => { const st = roomStatus(b.dataset.id); b.querySelector('.st').textContent = st.icon; b.title = st.label; b.classList.toggle('hot', heat(b.dataset.id) > 0.55); }); }
 roomsEl.onclick = e => { const b = e.target.closest('button'); if (b) { ui.close(); if (cine) toggleCine(); player.gotoRoom(b.dataset.id); } };
-document.getElementById('qBtn').onclick = () => { quality = quality === 'high' ? 'medium' : quality === 'medium' ? 'low' : 'high'; localStorage.setItem('mdw.q', quality); setupQuality(); };
+document.getElementById('qBtn').onclick = () => { quality = quality === 'high' ? 'medium' : quality === 'medium' ? 'low' : 'high'; lsSet('mdw.q', quality); setupQuality(); };
 document.getElementById('helpBtn').onclick = () => ui.help();
 document.getElementById('talkBtn').onclick = () => { const r = player.room(); if (r && r.id !== 'lobby' && W.tables[r.id]) ui.table(r.id); else { ui.close(); player.gotoRoom('trade'); setTimeout(() => ui.table('trade'), 400); } };
 document.getElementById('feedBtn').onclick = () => ui.feed();
@@ -479,6 +499,15 @@ function scanStep() {
 
 // ---------- נראות: החדר הנוכחי והשכנים בלבד ----------
 let curRoom = null, releaseT = {};
+// זיכרון מסכים: מסכים בחדרים רחוקים משתחררים, ואם עוברים את התקציב משחררים קודם את הרחוקים ביותר
+const REL_AFTER = isTouch ? 8 : 20, BUDGET = (isTouch ? 110 : 260) * 1048576;
+function releaseStep() {
+  W.surfaces.forEach(s => { if (!visible.has(s.room) && s.alive) { releaseT[s.id] = (releaseT[s.id] || 0) + 4; if (releaseT[s.id] > REL_AFTER) s.release(); } });
+  if (SURF.alive > BUDGET) {
+    const far = W.surfaces.filter(s => s.alive && !s.keep).map(s => [s, s.group.getWorldPosition(_v).distanceTo(camera.position) + (visible.has(s.room) ? 0 : 100)]).sort((a, b) => b[1] - a[1]);
+    for (const [s] of far) { if (SURF.alive <= BUDGET * 0.85) break; s.release(); }
+  }
+}
 function setRoom(r) {
   curRoom = r; visible = new Set([r.id, ...neighbors(r.id)]);
   for (const [id, g] of Object.entries(W.roomGroups)) g.visible = visible.has(id);
@@ -505,7 +534,16 @@ function counterStep() {
   for (let k = 0; k < R.length; k++) { const id = R[(ctrI++) % R.length].id, h = needCounter(id); if (!h) continue; const c = counterCheck(id, h); if (c) { talk.say(id, c.by, 'counter', c.text, { asset: c.asset }); return c; } }
   return null;
 } let sfI = 0, frameN = 0, evoI = 0, surfRound = 0;
+// הלולאה לא מתה משגיאה: הפריים הבא נקבע קודם, כל שלב עטוף, והציור תמיד קורה
+const errOnce = new Set();
+function guard(tag, e) { const m = tag + ': ' + (e && e.message || e); if (!errOnce.has(m)) { errOnce.add(m); errors.push(m); console.warn(m); } }
 function frame() {
+  requestAnimationFrame(frame);
+  if (ctxLost) return;
+  try { step(); } catch (e) { guard('frame', e); }
+  try { if (composer) composer.render(); else renderer.render(scene, camera); } catch (e) { guard('render', e); }
+}
+function step() {
   clock.update(); const rdt = Math.min(0.5, clock.getDelta()), dt = Math.min(0.05, rdt), t = clock.getElapsed(); frameN++;
   fps.n++; fps.t += rdt; if (fps.t > 2) { fps.v = fps.n / fps.t; fps.n = 0; fps.t = 0; }
   if (cine) cineUpdate(dt); else player.update(dt);
@@ -536,11 +574,11 @@ function frame() {
     const d = list.find(s => s.dirty);
     if (d) d.render(); else if (surfRound % 6 === 0 && list.length) list[sfI++ % list.length].render();
   }
-  if (acc.rel > 5) { acc.rel = 0; W.surfaces.forEach(s => { if (!visible.has(s.room) && s.alive) { releaseT[s.id] = (releaseT[s.id] || 0) + 5; if (releaseT[s.id] > 20) s.release(); } }); }
+  if (acc.rel > 4) { acc.rel = 0; releaseStep(); }
   if (acc.ticker > 2) { acc.ticker = 0; if (visible.has('lobby')) { const tk = W.surfaces.find(s => s.id === 'ticker'); if (tk) tk.render(); } const st = W.byKind.strip; if (st && st.alive) st.render(); }
   if (acc.tick > 2.5) { acc.tick = 0; tickNext(); }
   if (acc.hud > 1) { acc.hud = 0; hudPrices(); }
-  if (acc.mini > 0.25) { acc.mini = 0; decay(0.25 * 4); drawMini(); lampUpdate(t); if (curRoom) { const h = heat(curRoom.id); lights[0].intensity = 10 + h * 5; lights[0].color.setHSL(0.62 - h * 0.08, 0.55, 0.82); } }
+  if (acc.mini > 0.25) { acc.mini = 0; decay(0.25 * 4); drawMini(); lampUpdate(t); if (curRoom) { const h = heat(curRoom.id); lights[0].intensity = 14 + h * 4; lights[0].color.setHSL(0.62 - h * 0.08, 0.5, 0.84); } }
   if (acc.stat > 1.5) { acc.stat = 0; roomsStatus(); if (CST.council && Date.now() > CST.council.deadline) finishCouncil(); }
   // למידה ברקע: דיוק היסטורי (כמה צעדים קטנים), אבולוציה, תחזיות
   if (acc.learn > 0.15) { acc.learn = 0; if (window.__world.ready) histStep(); }
@@ -558,22 +596,23 @@ function frame() {
   // רזולוציה דינמית: אם הקצב יורד מתחת ל-30, מורידים קצת; כשהוא גבוה, מחזירים
   if (acc.dyn > 3 && fps.v) { acc.dyn = 0; const nd = fps.v < 28 ? Math.max(0.6, dyn - 0.1) : fps.v > 52 ? Math.min(1, dyn + 0.05) : dyn; if (nd !== dyn) { dyn = nd; resize(); } }
   ui.tick(rdt);
-  if (composer) composer.render(); else renderer.render(scene, camera);
-  requestAnimationFrame(frame);
 }
 
 // ---------- אתחול ----------
 let changed = new Set();
 onMarket(id => { changed.add(id); if (id === S.focus) { W.surfaces.forEach(s => { if (s.id !== 'cork') s.dirty = true; }); } });
-setInterval(() => { if (changed.has(S.focus)) buildHolo(); changed.clear(); S.rot++; }, 30000);
+setInterval(() => { try { if (changed.has(S.focus)) buildHolo(); } catch (e) { guard('holo', e); } changed.clear(); S.rot++; }, 30000);
 // סוף סבב כל 10 דקות: הדוח נשמר, והודעה קופצת פותחת אותו
-setInterval(() => { if (talk.paused) return; const r = closeRound(); if (r.msgs) { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<b>📊 דוח סבב ${r.n} מוכן</b>${r.msgs} הודעות${r.council.length ? `, ${r.council.length} מועצות` : ''}. לחץ לפתיחה`; el.onclick = () => { el.remove(); ui.report(); }; toasts.prepend(el); setTimeout(() => el.remove(), 12000); } }, 600000);
+setInterval(() => { try { if (talk.paused) return; const r = closeRound(); if (r.msgs) { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<b>📊 דוח סבב ${r.n} מוכן</b>${r.msgs} הודעות${r.council.length ? `, ${r.council.length} מועצות` : ''}. לחץ לפתיחה`; el.onclick = () => { el.remove(); ui.report(); }; toasts.prepend(el); setTimeout(() => el.remove(), 12000); } } catch (e) { guard('round', e); } }, 600000);
 // נורות מעל הדלתות: לכל דלת, לאיזה חדר היא מובילה
 W.doorLamps = []; for (const list of Object.values(W.lamps || {})) list.forEach(l => { l.material = l.material.clone(); W.doorLamps.push({ mesh: l, there: l.userData.there }); });
 setupQuality();
 setRoom(roomAt(player.pos.x, player.pos.z) || ROOMS[0]);
 setFocus(S.focus);
 requestAnimationFrame(frame);
+// אחסון: אם המתחם תופס הרבה, מעבירים ארכיונים ל-IndexedDB. אזהרה פעם אחת אם האחסון מלא
+try { if (usage().world > 600000) offload(); } catch (e) { guard('offload', e); }
+onStorageWarn(() => { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = '<b>💾 האחסון בדפדפן כמעט מלא</b>ארכיונים ישנים הועברו למסד מקומי. הנתונים נשמרים, אבל כדאי לגבות'; toasts.prepend(el); setTimeout(() => el.remove(), 14000); });
 const prog = document.getElementById('loadMsg');
 prog.textContent = 'מושך נרות לתשעת הנכסים…';
 loadAll().then(() => {
@@ -582,8 +621,8 @@ loadAll().then(() => {
   document.getElementById('loading').classList.add('gone');
   window.__world.ready = true;
   ASSETS.forEach(a => { for (let i = 0; i < 4; i++) evoStep(a.id); });
-  if (!localStorage.getItem('mdw.tour') && !localStorage.getItem('mdw.seenHelp')) { localStorage.setItem('mdw.seenHelp', '1'); setTimeout(() => tour(), 600); }
+  if (!localStorage.getItem('mdw.tour') && !localStorage.getItem('mdw.seenHelp')) { lsSet('mdw.seenHelp', '1'); setTimeout(() => tour(), 600); }
 }).catch(e => { errors.push('load: ' + e.message); prog.textContent = 'שגיאה בטעינה: ' + e.message; });
 document.getElementById('enterBtn').onclick = () => document.getElementById('loading').classList.add('gone');
 
-window.__world = { fx, hypotheses, counterStep, classic, tableInfo, telemetry, toggleQnav, lastSignificant, fps, ready: false, S, W, ui, player, market, errors, setFocus, morning: () => morning, roomAt, talk, feed, walkers, hist: HIST, evoState, visible: () => visible, alerts, toggleCine, quality: () => quality, dyn: () => dyn, PRICE_LENSES, convene, supervisorTour, gotoAgent, setPaused, council: CST, chatAnswer, round };
+window.__world = { surf: SURF, storage: usage, guard, fx, hypotheses, counterStep, classic, tableInfo, telemetry, toggleQnav, lastSignificant, fps, ready: false, S, W, ui, player, market, errors, setFocus, morning: () => morning, roomAt, talk, feed, walkers, hist: HIST, evoState, visible: () => visible, alerts, toggleCine, quality: () => quality, dyn: () => dyn, PRICE_LENSES, convene, supervisorTour, gotoAgent, setPaused, council: CST, chatAnswer, round };

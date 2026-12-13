@@ -107,18 +107,35 @@ const FLOORS = {
   carpetBlue: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#101a36'; x.fillRect(0, 0, w, h); noise(x, w, h, 30000, 0.08, true); noise(x, w, h, 20000, 0.2); }),
   carpetRed: () => canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#181636'; x.fillRect(0, 0, w, h); noise(x, w, h, 30000, 0.07, true); noise(x, w, h, 20000, 0.2); for (let i = 0; i < 512; i += 64) { x.fillStyle = 'rgba(160,120,255,.05)'; x.fillRect(i, 0, 4, h); } }),
 };
+let GRID = null;
+const gridTex = () => GRID = GRID || canvasTex(256, 256, (x, w, h) => {
+  x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2; x.strokeRect(1, 1, w - 2, h - 2);
+  x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 1; x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.9)'; [[0, 0], [w, 0], [0, h], [w, h]].forEach(([a, b]) => x.fillRect(a - 4, b - 4, 8, 8));
+}, [1, 1]);
 const FLOOR_CACHE = {};
 const floorTex = k => { if (!FLOOR_CACHE[k]) { const t = FLOORS[k](); t.wrapS = t.wrapT = THREE.RepeatWrapping; FLOOR_CACHE[k] = t; } return FLOOR_CACHE[k]; };
 const wallTex = (base = '#161d33') => canvasTex(512, 512, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); noise(x, w, h, 12000, 0.05); noise(x, w, h, 6000, 0.025, true); for (let i = 0; i < w; i += 128) { x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(i, 0, 2, h); } }, [3, 1]);
 
-// ---------- Surface: מסך או לוח. ה-canvas נוצר רק כשהחדר נראה, ומשתחרר כשמתרחקים (חיסכון בזיכרון) ----------
+// זכוכית חלבית: מרקם חלבי עם פסי פרטיות עדינים. שקופה חלקית, לא כותבת לעומק, אור וצבע עוברים, החדר הסמוך נראה מטושטש
+const frostTex = () => canvasTex(256, 256, (x, w, h) => {
+  x.fillStyle = '#c7d6ef'; x.fillRect(0, 0, w, h); noise(x, w, h, 9000, 0.12, true); noise(x, w, h, 6000, 0.1);
+  for (let y = 0; y < h; y += 32) { x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, y, w, 14); }
+}, [2, 2]);
+export const GLASS_M = new THREE.MeshStandardMaterial({ color: '#9fb6dc', map: null, transparent: true, opacity: 0.32, roughness: 0.18, metalness: 0.25, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 });
 const BLANK = new THREE.MeshBasicMaterial({ color: '#0a0f1a' });
+const EDGE_M = new THREE.MeshBasicMaterial({ color: new THREE.Color('#4fb6ff').multiplyScalar(0.75), toneMapped: false });
+// ---------- Surface: מסך או לוח. ה-canvas נוצר רק כשהחדר נראה, ומשתחרר כשמתרחקים (חיסכון בזיכרון) ----------
 export class Surface {
   constructor(w, h, pxW, pxH, { emissive = true, kind, action, frame = 'screen', draw, keep } = {}) {
     this.pxW = pxW; this.pxH = pxH; this.emissive = emissive; this.keep = keep;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), BLANK); this.group = new THREE.Group(); this.group.add(this.mesh);
     this.kind = kind; this.draw = draw; this.mesh.userData.action = action; this.w = w; this.h = h; this.dirty = true; this.alive = false;
-    if (frame === 'screen') { const b = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.06), FRAME_M); b.position.z = -0.035; this.group.add(b); b.userData.action = action; }
+    if (frame === 'screen') { const b = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.06), FRAME_M); b.position.z = -0.035; this.group.add(b); b.userData.action = action;
+      // קו ניאון דק סביב המסך
+      const t = 0.012, E = [[w + 0.1, t, 0, h / 2 + 0.045], [w + 0.1, t, 0, -h / 2 - 0.045], [t, h + 0.1, w / 2 + 0.045, 0], [t, h + 0.1, -w / 2 - 0.045, 0]].map(([a, bb, x, y]) => { const g = new THREE.BoxGeometry(a, bb, 0.012); g.translate(x, y, 0.0); return g; });
+      this.group.add(new THREE.Mesh(mergeSimple(E), EDGE_M)); }
     if (frame === 'board') {
       [[w + 0.08, 0.05, 0, h / 2], [w + 0.08, 0.05, 0, -h / 2], [0.05, h, w / 2, 0], [0.05, h, -w / 2, 0]].forEach(([a, b, x, y]) => { const f = new THREE.Mesh(new THREE.BoxGeometry(a, b, 0.05), BOARD_M); f.position.set(x, y, 0); this.group.add(f); });
       const tray = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.04, 0.1), BOARD_M); tray.position.set(0, -h / 2 - 0.03, 0.05); this.group.add(tray);
@@ -128,15 +145,22 @@ export class Surface {
   }
   ensure() {
     if (this.alive) return;
-    this.canvas = document.createElement('canvas'); this.canvas.width = this.pxW; this.canvas.height = this.pxH; this.ctx = this.canvas.getContext('2d');
-    this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
+    // רזולוציה לפי איכות: בטאבלט ובטלפון קנבס קטן יותר (לספארי יש תקרת זיכרון לקנבסים, ומעליה המסכים נעלמים והדף קורס)
+    const k = this.keep ? Math.max(0.6, SURF.scale) : SURF.scale; this.k = k;
+    this.canvas = document.createElement('canvas'); this.canvas.width = Math.round(this.pxW * k); this.canvas.height = Math.round(this.pxH * k); this.ctx = this.canvas.getContext('2d');
+    if (!this.ctx) { this.canvas.width = this.canvas.height = 0; this.canvas = null; return; }
+    this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = SURF.mips ? 8 : 1;
+    if (!SURF.mips) { this.tex.generateMipmaps = false; this.tex.minFilter = THREE.LinearFilter; }
+    SURF.alive += this.canvas.width * this.canvas.height * 4;
     const m = this.emissive ? new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: false }) : new THREE.MeshStandardMaterial({ map: this.tex, roughness: 0.62, metalness: 0 });
     if (this.emissive) m.color.setScalar(0.92); else m.color.setScalar(0.9);
     this.mesh.material = m; this.alive = true; this.dirty = true;
   }
-  release() { if (!this.alive || this.keep) return; this.tex.dispose(); this.mesh.material.dispose(); this.mesh.material = BLANK; this.canvas = this.ctx = this.tex = null; this.alive = false; }
-  render() { if (!this.alive) return; if (this.draw) { this.ctx.save(); try { this.draw(this.ctx, this.canvas.width, this.canvas.height); } catch (e) { console.warn(e); } this.ctx.restore(); this.tex.needsUpdate = true; } this.dirty = false; }
+  release(force) { if (!this.alive || (this.keep && !force)) return; SURF.alive -= this.canvas.width * this.canvas.height * 4; this.tex.dispose(); this.mesh.material.dispose(); this.mesh.material = BLANK; this.canvas.width = this.canvas.height = 0; this.canvas = this.ctx = this.tex = null; this.alive = false; }
+  render() { if (!this.alive) return; if (this.draw) { this.ctx.save(); this.ctx.setTransform(this.k, 0, 0, this.k, 0, 0); try { this.draw(this.ctx, this.pxW, this.pxH); } catch (e) { console.warn(e); } this.ctx.restore(); this.tex.needsUpdate = true; } this.dirty = false; this.t = performance.now(); }
 }
+// הגדרות משותפות למסכים: קנה מידה, מיפ-מאפים, וכמה זיכרון בבתים תופסים הקנבסים החיים
+export const SURF = { scale: 1, mips: true, alive: 0 };
 const FRAME_M = new THREE.MeshStandardMaterial({ color: '#0a0c10', roughness: 0.3, metalness: 0.6 });
 const BOARD_M = new THREE.MeshStandardMaterial({ color: '#2a3654', roughness: 0.3, metalness: 0.85 });
 const BACK_M = new THREE.MeshStandardMaterial({ color: '#0c1222' });
@@ -145,6 +169,7 @@ const BACK_M = new THREE.MeshStandardMaterial({ color: '#0c1222' });
 export function buildWorld(scene) {
   const W = { colliders: [], clickables: [], surfaces: [], agents: [], seats: [], roomGroups: {}, standing: {}, strips: {} };
   const statics = new THREE.Group(); scene.add(statics); W.statics = statics;
+  if (!GLASS_M.map) { GLASS_M.map = frostTex(); GLASS_M.needsUpdate = true; }
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex(), roughness: 0.85 });
   const trimMat = new THREE.MeshStandardMaterial({ color: '#1a2440', roughness: 0.35, metalness: 0.6 });
   const addCol = (x1, z1, x2, z2) => W.colliders.push({ x1: Math.min(x1, x2), z1: Math.min(z1, z2), x2: Math.max(x1, x2), z2: Math.max(z1, z2) });
@@ -156,12 +181,17 @@ export function buildWorld(scene) {
   for (const r of ROOMS) {
     const w = r.x2 - r.x1, d = r.z2 - r.z1, [cx, cz] = center(r), G = W.roomGroups[r.id];
     const ft = floorTex(r.floor).clone(); ft.needsUpdate = true; const sc = r.floor === 'stone' ? 3.5 : r.floor === 'wood' ? 4.5 : 2; ft.repeat.set(w / sc, d / sc);
-    const fm = new THREE.MeshStandardMaterial({ map: ft, roughness: r.floor === 'stone' ? 0.4 : r.floor === 'wood' ? 0.45 : r.floor === 'tiles' ? 0.3 : 0.95, metalness: r.floor === 'tiles' ? 0.2 : 0 });
+    // רצפה כהה ומבריקה עם רשת ניאון זוהרת בצבע החדר
+    const gt = gridTex().clone(); gt.needsUpdate = true; gt.repeat.set(w / 2, d / 2);
+    const carpet = /carpet/.test(r.floor);
+    const fm = new THREE.MeshStandardMaterial({ map: ft, roughness: carpet ? 0.6 : 0.36, metalness: carpet ? 0.1 : 0.3, emissiveMap: gt, emissive: new THREE.Color(r.color), emissiveIntensity: 0.42 });
     const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fm); f.rotation.x = -Math.PI / 2; f.position.set(cx, 0, cz); f.receiveShadow = true; f.userData.floor = true; statics.add(f); W.clickables.push(f);
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilM); ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, WALL_H, cz); statics.add(ceil);
     // פנלי אור: מאוחדים לרשת אחת לכל חדר
-    const geos = [];
-    for (let ix = 1; ix < Math.round(w / 4); ix++) for (let iz = 1; iz < Math.round(d / 4); iz++) { const p = new THREE.PlaneGeometry(0.9, 0.9); p.rotateX(Math.PI / 2); p.translate(r.x1 + ix * w / Math.round(w / 4), WALL_H - 0.01, r.z1 + iz * d / Math.round(d / 4)); geos.push(p); }
+    // קווי אור ליניאריים בתקרה לאורך הציר הארוך, עם מסגרת היקפית
+    const geos = [], alongX = w >= d, L = (alongX ? w : d) - 2.4, nLines = Math.max(2, Math.round((alongX ? d : w) / 3));
+    for (let i = 1; i < nLines; i++) { const p = new THREE.PlaneGeometry(alongX ? L : 0.11, alongX ? 0.11 : L); p.rotateX(Math.PI / 2); const off = (alongX ? r.z1 : r.x1) + i * (alongX ? d : w) / nLines; p.translate(alongX ? cx : off, WALL_H - 0.01, alongX ? off : cz); geos.push(p); }
+    [[cx, r.z1 + 0.9, w - 1.8, 0.05], [cx, r.z2 - 0.9, w - 1.8, 0.05], [r.x1 + 0.9, cz, 0.05, d - 1.8], [r.x2 - 0.9, cz, 0.05, d - 1.8]].forEach(([x, z, a, b]) => { const p = new THREE.PlaneGeometry(a, b); p.rotateX(Math.PI / 2); p.translate(x, WALL_H - 0.012, z); geos.push(p); });
     if (geos.length) statics.add(new THREE.Mesh(mergeSimple(geos), panelM));
     const strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(r.color), toneMapped: false }), sg = []; W.strips[r.id] = { mat: strip, base: new THREE.Color(r.color) };
     [[cx, r.z1 + 0.06, w, 0], [cx, r.z2 - 0.06, w, 0], [r.x1 + 0.06, cz, d, 1], [r.x2 - 0.06, cz, d, 1]].forEach(([x, z, len, rot]) => { const b = new THREE.BoxGeometry(rot ? 0.04 : len, 0.04, rot ? len : 0.04); b.translate(x, WALL_H - 0.08, z); sg.push(b); });
@@ -174,7 +204,19 @@ export function buildWorld(scene) {
     const add = (k, a, b) => (lines[k] = lines[k] || []).push([a, b]);
     add('h' + r.z1, r.x1, r.x2); add('h' + r.z2, r.x1, r.x2); add('v' + r.x1, r.z1, r.z2); add('v' + r.x2, r.z1, r.z2);
   }
-  const wallGeos = [], baseGeos = [];
+  const wallGeos = [], baseGeos = [], glassGeos = [], mullGeos = [], neonGeos = [];
+  const corners = [...new Set(ROOMS.flatMap(r => [r.x1, r.x2, r.z1, r.z2]))];
+  const GL_BOT = 0.14, GL_TOP = WALL_H - 0.5;
+  // זכוכית: מגיעה עד 0.5 מטר מהתקרה, משקופי מתכת אנכיים כל ~2.4 מטר, פס ניאון בתחתית ובראש
+  function glassSeg(horiz, c, p0, p1) {
+    const L = p1 - p0, mid = (p0 + p1) / 2, at = (pp, y, w, h, d) => { const g = new THREE.BoxGeometry(horiz ? w : d, h, horiz ? d : w); g.translate(horiz ? pp : c, y, horiz ? c : pp); return g; };
+    glassGeos.push(at(mid, (GL_BOT + GL_TOP) / 2, L, GL_TOP - GL_BOT, 0.03));
+    mullGeos.push(at(mid, GL_TOP + (WALL_H - GL_TOP) / 2, L, WALL_H - GL_TOP, 0.2));
+    mullGeos.push(at(mid, GL_TOP + 0.03, L, 0.06, 0.12));
+    const n = Math.max(1, Math.round(L / 2.4));
+    for (let i = 0; i <= n; i++) { const pp = p0 + L * i / n; mullGeos.push(at(pp, (GL_BOT + GL_TOP) / 2, 0.07, GL_TOP - GL_BOT, 0.1)); neonGeos.push(at(pp, (GL_BOT + GL_TOP) / 2, 0.012, GL_TOP - GL_BOT - 0.2, 0.104)); }
+    neonGeos.push(at(mid, GL_BOT + 0.02, L, 0.014, 0.06), at(mid, GL_TOP - 0.02, L, 0.014, 0.06));
+  }
   for (const [k, ivs] of Object.entries(lines)) {
     ivs.sort((p, q) => p[0] - q[0]); const merged = [];
     for (const iv of ivs) { const m = merged[merged.length - 1]; if (m && iv[0] <= m[1] + 0.01) m[1] = Math.max(m[1], iv[1]); else merged.push([...iv]); }
@@ -184,7 +226,14 @@ export function buildWorld(scene) {
       const cuts = [a0]; doors.forEach(p => cuts.push(p - 1.2, p + 1.2)); cuts.push(a1);
       for (let i = 0; i < cuts.length; i += 2) {
         const a = cuts[i], b = cuts[i + 1]; if (b - a < 0.01) continue; const mid = (a + b) / 2;
-        const g = new THREE.BoxGeometry(horiz ? b - a : 0.2, WALL_H, horiz ? 0.2 : b - a); g.translate(horiz ? mid : c, WALL_H / 2, horiz ? c : mid); wallGeos.push(g);
+        // חלוקה לקטעים: קטע עם חדר משני הצדדים = זכוכית חלבית, קטע חיצוני = קיר כהה
+        const cutsIn = [a, ...corners.filter(p => p > a + 0.01 && p < b - 0.01), b];
+        for (let j = 0; j < cutsIn.length - 1; j++) {
+          const p0 = cutsIn[j], p1 = cutsIn[j + 1], pm = (p0 + p1) / 2;
+          const inner = horiz ? roomAt(pm, c - 0.4) && roomAt(pm, c + 0.4) : roomAt(c - 0.4, pm) && roomAt(c + 0.4, pm);
+          if (inner) glassSeg(horiz, c, p0, p1);
+          else { const g = new THREE.BoxGeometry(horiz ? p1 - p0 : 0.2, WALL_H, horiz ? 0.2 : p1 - p0); g.translate(horiz ? (p0 + p1) / 2 : c, WALL_H / 2, horiz ? c : (p0 + p1) / 2); wallGeos.push(g); }
+        }
         const bg = new THREE.BoxGeometry(horiz ? b - a : 0.24, 0.12, horiz ? 0.24 : b - a); bg.translate(horiz ? mid : c, 0.06, horiz ? c : mid); baseGeos.push(bg);
         if (horiz) addCol(a - 0.12, c - 0.12, b + 0.12, c + 0.12); else addCol(c - 0.12, a - 0.12, c + 0.12, b + 0.12);
       }
@@ -192,6 +241,11 @@ export function buildWorld(scene) {
     }
   }
   const walls = new THREE.Mesh(mergeSimple(wallGeos), wallMat); walls.castShadow = true; walls.receiveShadow = true; statics.add(walls);
+  if (glassGeos.length) {
+    const gl = new THREE.Mesh(mergeSimple(glassGeos), GLASS_M); gl.renderOrder = 2; statics.add(gl); W.glass = gl;
+    const mu = new THREE.Mesh(mergeSimple(mullGeos), trimMat); mu.castShadow = true; statics.add(mu);
+    statics.add(new THREE.Mesh(mergeSimple(neonGeos), new THREE.MeshBasicMaterial({ color: '#5fb4ff', toneMapped: false })));
+  }
   statics.add(new THREE.Mesh(mergeSimple(baseGeos), trimMat));
   // משקופים ושלטים
   const fr = new THREE.MeshStandardMaterial({ color: '#1b2130', roughness: 0.35, metalness: 0.7 }), frG = [];

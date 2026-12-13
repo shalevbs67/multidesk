@@ -5,6 +5,7 @@
 //    על נרות השעה של המתחם. בלי נתון קונה אגרסיבי, הנפח מתחלק לפי כיוון הנר. זה מודל, לא נתון אמיתי.
 // 3. מפת חום של תשעת הנכסים: שינוי באחוזים ובמונחי ATR על כמה טווחים.
 import { ASSETS, market } from './data.js';
+import { atr as atrSeries } from './ta.js';
 
 const BOOK = { BTC: ['spot', 'BTCUSDT'], ETH: ['spot', 'ETHUSDT'], XAU: ['fut', 'XAUUSDT'], XAG: ['fut', 'XAGUSDT'] };
 export const hasBook = id => !!BOOK[id];
@@ -69,4 +70,48 @@ export function heatGrid() {
     const p = K[K.length - 1].c, atr = s.rep1h ? s.rep1h.atr : null;
     return { a, cells: HEAT_TF.map(([lab, h]) => { const b = K[Math.max(0, K.length - 1 - h)].c, pct = (p - b) / b * 100; return { lab, pct, atrs: atr ? (p - b) / atr : null }; }) };
   });
+}
+
+// ---------- אזורי היצע וביקוש (זיהוי אוטומטי על נרות השעה) ----------
+// אזור ביקוש: בסיס של 1 עד 4 נרות שקטים, ומיד אחריו תנועה חדה למעלה של יותר מ-1.5 ATR ב-1 עד 3 נרות.
+// אזור היצע: אותו דבר כלפי מטה. גבול קרוב = גוף הנר הקיצוני בבסיס, גבול רחוק = הפתיל.
+// אזור "טרי" = המחיר עוד לא חזר אליו. סגירה מעבר לגבול הרחוק = האזור נשבר ויורד מהמפה.
+// זה זיהוי לפי כלל, הערכה ולא נתון מהבורסה.
+const sdCache = {};
+export function sdZones(id) {
+  const s = market[id], K0 = s && s.k1h; if (!K0 || K0.length < 80) return null;
+  const key = K0.length + ':' + K0[K0.length - 1].t + ':' + K0[K0.length - 1].c; if (sdCache[id] && sdCache[id].key === key) return sdCache[id];
+  const K = K0.slice(-400), A = atrSeries(K), n = K.length, Z = [];
+  const body = k => Math.abs(k.c - k.o), rng = k => k.h - k.l;
+  for (let i = 16; i < n - 1; i++) {
+    const a = A[i]; if (!a) continue;
+    // תנועה חדה: 1 עד 3 נרות מ-i
+    let best = null;
+    for (let m = 1; m <= 3 && i + m - 1 < n; m++) { const mv = K[i + m - 1].c - K[i].o; if (Math.abs(mv) > 1.5 * a && (!best || Math.abs(mv) > Math.abs(best.mv))) best = { mv, m }; }
+    if (!best || body(K[i]) < 0.6 * a) continue;
+    // בסיס: נרות שקטים לפני
+    let b0 = i - 1; while (b0 > i - 4 && b0 > 0 && body(K[b0 - 1]) < 0.5 * a && rng(K[b0 - 1]) < 1.2 * a) b0--;
+    const base = K.slice(b0, i); if (!base.length || base.some(k => body(k) > 0.6 * a)) continue;
+    const up = best.mv > 0;
+    const prox = up ? Math.max(...base.map(k => Math.max(k.o, k.c))) : Math.min(...base.map(k => Math.min(k.o, k.c)));
+    const dist = up ? Math.min(...base.map(k => k.l)) : Math.max(...base.map(k => k.h));
+    if (Math.abs(prox - dist) > 2 * a) continue;
+    // מה קרה אחר כך: נגיעות ושבירה
+    let tests = 0, broken = false, inZ = false;
+    for (let j = i + best.m; j < n; j++) {
+      const k = K[j], touch = up ? k.l <= prox : k.h >= prox;
+      if (up ? k.c < dist : k.c > dist) { broken = true; break; }
+      if (touch && !inZ) { tests++; inZ = true; } else if (!touch) inZ = false;
+    }
+    if (broken) continue;
+    Z.push({ type: up ? 'demand' : 'supply', lo: Math.min(prox, dist), hi: Math.max(prox, dist), prox, dist, i: b0, t: K[b0].t, str: Math.abs(best.mv) / a, tests });
+    i += best.m;
+  }
+  const price = K[n - 1].c, atrNow = A[n - 1] || 1;
+  // אזורים חופפים מאותו סוג: נשאר החזק
+  const out = [];
+  for (const z of Z.sort((p, q) => q.str - p.str)) if (!out.some(o => o.type === z.type && o.lo < z.hi && z.lo < o.hi)) out.push(z);
+  out.forEach(z => { z.dAtr = (z.type === 'demand' ? price - z.prox : z.prox - price) / atrNow; z.fresh = z.tests === 0; });
+  const rel = out.filter(z => z.dAtr > -0.5 && z.dAtr < 12).sort((p, q) => Math.abs(p.dAtr) - Math.abs(q.dAtr));
+  return (sdCache[id] = { key, K, price, atr: atrNow, zones: rel.slice(0, 8), all: out.length, near: { demand: rel.find(z => z.type === 'demand') || null, supply: rel.find(z => z.type === 'supply') || null } });
 }

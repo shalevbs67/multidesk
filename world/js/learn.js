@@ -5,10 +5,12 @@ import { market, ASSETS, byId } from './data.js';
 import { analyze, aggregate, fmt } from './ta.js';
 import { AGENTS, agentById } from './roster.js';
 import { viewOf, PRICE_LENSES } from './agents.js';
+import { lsSet, archAppend } from './store.js';
 
 const LS = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
-const SV = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
-const archive = (k, items) => { if (!items.length) return; const a = LS(k + '.archive', []); SV(k + '.archive', a.concat(items)); };
+const SV = (k, v) => lsSet(k, JSON.stringify(v));
+// ארכיון ב-IndexedDB של המתחם, לא ב-localStorage המשותף
+const archive = (k, items) => { if (items.length) archAppend(k, items); };
 
 // ================= דיוק היסטורי =================
 export const H = { done: 0, total: 0, acc: {}, byAsset: {}, cal: {}, reg: {}, cond: {}, at: 0, ready: false };

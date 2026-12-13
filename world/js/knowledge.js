@@ -1,5 +1,6 @@
 // בסיס הידע של המתחם: מה שנאסף עד היום על המערכת ועל המסחר של המשתמש, ועוד הערות שהמשתמש מוסיף.
 // הסוכנים מצטטים מכאן בדיונים. הערות המשתמש נשמרות בדפדפן בלבד (localStorage), לא בשרת.
+import { lsSet, archAppend } from './store.js';
 
 export const FACTS = [
   { id: 'shorts', tags: ['short', 'risk', 'history'], who: ['risk', 'devil', 'tm'], text: 'בייצוא של 9.12: 28 עסקאות ב-4 ימים, 82% מהן שורטים, ואחוז הצלחה של כ-25% מול נקודת איזון של כ-42%.' },
@@ -22,7 +23,7 @@ export const FACTS = [
 
 const KEY = 'mdw.notes';
 export function notes() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
-const saveNotes = n => localStorage.setItem(KEY, JSON.stringify(n));
+const saveNotes = n => lsSet(KEY, JSON.stringify(n));
 // פריט בלוח: הערה, הוראה או נקודה לבדיקה. אפשר לצרף תמונה ותיאור שלה.
 export const NOTE_TYPES = { note: '📝 הערה', order: '📣 הוראה', check: '🔍 לבדיקה' };
 export function addNote(text, asset, o = {}) {
@@ -33,7 +34,7 @@ export function addNote(text, asset, o = {}) {
   saveNotes(n); return it;
 }
 export function updateNote(id, patch) { const n = notes(), x = n.find(y => y.id === id); if (!x) return null; Object.assign(x, patch); saveNotes(n); return x; }
-function archPush(x) { const arch = JSON.parse(localStorage.getItem(KEY + '.archive') || '[]'); arch.unshift({ ...x, archived: new Date().toISOString() }); localStorage.setItem(KEY + '.archive', JSON.stringify(arch)); }
+function archPush(x) { const arch = JSON.parse(localStorage.getItem(KEY + '.archive') || '[]'); arch.unshift({ ...x, archived: new Date().toISOString() }); lsSet(KEY + '.archive', JSON.stringify(arch)); }
 
 // ---------- תמונות מצורפות: נשמרות ב-IndexedDB של הדפדפן (מסד mdw-world, מאגר images) ----------
 let dbp = null;
@@ -57,15 +58,15 @@ export function learned() { try { return JSON.parse(localStorage.getItem(LKEY)) 
 export function learn(item) {
   const L = learned(); if (L.some(x => x.text === item.text)) return null;
   const it = { id: Date.now() + Math.random(), t: new Date().toISOString(), tags: [], asset: null, uses: 0, ...item };
-  L.unshift(it); while (L.length > 120) { const x = L.pop(); const a = JSON.parse(localStorage.getItem(LKEY + '.archive') || '[]'); a.unshift(x); localStorage.setItem(LKEY + '.archive', JSON.stringify(a)); }
-  localStorage.setItem(LKEY, JSON.stringify(L)); return it;
+  L.unshift(it); if (L.length > 120) archAppend(LKEY, L.splice(120));
+  lsSet(LKEY, JSON.stringify(L)); return it;
 }
 // פריטי למידה רלוונטיים לנכס/תגיות. סוכן "משתמש" בפריט: נספר כדי לגוון
 export function learnedFor(asset, tags = [], k = 3) {
   const L = learned(); const sc = x => (x.asset === asset ? 3 : !x.asset ? 1 : 0) + (x.tags || []).filter(t => tags.includes(t)).length;
   return L.map(x => [sc(x), x]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0] || (a[1].uses || 0) - (b[1].uses || 0)).slice(0, k).map(([, x]) => x);
 }
-export function usedLearned(id) { const L = learned(), x = L.find(y => y.id === id); if (x) { x.uses = (x.uses || 0) + 1; localStorage.setItem(LKEY, JSON.stringify(L)); } }
+export function usedLearned(id) { const L = learned(), x = L.find(y => y.id === id); if (x) { x.uses = (x.uses || 0) + 1; lsSet(LKEY, JSON.stringify(L)); } }
 // תגיות מתוך טקסט חופשי
 const TAGW = { stop: /סטופ|stop/i, entry: /כניסה|entry/i, exit: /יציאה|יעד|tp/i, risk: /סיכון|לוט|גודל|risk/i, trend: /מגמה|trend/i, level: /רמה|תמיכה|התנגדות|\d{2,}/, news: /חדשות|אירוע|ריבית|נתון|fomc|cpi/i, short: /שורט|short|ירידה/i, long: /לונג|long|עלייה/i, vol: /תנודתיות|atr/i, time: /שעה|סשן|לונדון|ניו יורק|אסיה/i };
 export const tagsOf = s => Object.entries(TAGW).filter(([, r]) => r.test(s || '')).map(([k]) => k);
@@ -73,7 +74,7 @@ export const tagsOf = s => Object.entries(TAGW).filter(([, r]) => r.test(s || ''
 export function archiveNote(id) {
   const n = notes(), x = n.find(y => y.id === id); if (!x) return n;
   archPush(x);
-  const rest = n.filter(y => y.id !== id); localStorage.setItem(KEY, JSON.stringify(rest));
+  const rest = n.filter(y => y.id !== id); lsSet(KEY, JSON.stringify(rest));
   return rest;
 }
 

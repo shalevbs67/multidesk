@@ -283,3 +283,18 @@ label.b { display: inline-block; }
 .heatrows .hr { position: relative; text-align: start; border: 1px solid rgba(130,170,255,.15); background: rgba(255,255,255,.03); color: var(--tx); border-radius: 9px; padding: 6px 9px; font: inherit; font-size: 12px; cursor: pointer; overflow: hidden; }
 .heatrows .hr span { position: relative; z-index: 1; } .heatrows .hr i { position: absolute; inset-inline-start: 0; top: 0; bottom: 0; opacity: .28; }
 @media (max-width: 760px) { .tele { grid-template-columns: repeat(2, 1fr); } .qnav { top: calc(122px + env(safe-area-inset-top)); } .lastchg { top: auto; bottom: calc(118px + env(safe-area-inset-bottom)); max-width: 62vw; font-size: 12px; } .heatrows { grid-template-columns: 1fr; } }
+
+#lostMsg { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; gap: 8px; text-align: center; background: rgba(4,7,14,.92); color: #dbe7ff; font-size: 15px; }
+#lostMsg[hidden] { display: none; }
+#lostMsg b { font-size: 18px; color: #7fd8ff; }
+
+/* ---------- זכוכית וניאון: לוחות שקופים חלקית עם קו ניאון דק, וטקסט עם ניגודיות ברורה ---------- */
+:root { --glass: rgba(8, 13, 28, .78); --edge: rgba(95, 180, 255, .38); --edge2: rgba(157, 123, 255, .32); }
+.room, .assets button, .hb, #rooms, #mini, .lfeed .m, #ctrl { background: var(--glass); border-color: var(--edge);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.02) inset, 0 0 14px rgba(58,160,255,.10), 0 8px 24px rgba(0,0,0,.35); }
+.lfeed .m { background: rgba(6, 10, 22, .86); border-color: var(--edge); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.hb:hover, .assets button:hover { border-color: #6fc2ff; box-shadow: 0 0 0 1px rgba(111,194,255,.35), 0 0 18px rgba(58,160,255,.28); }
+.panel { border-inline-start: 1px solid var(--edge); box-shadow: -10px 0 40px rgba(0,0,0,.5), -1px 0 18px rgba(58,160,255,.16); }
+.panel > header { border-bottom-color: var(--edge); }
+#rooms button.on { box-shadow: 0 0 0 1px #6fc2ff inset, 0 0 16px rgba(58,160,255,.35); }
+.toast { box-shadow: 0 0 18px rgba(58,160,255,.2), 0 10px 30px rgba(0,0,0,.45); }

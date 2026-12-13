@@ -4,6 +4,7 @@
 import * as THREE from '../vendor/three.bundle.js';
 import { ROOMS, roomById } from './scene.js';
 import * as D from './draw.js';
+import { lsSet } from './store.js';
 
 const loadFold = () => { try { return JSON.parse(localStorage.getItem('mdw.fold')) || {}; } catch (e) { return {}; } };
 
@@ -101,7 +102,7 @@ export function initFX(W, scene) {
   let hudT = 0, cenT = 0, cenI = 0;
   return {
     rooms, link,
-    toggleFold(id) { const R = rooms[id]; if (!R) return; R.fold = !R.fold; const f = loadFold(); if (R.fold) f[id] = 1; else delete f[id]; localStorage.setItem('mdw.fold', JSON.stringify(f)); return R.fold; },
+    toggleFold(id) { const R = rooms[id]; if (!R) return; R.fold = !R.fold; const f = loadFold(); if (R.fold) f[id] = 1; else delete f[id]; lsSet('mdw.fold', JSON.stringify(f)); return R.fold; },
     isFolded: id => !!(rooms[id] && rooms[id].fold),
     // ctx: { visible:Set, heat(id), quality, t, info(roomId) }
     update(dt, t, ctx) {
@@ -114,7 +115,7 @@ export function initFX(W, scene) {
         R.lm.opacity = 0.3 + ht * 0.5 + pulse * 0.1; R.pm.opacity = 0.5 + ht * 0.5; R.pm.size = 0.022 + ht * 0.018; R.beam.material.opacity = 0.04 + ht * 0.1; R.ring.rotation.z += dt * (0.3 + ht);
         R.f += ((R.fold ? 0 : 1) - R.f) * Math.min(1, dt * 6);
         R.panels.forEach((p, i) => { p.scale.set(1, Math.max(0.06, R.f), 1); p.position.y = (id === 'trade' ? 1.55 : 1.42) + Math.sin(t * 0.8 + i * 2) * 0.025 + (1 - R.f) * 0.3; });
-        const s = W.strips[id]; if (s) s.mat.color.copy(s.base).multiplyScalar(0.4 + ht * 1.0 + pulse * 0.12 * ht);
+        const s = W.strips[id]; if (s) s.mat.color.copy(s.base).multiplyScalar(0.85 + ht * 0.6 + pulse * 0.1 * ht);
       }
       // מסכי מרכז השולחן: אחד בכל פעם, רק בחדרים הנראים
       cenT += dt; if (cenT > 0.35) { cenT = 0; const vis = Object.keys(rooms).filter(id => ctx.visible.has(id)); if (vis.length) { const id = vis[cenI++ % vis.length]; drawCenter(rooms[id], ctx.info(id)); } }

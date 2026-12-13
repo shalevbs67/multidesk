@@ -13,7 +13,7 @@ import * as D from './draw.js';
 import { heat, status, diversity, councilLog, supLog } from './council.js';
 import { consensus } from './agents.js';
 import { row as specRow, money, DEF as SPEC_DEF } from './specs.js';
-import { heatScreen, depthScreen, liqScreen, classicSigBoard, classicHistBoard } from './livedraw.js';
+import { heatScreen, depthScreen, liqScreen, sdScreen, classicSigBoard, classicHistBoard } from './livedraw.js';
 import { hasBook } from './live.js';
 
 const PI = Math.PI;
@@ -81,6 +81,7 @@ export function furnish(scene, W, S) {
     heat: ['מפת חום: 9 הנכסים', (c, w, h) => heatScreen(c, w, h)],
     depth: ['נזילות: ספר הפקודות', (c, w, h) => hasBook(S.focus) ? depthScreen(c, w, h, S.focus) : liqScreen(c, w, h, S.focus)],
     liq: ['מפת ליקווידציות משוערת', (c, w, h) => liqScreen(c, w, h, S.focus)],
+    sd: ['היצע וביקוש', (c, w, h) => sdScreen(c, w, h, S.focus)],
     cSig: ['לוח האיתותים מהקלאסית', (c, w, h) => classicSigBoard(c, w, h), { type: 'classicSignals' }],
     cHist: ['היסטוריית איתותים מהקלאסית', (c, w, h) => classicHistBoard(c, w, h, null), { type: 'classicSignals' }],
     cHistF: ['היסטוריית איתותים על הנכס', (c, w, h) => classicHistBoard(c, w, h, S.focus), { type: 'classicSignals' }],
@@ -114,7 +115,9 @@ export function furnish(scene, W, S) {
   {
     const g = G('trade'), T = { x: 0, z: -15.9, w: 2.5, l: 10.6 };
     const top = new THREE.Mesh(new THREE.RoundedBoxGeometry(T.w, 0.08, T.l, 4, 0.035), M.walnut); top.position.set(T.x, 0.74, T.z); top.castShadow = top.receiveShadow = true; g.add(top);
-    const inlay = new THREE.Mesh(new THREE.PlaneGeometry(0.5, T.l - 1.2), new THREE.MeshBasicMaterial({ color: '#3aa0ff', toneMapped: false, transparent: true, opacity: 0.55 })); inlay.rotation.x = -PI / 2; inlay.position.set(T.x, 0.781, T.z); g.add(inlay);
+    const inlay = new THREE.Mesh(new THREE.PlaneGeometry(0.16, T.l - 1.2), new THREE.MeshBasicMaterial({ color: '#3aa0ff', toneMapped: false, transparent: true, opacity: 0.3 })); inlay.rotation.x = -PI / 2; inlay.position.set(T.x, 0.781, T.z); g.add(inlay);
+    // שפת ניאון סביב משטח השולחן
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008, 4, 4), new THREE.MeshBasicMaterial({ color: '#5b7cff', toneMapped: false })); rim.rotation.set(PI / 2, 0, PI / 4); rim.scale.set(T.w / 2 * Math.SQRT2 + 0.01, T.l / 2 * Math.SQRT2 + 0.01, 1); rim.position.set(T.x, 0.765, T.z); g.add(rim);
     [-3.4, 0, 3.4].forEach(dz => box(g, 1.1, 0.7, 0.9, M.black, T.x, 0.35, T.z + dz));
     top.userData.action = inlay.userData.action = { type: 'table', room: 'trade' }; W.clickables.push(top, inlay);
     addCol(T.x - T.w / 2 - 0.05, T.z - T.l / 2 - 0.05, T.x + T.w / 2 + 0.05, T.z + T.l / 2 + 0.05);
@@ -137,12 +140,14 @@ export function furnish(scene, W, S) {
     reg('bBT', surfaceOn(g, SF(4.4, 2.2, 2048, 1024, { emissive: true, frame: 'board', draw: (c, w, h) => D.boardBacktest(c, w, h, S.focus) }), 10.86, 1.85, -9.5, -PI / 2), 'לוח: בדיקה היסטורית ועתידית');
     reg('tFeed', surfaceOn(g, scr((c, w, h) => feedScreen(c, w, h, 'trade')), -5.8, 2.3, -7.16, PI), 'השיחות בחדר', { type: 'feed', room: 'trade' });
     reg('tVotes', surfaceOn(g, scr((c, w, h) => votesScreen(c, w, h, S.focus)), 5.8, 2.3, -7.16, PI), 'מפת עמדות: 14 הסוכנים');
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), new THREE.MeshBasicMaterial({ map: skyline(), toneMapped: false })); win.position.set(10.89, 2.1, -19.6); win.rotation.y = -PI / 2; win.material.color.setScalar(0.85); g.add(win);
-    for (let i = 0; i <= 4; i++) box(g, 0.08, 2.7, 0.08, M.black, 10.84, 2.1, -22.6 + i * 1.5);
-    box(g, 0.1, 0.08, 6.1, M.black, 10.84, 3.43, -19.6); box(g, 0.14, 0.08, 6.1, M.black, 10.82, 0.78, -19.6);
+    // מפות חיות בחדר המסחר: ליקווידציות ומפת היצע וביקוש משני צדי קיר הגרפים, ומפת חום גדולה בקיר המזרחי
+    reg('tLiq', surfaceOn(g, scr(LV.liq[1], { w: 3.0, h: 2.0 }), -9.25, 2.2, zW, 0), LV.liq[0]);
+    reg('tSD', surfaceOn(g, scr(LV.sd[1], { w: 3.0, h: 2.0 }), 9.25, 2.2, zW, 0), LV.sd[0]);
+    reg('tHeat', surfaceOn(g, scr(LV.heat[1], { w: 4.4, h: 2.4 }), 10.86, 2.15, -19.6, -PI / 2), LV.heat[0]);
+    W.liveIds.push('tLiq', 'tSD', 'tHeat');
     art(g, 'bull', -10.86, -23.45, PI / 2); art(g, 'bear', 10.86, -23.85, -PI / 2);
     specOn(g, 'tSpec', -10.86, 1.95, -14.55, PI / 2, 2.9, 1.8); reg('tDepth', surfaceOn(g, scr(LV.depth[1], { w: 3.6, h: 2.0 }), 10.86, 2.2, -14.1, -PI / 2), 'נזילות: ספר הפקודות'); W.liveIds.push('tDepth');
-    plant(g, -10.2, -24.2, 1.3); plant(g, 10.2, -24.2, 1.3); plant(g, -10.2, -7.8, 1.1); plant(g, 10.2, -7.8, 1.1);
+    plant(g, -10.2, -7.8, 1.1); plant(g, 10.2, -7.8, 1.1);
   }
 
   // ================= לובי =================

@@ -3,6 +3,7 @@
 // ולכן המשתמש מעדכן לפי חלון "מפרט" ב-MT5 (קליק ימני על הסימבול ב-Market Watch → Specification).
 // מרווח (margin) לא ממציאים: יש רק מה שהמשתמש הזין. לנכס בלי ערך מוצגת הערכה מנכס מאותה משפחה, מסומנת "הערכה".
 import { market, byId } from './data.js';
+import { lsSet } from './store.js';
 
 export const DEF = {
   XAU: { sym: 'XAUUSD', size: 100, unit: 'אונקיות', one: 'אונקייה אחת', q: 'USD', move: 1, moveTxt: '1$ במחיר', margin: 10, fam: 'metal', note: '0.01 לוט = אונקייה אחת' },
@@ -24,11 +25,11 @@ let user = load();
 export function saveSpec(id, patch) {
   const prev = user[id] || {}, next = { ...prev, ...patch, at: Date.now() };
   user[id] = next; user.history = (user.history || []).concat({ id, prev, next }).slice(-200);
-  localStorage.setItem(KEY, JSON.stringify(user));
+  lsSet(KEY, JSON.stringify(user));
 }
 export const userSpec = id => user[id] || {};
 export const account = () => user.account || null;          // גודל החשבון: רק אם הוזן
-export function saveAccount(v) { user.account = v > 0 ? v : null; localStorage.setItem(KEY, JSON.stringify(user)); }
+export function saveAccount(v) { user.account = v > 0 ? v : null; lsSet(KEY, JSON.stringify(user)); }
 
 export function spec(id) {
   const d = DEF[id]; if (!d) return null;

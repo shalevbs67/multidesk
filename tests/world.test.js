@@ -387,3 +387,59 @@ test('מעבדה וגשר לקלאסית: רובוטים, מוח ומסכי מר
     noErrors(errors, 'מעבדה וגשר');
   } finally { await close(); }
 });
+
+test('יציבות ועיצוב: אחסון מלא לא מפיל, ארכיון עובר למסד מקומי, הלולאה שורדת שגיאה, מסכים חסכוניים, קירות זכוכית, רובוטים לפי חדר, מפות בחדר המסחר', async () => {
+  const { page, errors, close } = await openWorld();
+  try {
+    const r = await page.evaluate(async () => {
+      const w = window.__world, out = {}, S = await import('/world/js/store.js');
+      localStorage.setItem('multiDeskV31', JSON.stringify({ signals: [{ key: 'a', asset: 'XAUUSD', t: 1, d: 1 }] }));
+      const cls = localStorage.getItem('multiDeskV31');
+      // ארכיון ישן ב-localStorage, ואז ממלאים את האחסון עד הסוף
+      localStorage.setItem('mdw.test.archive', JSON.stringify([{ a: 1 }, { a: 2 }]));
+      const big = 'x'.repeat(256 * 1024); let k = 0;
+      try { for (; k < 200; k++) localStorage.setItem('zz.fill' + k, big); } catch (e) { out.full = true; }
+      const small = 'y'.repeat(1024); try { for (let j = 0; j < 400; j++) localStorage.setItem('zz.small' + j, small); } catch (e) { }
+      let threw = false; try { out.saved = S.lsSet('mdw.test.big', 'z'.repeat(64 * 1024)); } catch (e) { threw = true; }
+      out.threw = threw;
+      await S.offload(); out.moved = localStorage.getItem('mdw.test.archive') === null;
+      out.idb = (await S.archRead('mdw.test')).length;
+      const n0 = w.fps.n + w.fps.v; await new Promise(r => setTimeout(r, 1500)); out.alive = w.fps.n + w.fps.v !== n0;
+      for (const key of Object.keys(localStorage)) if (key.startsWith('zz.')) localStorage.removeItem(key);
+      localStorage.removeItem('mdw.test.big');
+      out.cls = localStorage.getItem('multiDeskV31') === cls;
+      // שגיאה בתוך הלולאה: נרשמת פעם אחת, והלולאה ממשיכה
+      const orig = w.talk.update; let once = true; w.talk.update = function (...a) { if (once) { once = false; throw new Error('בדיקה'); } return orig.apply(this, a); };
+      const t0 = w.fps.n + w.fps.v; await new Promise(r => setTimeout(r, 1500)); out.survive = w.fps.n + w.fps.v !== t0 && w.errors.some(e => /frame: בדיקה/.test(e)); w.talk.update = orig;
+      w.errors.length = 0;
+      // מסכים: רזולוציה לפי איכות, ותקציב זיכרון
+      out.scale = w.surf.scale; out.mem = w.surf.alive > 0 && w.surf.alive < 400 * 1048576;
+      const sf = w.W.surfaces.find(s => s.alive && !s.keep && s.draw); out.px = sf ? sf.canvas.width === Math.round(sf.pxW * sf.k) : false;
+      if (sf) { sf.release(); out.rel = !sf.alive; sf.ensure(); }
+      out.tele = w.telemetry().store.classic >= 0;
+      // עיצוב
+      out.glass = !!w.W.glass && w.W.glass.material.transparent;
+      out.dark = w.W.agents.filter(a => a.room === 'trade').every(a => a.person.userData.finish === 'dark') && w.W.agents.filter(a => a.room === 'lab').every(a => a.person.userData.finish === 'white');
+      // מפות בחדר המסחר
+      out.maps = ['tLiq', 'tSD', 'tHeat', 'tDepth'].map(k => w.W.byKind[k] && w.W.byKind[k].room === 'trade');
+      ['tLiq', 'tSD', 'tHeat'].forEach(k => { const s = w.W.byKind[k]; s.ensure(); s.render(); });
+      const L = await import('/world/js/live.js'); const q = L.sdZones('XAU'); out.sd = q && Array.isArray(q.zones) && q.zones.every(z => z.hi >= z.lo && (z.type === 'demand' || z.type === 'supply'));
+      out.errs = w.errors;
+      return out;
+    });
+    assert.ok(r.full, 'האחסון לא התמלא בבדיקה');
+    assert.strictEqual(r.threw, false, 'כתיבה כשהאחסון מלא זרקה שגיאה');
+    assert.ok(r.moved && r.idb === 2, 'הארכיון לא עבר למסד המקומי: ' + JSON.stringify(r));
+    assert.ok(r.alive, 'הלולאה עצרה כשהאחסון מלא');
+    assert.ok(r.cls, 'נתוני הקלאסית השתנו');
+    assert.ok(r.survive, 'הלולאה לא שרדה שגיאה');
+    assert.ok(r.scale > 0 && r.scale <= 1 && r.mem && r.px && r.rel, 'מסכים: ' + JSON.stringify(r));
+    assert.ok(r.tele);
+    assert.ok(r.glass, 'אין קירות זכוכית');
+    assert.ok(r.dark, 'גימור הרובוטים לפי חדר');
+    assert.deepStrictEqual(r.maps, [true, true, true, true]);
+    assert.ok(r.sd, 'אזורי היצע וביקוש');
+    assert.deepStrictEqual(r.errs, []);
+    noErrors(errors, 'יציבות ועיצוב');
+  } finally { await close(); }
+});

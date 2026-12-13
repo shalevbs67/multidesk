@@ -3,7 +3,7 @@
 import * as D from './draw.js';
 import { ASSETS, byId, market } from './data.js';
 import { fmt } from './ta.js';
-import { heatGrid, HEAT_TF, book, bookSummary, hasBook, liqModel } from './live.js';
+import { heatGrid, HEAT_TF, book, bookSummary, hasBook, liqModel, sdZones } from './live.js';
 import { classic, openSignals, history, stats, equity } from './classic.js';
 
 const T = D.T;
@@ -55,6 +55,33 @@ export function liqScreen(c, w, h, id) {
   const pc = x => ((x / q.price - 1) * 100).toFixed(2) + '%';
   D.txt(c, `אשכול שורט מעל: ${q.up ? fmt(q.up.p) + ', ' + pc(q.up.p) : 'אין'} · אשכול לונג מתחת: ${q.dn ? fmt(q.dn.p) + ', ' + pc(q.dn.p) : 'אין'}`, w - 24, h - 36, { size: 20, weight: 700 });
   D.txt(c, `מינופים 10 עד 100, רמות שעוד לא נגעו. ${q.hasV ? 'הנפח מחולק לפי כיוון הנר' : 'אין נפח במקור הזה: כל נר שווה משקל'}. הערכה`, w - 24, h - 12, { size: 15, color: T.muted });
+}
+
+// אזורי היצע וביקוש: נרות שעה + מלבנים מהבסיס ועד היום. טרי = מלא יותר, נבדק = שקוף יותר
+export function sdScreen(c, w, h, id) {
+  const a = byId(id), q = sdZones(id); D.bg(c, w, h, '#2ee6d6'); D.header(c, w, 'היצע וביקוש · ' + a.name, 'זיהוי אוטומטי על נרות שעה, הערכה', '#2ee6d6');
+  if (!q) { D.txt(c, 'אין מקור: אין מספיק נרות שעה', w / 2, h / 2, { align: 'center', size: 28, color: T.muted }); return; }
+  const N = Math.min(160, q.K.length), K = q.K.slice(-N), off = q.K.length - N, top = 100, H2 = h - top - 70, PW = w - 300;
+  let lo = Math.min(...K.map(k => k.l)), hi = Math.max(...K.map(k => k.h)); const span = hi - lo; q.zones.forEach(z => { if (z.hi > lo - span * 0.35 && z.lo < hi + span * 0.35) { lo = Math.min(lo, z.lo); hi = Math.max(hi, z.hi); } });
+  const pad = (hi - lo) * 0.04; lo -= pad; hi += pad; const Y = p => top + (hi - p) / (hi - lo) * H2, cw = PW / N;
+  c.strokeStyle = T.line; c.lineWidth = 1; for (let i = 0; i <= 4; i++) { const y = top + H2 * i / 4; c.beginPath(); c.moveTo(0, y); c.lineTo(PW, y); c.stroke(); }
+  q.zones.forEach(z => {
+    const x0 = Math.max(0, (z.i - off) * cw), dm = z.type === 'demand', col = dm ? '34,211,154' : '255,77,106';
+    c.fillStyle = `rgba(${col},${z.fresh ? 0.26 : 0.12})`; c.fillRect(x0, Y(z.hi), PW - x0, Math.max(3, Y(z.lo) - Y(z.hi)));
+    c.strokeStyle = `rgba(${col},${z.fresh ? 0.95 : 0.5})`; c.lineWidth = 2; c.setLineDash(z.fresh ? [] : [8, 6]); c.beginPath(); c.moveTo(x0, Y(z.prox)); c.lineTo(PW, Y(z.prox)); c.stroke(); c.setLineDash([]);
+  });
+  K.forEach((k, i) => { const x = i * cw + cw / 2, upC = k.c >= k.o; c.strokeStyle = c.fillStyle = upC ? T.up : T.dn; c.lineWidth = 1; c.beginPath(); c.moveTo(x, Y(k.h)); c.lineTo(x, Y(k.l)); c.stroke(); const y1 = Y(Math.max(k.o, k.c)), y2 = Y(Math.min(k.o, k.c)); c.fillRect(x - cw * 0.35, y1, cw * 0.7, Math.max(1, y2 - y1)); });
+  c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(0, Y(q.price)); c.lineTo(PW, Y(q.price)); c.stroke(); c.setLineDash([]);
+  // רשימה בצד: עד 6 אזורים, הקרוב ראשון
+  const lx = w - 20; D.txt(c, 'אזורים קרובים', lx, top + 4, { size: 20, weight: 800, color: '#2ee6d6' });
+  if (!q.zones.length) D.txt(c, 'אין אזור פעיל בטווח', lx, top + 40, { size: 18, color: T.muted });
+  q.zones.slice(0, 6).forEach((z, j) => { const y = top + 44 + j * 62, dm = z.type === 'demand';
+    c.fillStyle = 'rgba(7,11,22,.85)'; D.rr(c, PW + 16, y - 24, w - PW - 28, 56, 8); c.fill(); c.fillStyle = dm ? T.up : T.dn; c.fillRect(w - 16, y - 24, 4, 56);
+    D.txt(c, `${dm ? 'ביקוש' : 'היצע'} ${fmt(z.lo)}–${fmt(z.hi)}`, lx - 10, y, { size: 18, weight: 800, color: dm ? T.up : T.dn });
+    D.txt(c, `${z.fresh ? 'טרי' : 'נבדק ' + z.tests + ' פעמים'} · עוצמה ${z.str.toFixed(1)} ATR · ${Math.abs(z.dAtr).toFixed(1)} ATR מהמחיר`, lx - 10, y + 22, { size: 14, color: T.txt }); });
+  const nd = q.near.demand, ns = q.near.supply;
+  D.txt(c, `ביקוש קרוב: ${nd ? fmt(nd.prox) : 'אין'} · היצע קרוב: ${ns ? fmt(ns.prox) : 'אין'} · ${q.all} אזורים שלא נשברו`, w - 24, h - 36, { size: 20, weight: 700 });
+  D.txt(c, 'בסיס שקט לפני תנועה של יותר מ-1.5 ATR. קו מלא = טרי, מקווקו = נבדק. כלל זיהוי, לא נתון מהבורסה', w - 24, h - 12, { size: 15, color: T.muted });
 }
 
 const ST = { open: 'פתוח', tp1: 'יעד 1', tp2: 'יעד 2', tp3: 'יעד 3', sl: 'סטופ', be: 'איזון', exp: 'פג תוקף', closed: 'נסגר' };
