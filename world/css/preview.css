@@ -1,0 +1,9 @@
+/* תצוגה מקדימה זמנית של המתחם החדש. טיפוגרפיה ומרווחים לפי סעיף 21 */
+:root { --bg: #F7F8FA; --bd: #DDE3E8; --tx: #18232D; --tx2: #52616C; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f0; font-family: "Heebo", "Segoe UI", Arial, sans-serif; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#bar { position: fixed; top: max(12px, env(safe-area-inset-top)); inset-inline-start: 16px; height: 40px; padding: 0 16px; display: flex; align-items: center; gap: 12px;
+  background: var(--bg); border: 1px solid var(--bd); border-radius: 12px; box-shadow: 0 4px 16px rgba(24,35,45,0.08); color: var(--tx); font-size: 14px; }
+#bar strong { font-size: 14px; font-weight: 600; }
+#bar span { color: var(--tx2); font-size: 13px; }
+body.shot #bar { display: none; }
