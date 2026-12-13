@@ -44,6 +44,6 @@ export function createController(camera, dom, W, avatar) {
     st.camPos.lerp(want, st.snap ? 1 : 1 - Math.exp(-dt * 10)); st.snap = false;
     camera.position.copy(st.camPos); camera.lookAt(tgt);
   };
-  st.teleport = (x, z, yaw) => { st.pos.set(x, st.pos.y, z); if (yaw != null) st.yaw = yaw; st.snap = true; };
+  st.teleport = (x, z, yaw, y) => { st.pos.set(x, y ?? st.pos.y, z); if (yaw != null) st.yaw = yaw; st.snap = true; };
   return st;
 }

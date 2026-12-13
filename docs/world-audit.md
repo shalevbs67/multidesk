@@ -63,7 +63,7 @@
 - entry, exit, corr, sig, trig, qual, pat, season, size, evr
 - stopg, trail, evg, part, mut, cross, rank, hist, t_candle, t_dict
 - rep, streak, league, chal, pub, ref, crowd
-- **anchor:יואב:** לא מופיע ברשימת המפרט. הוא ממוזג לאיתי (news). זו הנחה שצריכה את אישורך.
+- **anchor:יואב:** לא מופיע ברשימת המפרט. ממוזג לאיתי (news), באישור המשתמש.
 
 **היסטוריה:** הדיוק ב-`mdw.hist` שמור לפי מזהה סוכן. הוא יצורף לבעלים החדש, והרשומות המקוריות יעברו לארכיון (`archAppend`), כך שלא תימחק היסטוריה.
 

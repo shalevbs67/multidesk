@@ -12,6 +12,8 @@ export const TOWER = { cx: 0, cz: -20, w: 48, d: 36, r: 6 };
 // גבהי קומות: y תחתון לכל קומה
 export const LEVELS = (() => { const L = [{ y: 0, h: 8 }]; for (let i = 1; i <= 6; i++) L.push({ y: 8 + (i - 1) * 4.4, h: 4.4 }); return L; })();
 export const ROOF_Y = LEVELS[6].y + LEVELS[6].h; // 34.4
+// רצפה גמורה של כל קומה: קומה 0 ב-0.13, עליונות 0.92 מעל תחתית הקומה (רצועת הספנדרל היא עובי התקרה והרצפה)
+export const FFL = i => i === 0 ? 0.13 : LEVELS[i].y + 0.92;
 // תכנית לכל קומה: רוחב, עומק, רדיוס פינה והסטה צפונה
 const PLAN = [
   { w: 48, d: 36, r: 6, oz: 0 }, { w: 48, d: 36, r: 6, oz: 0 }, { w: 48, d: 36, r: 6, oz: 0 }, { w: 48, d: 36, r: 6, oz: 0 },
@@ -58,26 +60,33 @@ function ceilingTex() {
 export function buildTower(scene, W, opts = {}) {
   const T = TOWER, G = new THREE.Group(); G.name = 'tower'; scene.add(G);
   const metal = MAT.metal(), dark = MAT.metalDark(), glass = MAT.facadeGlass(), spM = spandrelM();
-  const mullItems = [], finItems = [], glassGeos = [], bandGeos = [], slabGeos = [], ceilGeos = [], deckGeos = [], railGeos = [], railTop = [];
+  const shellGeos = [], mullItems = [], finItems = [], glassGeos = [], bandGeos = [], slabGeos = [], ceilGeos = [], deckGeos = [], railGeos = [], railTop = [];
   // ---- קומות עליונות 1–6 ----
   for (let i = 1; i <= 6; i++) {
     const p = PLAN[i], L = LEVELS[i], sh = roundedRectShape(p.w, p.d, p.r), pts = ring(p, 1.5);
     // רצועת ספנדרל: גוש מקיף בגובה 0.9, בולט 8 ס"מ מקו הזכוכית
-    const band = slab(roundedRectShape(p.w + 0.16, p.d + 0.16, p.r + 0.08), 0.9, 0.02); band.translate(T.cx, L.y, T.cz + p.oz); bandGeos.push(band);
-    glassGeos.push(ribbon(pts, T.cx, T.cz, L.y + 0.9, L.y + L.h - 0.02));
+    // עליון הרצועה ב-0.90, 2 ס״מ מתחת לרצפת הפנים, כדי שלא תכסה אותה
+    const band = slab(roundedRectShape(p.w + 0.16, p.d + 0.16, p.r + 0.08), 0.86, 0.02); band.translate(T.cx, L.y, T.cz + p.oz); bandGeos.push(band);
+    // קומה 6: דלת למרפסת התצפית במרכז החזית הדרומית
+    const bal = i === 6 ? (mx, mz) => Math.abs(mx - T.cx) < 1.4 && mz > T.cz + p.oz : null;
+    glassGeos.push(ribbon(pts, T.cx, T.cz, L.y + 0.9, L.y + L.h - 0.02, 0, bal));
     // משקופים: בכל נקודת היקף, מופנים לפי הנורמל
-    pts.forEach((a, k) => { const b = pts[(k + 1) % pts.length]; const ang = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2; mullItems.push({ x: T.cx + a.x, y: L.y + 0.9 + (L.h - 0.9) / 2, z: T.cz + a.z, ry: ang }); });
+    pts.forEach((a, k) => { const b = pts[(k + 1) % pts.length]; if (bal && bal(T.cx + (a.x + b.x) / 2, T.cz + (a.z + b.z) / 2) && bal(T.cx + a.x, T.cz + a.z)) return; const ang = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2; mullItems.push({ x: T.cx + a.x, y: L.y + 0.9 + (L.h - 0.9) / 2, z: T.cz + a.z, ry: ang }); });
     // סנפירים על הקירות הישרים של מזרח ומערב, קומות 1–5
     if (i <= 5) for (const s of [-1, 1]) for (let z = -p.d / 2 + p.r + 1.5; z <= p.d / 2 - p.r - 1.5; z += 3) finItems.push({ x: T.cx + s * (p.w / 2 + 0.24), y: L.y + L.h / 2 + 0.45, z: T.cz + p.oz + z, ry: Math.PI / 2 });
     // תקרה ורצפה פנימיות שנראות דרך הזכוכית
-    const ce = new THREE.ShapeGeometry(roundedRectShape(p.w - 0.4, p.d - 0.4, p.r - 0.2)); ce.rotateX(Math.PI / 2); ce.translate(T.cx, L.y + L.h - 0.05, T.cz + p.oz); ceilGeos.push(ce);
-    const fl = new THREE.ShapeGeometry(roundedRectShape(p.w - 0.4, p.d - 0.4, p.r - 0.2)); fl.rotateX(-Math.PI / 2); fl.translate(T.cx, L.y + 0.92, T.cz + p.oz); slabGeos.push(fl);
+    const ce = new THREE.ShapeGeometry(roundedRectShape(p.w - 0.4, p.d - 0.4, p.r - 0.2)); ce.rotateX(Math.PI / 2); ce.translate(T.cx, L.y + L.h - 0.05, T.cz + p.oz); shellGeos[i] = { ce };
+    const fl = new THREE.ShapeGeometry(roundedRectShape(p.w - 0.4, p.d - 0.4, p.r - 0.2)); fl.rotateX(-Math.PI / 2); fl.translate(T.cx, L.y + 0.92, T.cz + p.oz); shellGeos[i].fl = fl;
     // טרסה: אם הקומה הקודמת גדולה יותר, הגג שלה הוא מרפסת עם מעקה זכוכית 1.1 מטר ואדניות
     const pb = PLAN[i - 1];
     if (pb.d > p.d || pb.w > p.w) {
-      const dk = slab(roundedRectShape(pb.w + 0.16, pb.d + 0.16, pb.r + 0.08), 0.25, 0.02); dk.translate(T.cx, L.y - 0.25, T.cz + pb.oz); deckGeos.push(dk);
-      const rp = ring(pb, 1.5); railGeos.push(ribbon(rp, T.cx, T.cz, L.y, L.y + 1.1, 0.12));
-      rp.forEach((a, k) => { const b = rp[(k + 1) % rp.length]; railTop.push({ a, b, y: L.y + 1.1 }); });
+      // מרצפת מוגבהת בגובה רצפת הקומה, כך שיוצאים למרפסת בלי מדרגה
+      const dsh = roundedRectShape(pb.w + 0.16, pb.d + 0.16, pb.r + 0.08);
+      // חור בגודל הקומה: המרפסת היא טבעת בלבד, כדי שלא תכסה את רצפת הפנים
+      dsh.holes.push(new THREE.Path(roundedRectShape(p.w - 0.1, p.d - 0.1, p.r).getPoints(12).map(q => new THREE.Vector2(q.x, q.y - (p.oz - pb.oz))).reverse()));
+      const dk = slab(dsh, 0.86, 0.02); dk.translate(T.cx, L.y, T.cz + pb.oz); deckGeos.push(dk);
+      const rp = ring(pb, 1.5); railGeos.push(ribbon(rp, T.cx, T.cz, L.y + 0.92, L.y + 2.02, 0.12));
+      rp.forEach((a, k) => { const b = rp[(k + 1) % rp.length]; railTop.push({ a, b, y: L.y + 2.02 }); });
     }
   }
   // ---- קומת קרקע: חזית זכוכית נסוגה 1.4 מטר, עמודי אבן, רצועת אבן עליונה ----
@@ -103,7 +112,8 @@ export function buildTower(scene, W, opts = {}) {
     const arc = new THREE.ShapeGeometry(roundedRectShape(p.w + 0.3, p.d + 0.3, p.r + 0.15)); arc.rotateX(-Math.PI / 2); arc.translate(T.cx, 0.12, T.cz);
     const am = new THREE.Mesh(arc, MAT.paving()); am.receiveShadow = true; G.add(am);
     // מדרגה/סף לאורך הבסיס
-    const plinth = slab(roundedRectShape(p.w + 0.6, p.d + 0.6, p.r + 0.3), 0.09, 0.01); // עליונו ב-0.11, מתחת לרצפות הפנים plinth.translate(T.cx, 0, T.cz); bandGeos.push(plinth);
+    const plinth = slab(roundedRectShape(p.w + 0.6, p.d + 0.6, p.r + 0.3), 0.09, 0.01); // עליונו ב-0.11, מתחת לרצפות הפנים
+    plinth.translate(T.cx, 0, T.cz); bandGeos.push(plinth);
   }
   // ---- כניסה ראשית: פורטל 5 מטר, גובה 5.4, חופה מקורה בזכוכית על קורות מתכת ----
   {
@@ -153,6 +163,9 @@ export function buildTower(scene, W, opts = {}) {
   add(bandGeos, spM); add(deckGeos, MAT.paving());
   const cm = new THREE.MeshStandardMaterial({ color: '#ffffff', map: ceilingTex(), roughness: 0.9, emissive: '#fff3df', emissiveIntensity: 0.18, side: THREE.DoubleSide }); cm.map.repeat.set(0.25, 0.25);
   add(ceilGeos, cm, false); add(slabGeos, MAT.pavingIn(), false);
+  // תקרה ורצפה של כל קומה עליונה כרשת נפרדת: הקומה הפעילה מסתירה אותן ומציגה את הפנים המלא שלה
+  W.floorShells = [];
+  shellGeos.forEach((sg, i) => { if (!sg) return; const c = new THREE.Mesh(sg.ce, cm), f = new THREE.Mesh(sg.fl, MAT.pavingIn()); f.receiveShadow = true; G.add(c, f); W.floorShells[i] = [c, f]; });
   const gm = add(glassGeos, glass, false); gm.renderOrder = 3; W.facadeGlass = gm;
   const rg = add(railGeos, MAT.glass(false), false); if (rg) rg.renderOrder = 3;
   // משקופים: 0.06×H×0.16, זהה לכל הקומות הרגילות; בקומת הקרקע גבוהים
@@ -163,7 +176,7 @@ export function buildTower(scene, W, opts = {}) {
   const rt = []; for (const s of railTop) { const L = Math.hypot(s.b.x - s.a.x, s.b.z - s.a.z); if (L < 0.01) continue; const g = RB(L, 0.05, 0.06, 0.01); g.rotateY(Math.atan2(-(s.b.z - s.a.z), s.b.x - s.a.x)); g.translate(T.cx + (s.a.x + s.b.x) / 2, s.y, T.cz + (s.a.z + s.b.z) / 2); rt.push(g); }
   add(rt, metal, false);
   // אדניות בטרסות: עלווה נמוכה לאורך המעקה הדרומי של קומה 4, ומרפסת התצפית של 6
-  const pl = []; for (let x = -20; x <= 20; x += 3.2) pl.push({ x: T.cx + x, z: T.cz + PLAN[3].d / 2 - 1.2, y: LEVELS[4].y });
+  const pl = []; for (let x = -20; x <= 20; x += 3.2) pl.push({ x: T.cx + x, z: T.cz + PLAN[3].d / 2 - 1.2, y: LEVELS[4].y + 0.92 });
   place(G, planter(0.5, 0.6), pl);
   // ליבת מעליות שבולטת מעל הגג
   const core = new THREE.Mesh(RB(CORE.x2 - CORE.x1, 3.2, CORE.z2 - CORE.z1, 0.04), MAT.wall2()); core.position.set((CORE.x1 + CORE.x2) / 2, ROOF_Y + 2.2, (CORE.z1 + CORE.z2) / 2); core.castShadow = true; G.add(core);
