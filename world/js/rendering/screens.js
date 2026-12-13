@@ -3,6 +3,8 @@
 // גדלים מקסימליים: שולחן 1024×512, מחלקה 1024×1024, מרכזי 2048×1024. לחיצה על מסך פותחת תצוגת HTML קריאה (ממשק, שלב 9).
 import * as THREE from '../../vendor/three.bundle.js';
 import { ASSETS, market, morning } from '../data.js';
+import * as L from '../live.js';
+import * as SP from '../specs.js';
 
 const BG = '#1b2731', PANEL = '#22313d', LINE = '#33444f', TXT = '#e8edf1', SUB = '#9fb0bc', UP = '#5c9e7c', DN = '#c46b6b', ACC = '#7fb2bf';
 const FONT = '"Heebo","Segoe UI",Arial,sans-serif';
@@ -144,3 +146,67 @@ export function deptScreen(kind) {
   S.draw(); return S;
 }
 
+// ---------- מסכים נוספים (תוספות לקומות): מפת חום, מפת ליקווידציות, לוטים לפי שווי, איורי שוק שורי ודובי ----------
+// מפת החום והליקווידציות מחושבות ב-live.js מנרות השעה. מפת הליקווידציות היא מודל (מינופים 10/25/50/100), לא נתון מהבורסה,
+// והמסך אומר את זה. טבלת הלוטים נלקחת מ-specs.js, אותו מפרט MT5 שהמתחם משתמש בו. האיורים הם איורים, לא נתונים.
+const HEAT_POS = [92, 158, 116], HEAT_NEG = [196, 107, 107];
+function heatCol(v, max) { const k = Math.max(-1, Math.min(1, v / max)), a = Math.abs(k), c = k >= 0 ? HEAT_POS : HEAT_NEG; return `rgba(${c[0]},${c[1]},${c[2]},${0.14 + a * 0.76})`; }
+function head2(x, w, t, sub) { x.fillStyle = BG; x.fillRect(0, 0, w, x.canvas.height); x.direction = 'rtl'; x.textAlign = 'right'; x.fillStyle = TXT; x.font = `600 34px ${FONT}`; x.fillText(t, w - 40, 58); x.fillStyle = SUB; x.font = `400 20px ${FONT}`; x.fillText(sub, w - 40, 90); x.fillStyle = LINE; x.fillRect(40, 108, w - 80, 2); }
+function tag(x, t, X, Y, col) { x.font = `600 18px ${FONT}`; const w = x.measureText(t).width + 24; x.fillStyle = col + '33'; roundRect(x, X - w, Y - 22, w, 30, 15); x.fill(); x.fillStyle = col; x.textAlign = 'center'; x.fillText(t, X - w / 2, Y); x.textAlign = 'right'; }
+
+const EXTRA = {
+  heat(x) {
+    const w = 1024; head2(x, w, 'מפת חום · 9 נכסים', 'שינוי באחוזים לפי טווח, עוצמת הצבע לפי ATR שעתי');
+    const G = L.heatGrid(), top = 150, lw = 170, cw = (w - lw - 80) / L.HEAT_TF.length, rh = (512 - top - 44) / G.length;
+    x.textAlign = 'center'; x.fillStyle = SUB; x.font = `600 18px ${FONT}`; L.HEAT_TF.forEach(([lab], i) => x.fillText(lab, w - 40 - lw - cw * i - cw / 2, top - 12));
+    G.forEach((r, j) => { const y = top + j * rh; x.textAlign = 'right'; x.fillStyle = TXT; x.font = `600 20px ${FONT}`; x.fillText(r.a.name, w - 40, y + rh * 0.68);
+      if (!r.cells) { x.fillStyle = SUB; x.font = `400 18px ${FONT}`; x.fillText('אין מקור', w - 40 - lw, y + rh * 0.68); return; }
+      r.cells.forEach((c, i) => { const cx = w - 40 - lw - cw * (i + 1); x.fillStyle = c.atrs != null ? heatCol(c.atrs, 3) : heatCol(c.pct, 2); roundRect(x, cx + 3, y + 3, cw - 6, rh - 6, 6); x.fill();
+        x.fillStyle = TXT; x.textAlign = 'center'; x.font = `600 17px ${FONT}`; x.direction = 'ltr'; x.fillText((c.pct >= 0 ? '+' : '') + c.pct.toFixed(2) + '%', cx + cw / 2, y + rh * 0.66); x.direction = 'rtl'; }); });
+    x.textAlign = 'right'; x.fillStyle = SUB; x.font = `400 16px ${FONT}`; x.fillText('מקור: נרות שעה של המתחם · ' + hhmm(Date.now()), w - 40, 496);
+  },
+  liq(x, id) {
+    const w = 1024, h = 512, a = ASSETS.find(q => q.id === id); head2(x, w, 'מפת ליקווידציות · ' + (a ? a.name : id), 'הערכה ממודל מינופים 10/25/50/100 על נרות שעה, לא נתון מהבורסה');
+    const M = L.liqModel(id); if (!M) { x.fillStyle = SUB; x.font = `400 28px ${FONT}`; x.fillText('אין מקור', w - 40, 220); return; }
+    const X = 40, Y = 126, W = w - 200, H = h - Y - 50; let mx = 0; for (let i = 0; i < M.G.length; i++) mx = Math.max(mx, M.G[i]); mx = mx || 1;
+    const cw = W / M.win, rh = H / M.rows;
+    for (let r = 0; r < M.rows; r++) for (let c = 0; c < M.win; c++) { const v = M.G[r * M.win + c]; if (!v) continue; const k = Math.pow(v / mx, 0.45);
+      x.fillStyle = `rgba(${Math.round(50 + 150 * k)},${Math.round(90 + 90 * k)},${Math.round(130 + 60 * k)},${0.15 + 0.8 * k})`; x.fillRect(X + c * cw, Y + H - (r + 1) * rh, cw + 0.6, rh + 0.6); }
+    const py = v => Y + H - (v - M.lo) / (M.hi - M.lo) * H;
+    x.beginPath(); M.K.forEach((k, i) => { const px = X + (i + 0.5) * cw; i ? x.lineTo(px, py(k.c)) : x.moveTo(px, py(k.c)); }); x.strokeStyle = TXT; x.lineWidth = 2; x.stroke();
+    x.textAlign = 'left'; x.font = `600 18px ${FONT}`;
+    const lab = (p, t, col) => { if (!p) return; const yy = py(p.p); x.strokeStyle = col; x.setLineDash([6, 6]); x.beginPath(); x.moveTo(X, yy); x.lineTo(X + W, yy); x.stroke(); x.setLineDash([]); x.fillStyle = col; x.fillText(t + ' ' + fmt(p.p), X + W + 12, yy + 6); };
+    lab(M.up, 'שורטים', DN); lab(M.dn, 'לונגים', UP); x.fillStyle = TXT; x.fillText('מחיר ' + fmt(M.price), X + W + 12, py(M.price) + 6);
+    x.textAlign = 'right'; x.fillStyle = SUB; x.font = `400 16px ${FONT}`; x.fillText((M.hasV ? 'משוקלל בנפח' : 'בלי נתון נפח, משקל שווה') + ' · 240 שעות אחרונות', w - 40, 496);
+  },
+  lots(x) {
+    const w = 1024; const acc = SP.account(); head2(x, w, 'לוטים ביחס לשווי · MT5', acc ? `סיכון 1% מחשבון של ${SP.money(acc)}, סטופ 1.8 ATR` : 'חשבון לדוגמה 10,000$, סיכון 1%, סטופ 1.8 ATR. הזן גודל חשבון כדי לחשב לפי שלך');
+    const cols = [['נכס', 984], ['0.01 לוט =', 830], ['שווי פוזיציה', 610], ['תזוזה', 470], ['לוטים ל-1%', 250]];
+    x.font = `600 17px ${FONT}`; x.fillStyle = SUB; cols.forEach(([t, X]) => x.fillText(t, X, 140));
+    ASSETS.forEach((a, i) => { const y = 176 + i * 34, r = SP.row(a.id); if (i % 2) { x.fillStyle = PANEL; x.fillRect(40, y - 24, w - 80, 34); }
+      x.font = `600 18px ${FONT}`; x.fillStyle = TXT; x.fillText(a.name, 984, y);
+      x.font = `400 17px ${FONT}`; x.fillStyle = TXT; x.fillText(clip(x, r.lotTxt, 200), 830, y); x.fillText(r.notional != null ? SP.money(r.notional) : 'אין מקור', 610, y);
+      x.fillText(SP.money(r.perMove) + ' ל-' + r.moveTxt, 470, y);
+      x.fillStyle = r.lots ? ACC : SUB; x.font = `600 18px ${FONT}`; x.fillText(r.lots ? r.lots.lots.toFixed(2) : 'אין מקור', 250, y); });
+    x.fillStyle = SUB; x.font = `400 15px ${FONT}`; x.fillText('מפרט נפוץ אצל ברוקרים. כל ברוקר שונה: בדוק בחלון Specification ב-MT5', 984, 496);
+  },
+};
+// איורים ממוסגרים: גרף שורי וגרף דובי. מצוירים פעם אחת, בלי נתונים, ומסומנים "איור"
+function poster(x, bull) {
+  const w = 768, h = 1024, col = bull ? UP : DN; x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, w, h);
+  x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = '#18232D'; x.font = `600 64px ${FONT}`; x.fillText(bull ? 'שוק שורי' : 'שוק דובי', w / 2, 120);
+  x.fillStyle = '#52616C'; x.font = `400 30px ${FONT}`; x.fillText(bull ? 'שיאים גבוהים יותר, שפלים גבוהים יותר' : 'שיאים נמוכים יותר, שפלים נמוכים יותר', w / 2, 168);
+  const X = 70, Y = 230, W = w - 140, H = 600; x.strokeStyle = '#d9d4c9'; x.lineWidth = 1; for (let i = 0; i <= 6; i++) { x.beginPath(); x.moveTo(X, Y + i * H / 6); x.lineTo(X + W, Y + i * H / 6); x.stroke(); }
+  // 20 נרות: שלוש דחיפות ושני תיקונים, כך שרואים שיאים ושפלים עולים (או יורדים)
+  const path = [0, 1, 2, 3, 2.2, 1.6, 2.4, 3.4, 4.4, 5.2, 4.4, 3.9, 4.6, 5.6, 6.6, 7.4, 6.8, 7.3, 8.2, 9];
+  let s = bull ? 11 : 29; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); const n = path.length, cw = W / n, ks = [];
+  const lv = i => { const v = 0.1 + path[i] / 9 * 0.8; return bull ? v : 1 - v; };
+  for (let i = 0; i < n; i++) { const o = i ? lv(i - 1) : lv(0) + (bull ? -0.04 : 0.04), c = lv(i); ks.push({ o, c, h: Math.max(o, c) + 0.012 + r() * 0.03, l: Math.min(o, c) - 0.012 - r() * 0.03 }); }
+  const py = v => Y + H - v * H;
+  x.beginPath(); ks.forEach((k, i) => { const px = X + (i + 0.5) * cw; i ? x.lineTo(px, py(k.c)) : x.moveTo(px, py(k.c)); }); x.strokeStyle = col + '40'; x.lineWidth = 16; x.lineJoin = 'round'; x.stroke();
+  ks.forEach((k, i) => { const cx = X + (i + 0.5) * cw, up = k.c >= k.o; x.strokeStyle = x.fillStyle = up ? UP : DN; x.lineWidth = 4; x.beginPath(); x.moveTo(cx, py(k.h)); x.lineTo(cx, py(k.l)); x.stroke(); x.fillRect(cx - cw * 0.34, py(Math.max(k.o, k.c)), cw * 0.68, Math.max(4, Math.abs(py(k.o) - py(k.c)))); });
+  x.fillStyle = '#7d878e'; x.font = `400 26px ${FONT}`; x.fillText('איור להמחשה, לא נתוני שוק', w / 2, 930);
+}
+export function extraScreen(kind, id) { const S = mk(1024, 512); S.draw = () => { try { EXTRA[kind](S.x, id); } catch (e) { S.x.fillStyle = BG; S.x.fillRect(0, 0, 1024, 512); } S.t.needsUpdate = true; }; S.draw(); return S; }
+const _post = {};
+export function posterTex(bull) { const k = bull ? 'bull' : 'bear'; if (_post[k]) return _post[k]; const S = mk(768, 1024); poster(S.x, bull); S.t.needsUpdate = true; return (_post[k] = S.t); }

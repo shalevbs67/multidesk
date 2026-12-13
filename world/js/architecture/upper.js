@@ -7,7 +7,7 @@ import { RB, CYL, BOX, template, place, single, roundedRectShape, slab, perimete
 import { MAT, C, mat } from '../rendering/palette.js';
 import { desk, taskChair, monitorSet, sofa, coffeeTable, planter, meetingTable, lounge } from './furniture.js';
 import { TOWER, CORE, planOf, FFL, LEVELS } from './tower.js';
-import { deskScreen, deptScreen, screenMat, centralScreen } from '../rendering/screens.js';
+import { deskScreen, deptScreen, screenMat, centralScreen, extraScreen, posterTex } from '../rendering/screens.js';
 import { FLOORS } from '../agents/floors.js';
 
 const PI = Math.PI;
@@ -124,6 +124,7 @@ export function buildUpper(n, W) {
   // אור חם קבוע, 3500–4000K, בלי צללים
   const ctx = { G, F, y0, yc, cz, col, p, X1, X2, Z1, Z2 };
   LAYOUT[n](ctx);
+  extras(ctx, n);
   for (const [x, z, i] of F.lightsAt || [[0, cz, 10]]) { const l = new THREE.PointLight('#ffe1c2', i, 16, 1.6); l.position.set(x, yc - 0.6, z); G.add(l); }
   F.ceilingAt = (x, z) => (x > X1 && x < X2 && z > Z1 && z < Z2) ? yc : Infinity;
   F.dispose = () => { G.traverse(o => { if (o.isMesh && o.geometry) o.geometry.dispose(); if (o.isMesh && o.material && !o.material.userData.shared && o.material.map && o.material.map.isCanvasTexture && !F.keepTex) { /* מרקמים משותפים נשמרים במטמון */ } }); };
@@ -370,3 +371,55 @@ function whiteboard() {
 // תמונת שוק מוקטנת לקיר הראיות: אותו מסך מרכזי של קומה 0, משותף
 let _central = null;
 function centralLite() { return _central || (_central = centralScreen()); }
+
+// ---------- תוספות לכל קומה: עמודי מסכים, איורי שוק, ארונות ושולחן עבודה ----------
+// כל תוספת מחפשת מקום פנוי: לא על ריהוט קיים (לפי ההתנגשויות), לא ליד סוכן, לא בלובי המעלית ולא בפינות המעוגלות.
+const EXTRA_SET = {
+  1: [[['heat'], ['lots']], [['liq', 'XAU'], ['liq', 'BTC']]], 2: [[['liq', 'XAU'], ['lots']], [['heat'], ['liq', 'XAG']]], 3: [[['heat'], ['lots']], [['liq', 'BTC'], ['liq', 'ETH']]],
+  4: [[['liq', 'BTC'], ['heat']], [['lots'], ['liq', 'ETH']]], 5: [[['liq', 'ETH'], ['lots']], [['heat'], ['liq', 'XAU']]], 6: [[['heat'], ['liq', 'XAU']], [['lots'], ['liq', 'BTC']]] };
+const _extra = new Map();
+function extraS(kind, id) { const k = kind + (id || ''); if (!_extra.has(k)) _extra.set(k, extraScreen(kind, id)); return _extra.get(k); }
+function freeSpot(c, w, d, pref, clear = 0.9) {
+  const { F, col, p, X1, X2, Z1, Z2, cz } = c, spots = Object.values(F.spots), r = p.r + 1.5;
+  const lobby = { x1: CORE.x1 - 1, z1: CORE.z1 - 1.5, x2: CORE.x2 + 4.6, z2: CORE.z2 + 1.5 };
+  const hit = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.z1 < b.z2 && a.z2 > b.z1;
+  let best = null;
+  for (let x = X1 + 2.6; x <= X2 - 2.6; x += 0.5) for (let z = Z1 + 2.6; z <= Z2 - 2.6; z += 0.5) {
+    const R = { x1: x - w / 2 - clear, z1: z - d / 2 - clear, x2: x + w / 2 + clear, z2: z + d / 2 + clear };
+    // פינות מעוגלות
+    const ex = Math.max(0, Math.abs(x) - (X2 - r)), ez = Math.max(0, Math.abs(z - cz) - (p.d / 2 - r)); if (ex > 0 && ez > 0 && Math.hypot(ex, ez) > 1.2) continue;
+    if (hit(R, lobby) || col.some(q => hit(R, q)) || spots.some(sp => sp.x > R.x1 - 1 && sp.x < R.x2 + 1 && sp.z > R.z1 - 1 && sp.z < R.z2 + 1)) continue;
+    const dd = Math.hypot(x - pref[0], z - pref[1]); if (!best || dd < best.d) best = { x, z, d: dd };
+  }
+  return best;
+}
+// עמוד מסכים עצמאי: רגל אבן, גב אגוז, שני מסכים זה מעל זה
+function totem(c, x, z, ry, A, B, names) {
+  const { G, y0, col } = c, P = [[RB(1.5, 0.08, 0.5, 0.02), MAT.stoneOut(), [0, 0.04, 0]], [RB(1.36, 2.1, 0.1, 0.01), MAT.walnut(), [0, 1.13, -0.02]], [RB(0.3, 0.6, 0.16, 0.01), MAT.metalDark(), [0, 0.38, 0]]];
+  P.push([RB(1.3, 0.7, 0.05, 0.008), MAT.metalDark(), [0, 1.72, 0.05]], [RB(1.3, 0.7, 0.05, 0.008), MAT.metalDark(), [0, 0.98, 0.05]]);
+  single(G, template(P), x, y0, z, ry);
+  [[A, 1.72], [B, 0.98]].forEach(([S, h], i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.62), screenMat(S.t)); m.position.set(x + Math.sin(ry) * 0.08, y0 + h, z + Math.cos(ry) * 0.08); m.rotation.y = ry; m.userData.screen = names[i]; G.add(m); c.F.screens.push({ id: names[i], S }); });
+  const hz = Math.abs(Math.sin(ry)) > 0.5; col.push(hz ? { x1: x - 0.3, z1: z - 0.8, x2: x + 0.3, z2: z + 0.8 } : { x1: x - 0.8, z1: z - 0.3, x2: x + 0.8, z2: z + 0.3 });
+}
+// איור ממוסגר על קיר: מסגרת אגוז, פספרטו, איור
+function framed(c, x, y, z, ry, tex) {
+  const { G } = c, w = 0.96, h = 1.28, fr = new THREE.Mesh(RB(w + 0.1, h + 0.1, 0.04, 0.008), MAT.walnut()); fr.position.set(x, y, z); fr.rotation.y = ry; G.add(fr);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 })); m.position.set(x + Math.sin(ry) * 0.022, y, z + Math.cos(ry) * 0.022); m.rotation.y = ry; G.add(m);
+}
+const axisRy = (dx, dz) => Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? PI / 2 : -PI / 2) : (dz > 0 ? 0 : PI);
+function extras(c, n) {
+  const { F, G, y0, cz, X2, Z2 } = c, e = F.spawn, set = EXTRA_SET[n]; if (!set) return;
+  // שני עמודי מסכים: אחד מול המעליות, אחד במרכז הקומה. המסכים פונים לכיוון הלובי
+  const prefs = [[e.x + 6.5, e.z + 0.5], [4, cz + 5]];
+  set.forEach(([a, b], i) => { const q = freeSpot(c, 1.6, 0.6, prefs[i]); if (!q) return; const ry = Math.atan2(e.x - q.x, e.z - q.z);
+    totem(c, q.x, q.z, ry, extraS(...a), extraS(...b), ['x-' + a.join(''), 'x-' + b.join('')]); });
+  // איורי שוק שורי ודובי על הקיר הדרומי של הליבה, ליד המעליות
+  framed(c, CORE.x2 - 1.6, y0 + 1.6, CORE.z2 + 0.03, 0, posterTex(true)); framed(c, CORE.x2 - 3.0, y0 + 1.6, CORE.z2 + 0.03, 0, posterTex(false));
+  // שורת ארונות ושולחן עבודה משותף במקום הפנוי הגדול ביותר בצד הדרומי-מזרחי
+  const cb = freeSpot(c, 3.8, 0.6, [X2 - 6, Z2 - 4]);
+  if (cb) { const ry = axisRy(-(cb.x - 0), -(cb.z - cz)), ax = Math.cos(ry), az = -Math.sin(ry);
+    place(G, cabinet(), [-1.25, 0, 1.25].map(t => ({ x: cb.x + ax * t, y: y0, z: cb.z + az * t, ry })));
+    const hz = Math.abs(Math.sin(ry)) > 0.5; c.col.push(hz ? { x1: cb.x - 0.35, z1: cb.z - 1.9, x2: cb.x + 0.35, z2: cb.z + 1.9 } : { x1: cb.x - 1.9, z1: cb.z - 0.35, x2: cb.x + 1.9, z2: cb.z + 0.35 }); }
+  const tb = freeSpot(c, 2.6, 2.2, [X2 - 7, Z2 - 9]);
+  if (tb) meeting(c, tb.x, tb.z, 2.2, 1.0, 0, n === 6 ? '#66503E' : '#3F4A54', 2);
+}

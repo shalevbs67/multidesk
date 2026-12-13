@@ -91,7 +91,7 @@ function ui(n) {
   });
 })();
 // נתוני שוק: אותו מקור כמו העולם הקיים. המסכים מתעדכנים כשהנתונים מגיעים
-loadAll().then(() => { for (const s of W.floor0.screens) s.S.draw(); const n = ASSETS.filter(a => market[a.id] && market[a.id].k5).length; stEl.textContent = `נתונים: ${n} מתוך 9 נכסים`; }).catch(e => W.errors.push(String(e)));
+loadAll().then(() => { for (const s of W.floor0.screens) s.S.draw(); drawScreens(); const n = ASSETS.filter(a => market[a.id] && market[a.id].k5).length; stEl.textContent = `נתונים: ${n} מתוך 9 נכסים`; }).catch(e => W.errors.push(String(e)));
 
 // מבטים קבועים לצילום ולבדיקה
 const VIEWS = {

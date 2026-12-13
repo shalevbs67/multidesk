@@ -26,7 +26,7 @@ export function backtestG(k, g, from, to, costR = 0.05) {
     if (g.fam === 'emaX' && ea[i] != null && eb[i] != null && ea[i - 1] != null) { if (ea[i] > eb[i] && ea[i - 1] <= eb[i - 1]) d = 1; if (ea[i] < eb[i] && ea[i - 1] >= eb[i - 1]) d = -1; }
     if (g.fam === 'pull' && ea[i] != null && ea[i - g.b] != null) { const up = ea[i] > ea[i - g.b], dn = ea[i] < ea[i - g.b]; if (up && k[i].l <= ea[i] && c[i] > ea[i]) d = 1; if (dn && k[i].h >= ea[i] && c[i] < ea[i]) d = -1; }
     if (g.fam === 'rsiR' && R[i] != null && R[i - 1] != null) { if (R[i - 1] < g.b && R[i] >= g.b) d = 1; if (R[i - 1] > 100 - g.b && R[i] <= 100 - g.b) d = -1; }
-    if (g.fam === 'brk') { let hh = -Infinity, ll = Infinity; for (let j = i - g.a; j < i; j++) { hh = Math.max(hh, k[j].h); ll = Math.min(ll, k[j].l); } if (c[i] > hh) d = 1; if (c[i] < ll) d = -1; }
+    if (g.fam === 'brk') { let hh = -Infinity, ll = Infinity; for (let j = Math.max(0, i - g.a); j < i; j++) { hh = Math.max(hh, k[j].h); ll = Math.min(ll, k[j].l); } if (c[i] > hh) d = 1; if (c[i] < ll) d = -1; }
     if (!d) { i++; continue; }
     const en = c[i], risk = g.stop * A[i], sl = en - d * risk, tp = en + d * g.tgt * risk;
     let res = null, j = i + 1;
