@@ -371,3 +371,7 @@ body.cmd-open #hud, body.cmd-open #ctrl { visibility: hidden; }
 #cmdBtn { font-weight: 700; }
 @media (max-width: 760px) { #cmd { flex-direction: column; } #cmd .cside { width: auto; padding: 8px; gap: 6px; } #cmd .cbrand, #cmd .cfoot { display: none; } #cmd nav { flex-direction: row; overflow-x: auto; } #cmd nav button { white-space: nowrap; padding: 6px 10px; }
   #cmd .chead { padding: 10px 14px; } #cmd .cbody { padding: 12px; } #cmd .chain li { grid-template-columns: 1fr auto; } #cmd .chain li .bar { display: none; } }
+
+/* Founder office shortcut: restrained, touch-friendly accent. */
+#officeQuickBtn { min-height: 44px; flex: 0 0 auto; border-color: #B69A65; color: #F2F0EA; background: #343D45; }
+#officeQuickBtn:focus-visible { outline: 2px solid #B69A65; outline-offset: 2px; }

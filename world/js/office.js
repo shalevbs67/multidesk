@@ -136,9 +136,9 @@ export function buildOffice(G, W, S) {
   artwork(g, 33.4, 2.16, zs + 0.06, 0, 0.62, 0.48, 4, false).rotation.x = -0.06;
   artwork(g, 42.1, 1.66, zs + 0.08, 0, 0.5, 0.62, 5, false).rotation.x = -0.08;
   // ---------- שולחן המנהלים ----------
-  { const dx = 38, dz = 34.62, P = [[RB(2.5, 0.05, 1.05, 0.012, 3), MAT.walnut(), [0, 0.75, 0]], [RB(1.9, 0.008, 0.72, 0.004), MAT.leather('#343D45'), [0, 0.778, -0.04]]];
-    for (const s of [-1, 1]) P.push([RB(0.05, 0.73, 0.95, 0.01), MAT.metalDark(), [s * 1.1, 0.365, 0]], [RB(0.1, 0.02, 0.95, 0.006), gold(), [s * 1.1, 0.02, 0]]);
-    P.push([RB(2.1, 0.5, 0.03, 0.006), MAT.walnut(), [0, 0.45, 0.44]], [RB(0.62, 0.16, 0.9, 0.01), MAT.walnut(), [0.8, 0.64, 0]], [BOX(0.5, 0.006, 0.006), gold(), [0.8, 0.6, -0.45]]);
+  { const dx = 38, dz = 34.62, P = [[RB(2.5, 0.075, 1.05, 0.025, 3), MAT.walnut(), [0, 0.7375, 0]], [RB(1.9, 0.008, 0.72, 0.004), MAT.leather('#343D45'), [0, 0.778, -0.04]]];
+    for (const s of [-1, 1]) P.push([RB(0.13, 0.70, 0.90, 0.018), MAT.metalDark(), [s * 1.1, 0.35, 0]], [RB(0.1, 0.02, 0.95, 0.006), gold(), [s * 1.1, 0.02, 0]]);
+    P.push([RB(2.42, 0.012, 0.012, 0.004), gold(), [0, 0.705, 0.526]], [RB(2.1, 0.5, 0.03, 0.006), MAT.walnut(), [0, 0.45, 0.44]], [RB(0.62, 0.16, 0.9, 0.01), MAT.walnut(), [0.8, 0.64, 0]], [BOX(0.5, 0.006, 0.006), gold(), [0.8, 0.6, -0.45]]);
     single(g, template(P), dx, 0, dz, 0); col(dx - 1.3, dz - 0.56, dx + 1.3, dz + 0.56);
     // כיסא המייסד: גב גבוה, עור כהה, פונה דרומה אל החדר והנוף
     single(g, meetChair('#2B3238', true), O.seat.x, 0, O.seat.z, PI);
@@ -188,6 +188,28 @@ export function buildOffice(G, W, S) {
     for (let j = 0; j < 3; j++) { const b = new THREE.Mesh(BOX(0.2, 0.04, 0.28), MAT.leather(['#24465E', '#E8E5DE', '#66503E'][j])); b.position.set(O.x1 + 0.3, 0.785 + j * 0.041, z0 - 0.45); b.rotation.y = j * 0.08; g.add(b); }
     artwork(g, O.x1 + T / 2 + 0.03, 1.95, z0, PI / 2, 1.5, 1.05, 2);
     col(O.x1, z0 - 1.05, O.x1 + 0.6, z0 + 1.05); }
+  // Two additional framed architectural prints, on the solid west wall above the meeting display.
+  // Keep the existing wall display and all furniture collision bounds unchanged.
+  artwork(g, O.x1 + T / 2 + 0.04, 3.48, 39.15, PI / 2, 0.72, 0.46, 11, false);
+  artwork(g, O.x1 + T / 2 + 0.04, 3.48, 43.65, PI / 2, 0.72, 0.46, 13, false);
+  // Local device time, not simulated market time. Uses the existing surface lifecycle.
+  {
+    const clock = new Surface(0.94, 0.32, 640, 220, { frame: 'none', draw: (c, w, h) => {
+      const now = new Date();
+      c.fillStyle = '#F2F0EA'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#B69A65'; c.fillRect(0, h - 5, w, 5);
+      c.textAlign = 'center'; c.direction = 'ltr';
+      c.fillStyle = '#18232D'; c.font = '600 88px Arial';
+      c.fillText(new Intl.DateTimeFormat('he-IL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now), w / 2, 102);
+      c.fillStyle = '#52616C'; c.font = '34px Arial';
+      c.fillText(new Intl.DateTimeFormat('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(now), w / 2, 160);
+      c.font = '22px Arial'; c.direction = 'rtl'; c.fillText('זמן מקומי', w / 2, 198);
+    } });
+    const frame = new THREE.Mesh(RB(1.00, 0.38, 0.045, 0.008), MAT.walnut());
+    frame.position.set(38, 3.20, O.z1 + T / 2 + 0.035); g.add(frame);
+    W.surfaceOn(g, clock, 38, 3.20, O.z1 + T / 2 + 0.063, 0);
+    clock.id = 'officeClock'; W.byKind.officeClock = clock;
+  }
   // ---------- צמחים ----------
   place(g, planter(0.72, 0.56), [{ x: 44.25, y: 0, z: 31.85 }, { x: 31.8, y: 0, z: 44.2 }, { x: 44.25, y: 0, z: 44.2 }, { x: 32.0, y: 0, z: 38.95 }, { x: 40.3, y: 0, z: 44.3 }]);
   for (const [x, z] of [[44.25, 31.85], [31.8, 44.2], [44.25, 44.2], [32.0, 38.95], [40.3, 44.3]]) col(x - 0.35, z - 0.35, x + 0.35, z + 0.35);

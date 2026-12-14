@@ -618,7 +618,7 @@ function step() {
   if (acc.ins > 2) { acc.ins = 0; flushLog(); cmdTick(); }
   if (acc.rsch > 0.4) { acc.rsch = 0; if (window.__world.ready) researchStep(); }
   if (acc.kb > 25) { acc.kb = 0; if (window.__world.ready && !talk.paused) KB.present(talk); }
-  if (acc.off > 3) { acc.off = 0; const n = ++offN; if (W.byKind.officeDesk) W.byKind.officeDesk.dirty = true; if (n % 2 === 0 && W.byKind.officeWall) W.byKind.officeWall.dirty = true; if (n % 4 === 1) W.open.depts.forEach(id => W.byKind[id] && (W.byKind[id].dirty = true)); officeLabel(); }
+  if (acc.off > 3) { acc.off = 0; const n = ++offN; if (W.byKind.officeDesk) W.byKind.officeDesk.dirty = true; if (W.byKind.officeClock) W.byKind.officeClock.dirty = true; if (n % 2 === 0 && W.byKind.officeWall) W.byKind.officeWall.dirty = true; if (n % 4 === 1) W.open.depts.forEach(id => W.byKind[id] && (W.byKind[id].dirty = true)); officeLabel(); }
   // צללים: לא בכל פריים
   if (sun.castShadow && acc.shadow > (quality === 'high' ? 0.1 : 0.4)) { acc.shadow = 0; renderer.shadowMap.needsUpdate = true; }
   // רזולוציה דינמית: אם הקצב יורד מתחת ל-30, מורידים קצת; כשהוא גבוה, מחזירים
@@ -663,5 +663,6 @@ function gotoOffice() { cine && toggleCine(); player.routeTo(OFFICE.out[0], OFFI
 function sitOffice() { cine && toggleCine(); player.sitAt(OFFICE.seat); audit('office', 'המייסד התיישב ליד השולחן'); }
 function officeLabel() { const now = inOffice(player.pos.x, player.pos.z); if (now === inOff) return; inOff = now; if (now) { document.getElementById('roomName').textContent = 'משרד המייסד'; document.getElementById('roomSub').textContent = 'מרכז הפיקוד של המתחם'; } else if (curRoom) { document.getElementById('roomName').textContent = curRoom.name; document.getElementById('roomSub').textContent = curRoom.sub; } }
 initCommand({ S, toast: t => ui.toast(t), gotoOffice, sitOffice, walkers: () => walkers, torches: torchList });
+{ const b = document.getElementById('officeQuickBtn'); if (b) b.onclick = () => { sitOffice(); officeLabel(); }; }
 { const b = document.getElementById('cmdBtn'); if (b) b.onclick = () => openCommand(); }
 window.__world = { surf: SURF, storage: usage, guard, fx, hypotheses, counterStep, classic, tableInfo, telemetry, toggleQnav, lastSignificant, fps, ready: false, S, W, ui, player, market, errors, setFocus, morning: () => morning, roomAt, talk, feed, walkers, hist: HIST, evoState, visible: () => visible, alerts, toggleCine, quality: () => quality, dyn: () => dyn, PRICE_LENSES, convene, supervisorTour, gotoAgent, setPaused, council: CST, chatAnswer, round, openCommand, cmdOpen, gotoOffice, sitOffice, office: OFFICE, kb: KB, meet, researchRunning, worldDiag, classicGate, learningChecks, researchStep, studies, insight: INS };
