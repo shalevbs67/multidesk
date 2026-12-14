@@ -21,11 +21,12 @@ export const PAIR = { XAU: 'XAG', XAG: 'XAU', BTC: 'ETH', ETH: 'BTC', NQ: 'SPX',
 const pct = x => (x >= 0 ? '+' : '') + (x * 100).toFixed(0) + '%';
 const sg = (x, d = 2) => (x >= 0 ? '+' : '') + x.toFixed(d);
 const fact = id => (FACTS.find(f => f.id === id) || {}).text || '';
+const unparen = s => String(s || '').replace(/\s*\(([^)]*)\)/g, ' $1').trim();
 
 export function nextEvent() {
   if (!morning || !morning.events) return null;
   // שם האירוע בלי סוגריים: "מדד המחירים ליצרן (PPI)" הופך ל"מדד המחירים ליצרן PPI"
-  const now = Date.now(), ev = morning.events.map(e => ({ ...e, e: String(e.e || '').replace(/\s*\(([^)]*)\)/g, ' $1').trim(), ts: new Date(e.t).getTime() })).filter(e => e.ts > now - 36e5).sort((a, b) => a.ts - b.ts);
+  const now = Date.now(), ev = morning.events.map(e => ({ ...e, e: unparen(e.e), ts: new Date(e.t).getTime() })).filter(e => e.ts > now - 36e5).sort((a, b) => a.ts - b.ts);
   return ev[0] || null;
 }
 export function hoursTo(e) { return e ? (e.ts - Date.now()) / 36e5 : Infinity; }
@@ -121,11 +122,11 @@ export const VIEWS = {
     const v = lean(dir, conf);
     v.headline = e ? `האירוע הבא: ${cut(e.e, 60)} · בעוד ${hrs < 48 ? hrs.toFixed(1) + ' שעות' : Math.round(hrs / 24) + ' ימים'}` : 'אין אירוע מאקרו ידוע בלוח';
     v.args = [];
-    if (m) v.args.push(m.macro && m.macro.key ? m.macro.key : m.technical.trend);
+    if (m) v.args.push(unparen(m.macro && m.macro.key ? m.macro.key : m.technical.trend));
     if (hist) v.args.push(`פסק הבוקר, ${hist.d}: ${hist.v}, הטיה ${hist.bias}`);
     if (e) v.args.push(`${e.imp === 'גבוה' ? 'אירוע בחשיבות גבוהה' : 'אירוע בחשיבות ' + (e.imp || 'לא ידועה')} ב-${new Date(e.ts).toLocaleString('he-IL', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}`);
     if (!m) v.args.push(`לניתוח הבוקר אין סעיף על ${a.name}. אין מקור, אז אני לא ממציא רקע מאקרו.`);
-    v.reinforce = m && m.macro && m.macro.drivers ? m.macro.drivers.slice(0, 2).map(d => `${d.n}: ${d.impact}`).join(' · ') : 'החדשות לא אמורות להחליף את הגרף, רק לתזמן אותו.';
+    v.reinforce = m && m.macro && m.macro.drivers ? unparen(m.macro.drivers.slice(0, 2).map(d => `${d.n}: ${d.impact}`).join(' · ')) : 'החדשות לא אמורות להחליף את הגרף, רק לתזמן אותו.';
     v.different = hrs < 24 ? `יש אירוע תוך ${hrs.toFixed(0)} שעות. כל ניתוח טכני עכשיו יכול להימחק ברגע אחד.` : 'השבוע שקט יחסית עד האירוע הבא, אז הגרף מוביל.';
     v.invalid = 'הפתעה בנתון המאקרו הבא';
     v.watching = (morning && morning.events || []).slice(0, 5).map(x => ({ label: new Date(x.t).toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric' }) + ' ' + new Date(x.t).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }), value: x.e.slice(0, 42) }));

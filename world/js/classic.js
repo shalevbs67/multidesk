@@ -13,7 +13,7 @@ function readRaw() {
   return null;
 }
 // עותק מצומצם בלבד: רק השדות שהמתחם מציג. שום הפניה לאובייקט המקורי
-const pickSig = s => ({ key: String(s.key || ''), asset: fromClassic(s.asset), raw: s.asset, t: +s.t || 0, tf: s.tf || '', d: s.d > 0 ? 1 : -1, e: +s.e, sl: +s.sl, tp: Array.isArray(s.tp) ? s.tp.map(Number) : [], score: +s.score || 0, grade: s.grade || '', st: s.st || 'open', R: +s.R || 0, done: !!(s.done || (s.st && s.st !== 'open')), watch: !!s.watch, taken: !!s.taken });
+const pickSig = s => ({ key: String(s.key || ''), asset: fromClassic(s.asset), raw: s.asset, t: +s.t || 0, tf: s.tf || '', d: s.d > 0 ? 1 : -1, e: +s.e, sl: +s.sl, tp: Array.isArray(s.tp) ? s.tp.map(Number) : [], score: +s.score || 0, grade: s.grade || '', st: s.st || 'open', R: +s.R || 0, done: !!(s.done || (s.st && s.st !== 'open')), watch: !!s.watch, taken: !!s.taken, src: String(s.src || ''), htf: s.parts && isFinite(+s.parts.htf) ? +s.parts.htf : null });
 export function classic(force) {
   if (cache && !force && Date.now() - at < 15000) return cache;
   at = Date.now(); const r = readRaw();

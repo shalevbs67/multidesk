@@ -14,6 +14,7 @@ import * as D from './draw.js';
 import { heatScreen, liqScreen, sdScreen, depthScreen } from './livedraw.js';
 import { hasBook } from './live.js';
 import { specBoard } from './rooms.js';
+import { deptBoard } from './cmddraw.js';
 
 const PI = Math.PI;
 // המרפסת: עומק 5.5 מטר מחוץ לחזית המערבית, ופתח בקיר הזכוכית
@@ -23,7 +24,7 @@ const inRoom = (x, z, m = 0) => ROOMS.some(r => x > r.x1 - m && x < r.x2 + m && 
 const SUN = new THREE.Vector3(Math.sin(-0.6) * Math.cos(0.96), Math.sin(0.96), Math.cos(-0.6) * Math.cos(0.96)).normalize();
 
 export function buildOpen(scene, W, S) {
-  const G = new THREE.Group(); G.userData.room = 'open'; scene.add(G); W.openGroup = G; W.open = { desks: [], screens: [] };
+  const G = new THREE.Group(); G.userData.room = 'open'; scene.add(G); W.openGroup = G; W.open = { desks: [], screens: [], spots: [], depts: [] }; const spots = W.open.spots;
   const P = PLATE, cx = (P.x1 + P.x2) / 2, cz = (P.z1 + P.z2) / 2, pw = P.x2 - P.x1, pd = P.z2 - P.z1;
   const col = (x1, z1, x2, z2) => W.addCol(x1, z1, x2, z2);
 
@@ -104,8 +105,11 @@ export function buildOpen(scene, W, S) {
     col(x0 + 0.5, mz - 2.1, x0 + 2.4, mz + 2.1);
     // שולחנות עגולים קטנים עם שני כסאות בכל אחד
     const tbl = template([[CYL(0.42, 0.42, 0.03, 28), MAT.marble(), [0, 0.74, 0]], [CYL(0.03, 0.03, 0.72, 10), MAT.metalDark(), [0, 0.37, 0]], [CYL(0.24, 0.26, 0.03, 20), MAT.metalDark(), [0, 0.015, 0]]]), tabs = [{ x: x0 + 2.2, z: z0 + 2.0 }, { x: x0 + 2.2, z: z1 - 2.0 }];
-    place(G, tbl, tabs.map(t => ({ ...t, y: 0 }))); place(G, taskChair('#66503E'), tabs.flatMap(t => [{ x: t.x, y: 0, z: t.z - 0.75, ry: 0 }, { x: t.x, y: 0, z: t.z + 0.75, ry: PI }]));
+    place(G, tbl, tabs.map(t => ({ ...t, y: 0 }))); place(G, taskChair('#66503E'), tabs.flatMap(t => [{ x: t.x, y: 0, z: t.z - 0.75, ry: PI }, { x: t.x, y: 0, z: t.z + 0.75, ry: 0 }]));
     tabs.forEach(t => col(t.x - 0.5, t.z - 1.1, t.x + 0.5, t.z + 1.1));
+    spots.push({ x: x0 + 1.7, z: mz - 1.25, ry: -PI / 2, k: 'sofa' }, { x: x0 + 1.7, z: mz + 1.25, ry: -PI / 2, k: 'chat' }, { x: tabs[0].x, z: tabs[0].z - 0.72, ry: PI, k: 'chat' }, { x: tabs[0].x, z: tabs[0].z + 0.72, ry: 0, k: 'desk' }, { x: tabs[1].x, z: tabs[1].z + 0.72, ry: 0, k: 'chat' });
+    // עומדים ליד המעקה, מביטים בנוף
+    spots.push({ x: x0 + 0.55, z: z0 + 5.2, ry: PI / 2, k: 'lean' }, { x: x0 + 0.55, z: z1 - 5.6, ry: PI / 2, k: 'lean' }); col(x0, z0 + 4.8, x0 + 0.9, z0 + 5.6); col(x0, z1 - 6, x0 + 0.9, z1 - 5.2);
     place(G, planter(0.62, 0.55), [{ x: x0 + 0.45, y: 0, z: z0 + 0.45 }, { x: x0 + 0.45, y: 0, z: z1 - 0.45 }, { x: x1 - 0.6, y: 0, z: z0 + 0.6 }, { x: x1 - 0.6, y: 0, z: z1 - 0.6 }]);
     // שלט מעל הפתח, מבפנים
     const sf = new Surface(1.9, 0.55, 640, 186, { frame: 'none', keep: true, draw: (c, w, h) => D.sign(c, w, h, 'מרפסת', 'נוף ואוויר', '#327C83') });
@@ -126,8 +130,9 @@ export function buildOpen(scene, W, S) {
   };
   let nScr = 0;
   function live(kind, x, y, z, ry, w = 3.2, h = 1.8) {
-    const [title, draw, action] = LIVE[kind], id = 'open_' + kind + '_' + (nScr++);
-    const sf = new Surface(w, h, 1280, Math.round(1280 * h / w), { frame: 'none', draw });
+    const dep = kind.startsWith('dept:') && kind.slice(5), [title, draw, action] = dep ? [`לוח המחלקה: ${roomById(dep).name}`, (c, w2, h2) => deptBoard(c, w2, h2, dep)] : LIVE[kind], id = 'open_' + (dep ? 'dept_' + dep : kind) + '_' + (nScr++);
+    if (dep) W.open.depts.push(id);
+    const px = w >= 3 ? 1024 : 768, sf = new Surface(w, h, px, Math.round(px * h / w), { frame: 'none', draw });
     const fr = new THREE.Mesh(RB(w + 0.08, h + 0.08, 0.05, 0.01), MAT.metalDark()); fr.position.z = -0.03; sf.group.add(fr);
     W.surfaceOn(G, sf, x, y, z, ry); sf.id = id; sf.title = title; const act = action || { type: 'surface', id }; sf.mesh.userData.action = act; W.byKind[id] = sf; W.liveIds.push(id); W.open.screens.push(id);
     return sf;
@@ -135,7 +140,8 @@ export function buildOpen(scene, W, S) {
 
   // מסכים על קירות העץ של החדרים, פונים החוצה לקומה הפתוחה, כל 9 מטר בערך, לא מעל יציאה
   {
-    const kinds = ['m5', 'heat', 'liq', 'sd', 'tiles', 'depth', 'h1', 'lots'], doors = EXITS.map(e => [e.x, e.z]); let k = 0;
+    // המסך הראשון על כל חדר הוא לוח המחלקה: רק המידע של החדר (פעילות, השערות, ידע חדש, ממצאים, שאלות פתוחות)
+    const kinds = ['m5', 'heat', 'liq', 'sd', 'tiles', 'depth', 'h1', 'lots'], doors = EXITS.map(e => [e.x, e.z]), hasDept = new Set(); let k = 0;
     for (const s of W.outerWalls) {
       const L = s.p1 - s.p0; if (L < 4) continue;
       const out = s.horiz ? (inRoom((s.p0 + s.p1) / 2, s.c - 0.4) ? 1 : -1) : (inRoom(s.c - 0.4, (s.p0 + s.p1) / 2) ? 1 : -1);
@@ -143,7 +149,8 @@ export function buildOpen(scene, W, S) {
       for (let i = 0; i < n; i++) { const p = s.p0 + L * (i + 0.5) / n, x = s.horiz ? p : s.c + out * 0.14, z = s.horiz ? s.c + out * 0.14 : p;
         if (doors.some(([dx, dz]) => Math.hypot(dx - x, dz - z) < 3)) continue;
         const ry = s.horiz ? (out > 0 ? 0 : PI) : (out > 0 ? PI / 2 : -PI / 2);
-        live(kinds[k++ % kinds.length], x, 2.25, z, ry); }
+        const own = s.horiz ? roomAt(x, s.c - out * 0.4) : roomAt(s.c - out * 0.4, z), dep = own && own.id !== 'lobby' && !hasDept.has(own.id) ? own.id : null;
+        if (dep) { hasDept.add(dep); live('dept:' + dep, x, 2.25, z, ry); } else live(kinds[k++ % kinds.length], x, 2.25, z, ry); }
     }
   }
 
@@ -163,6 +170,7 @@ export function buildOpen(scene, W, S) {
     const mons = []; list.forEach(d => { const fx = Math.sin(d.f), fz = Math.cos(d.f), rx = Math.cos(d.f), rz = -Math.sin(d.f); for (const s of [-1, 1]) mons.push({ x: d.x + fx * 0.12 + rx * s * 0.34, y: 0.74, z: d.z + fz * 0.12 + rz * s * 0.34, ry: d.f + s * 0.12 }); });
     place(G, monitorSet(), mons);
     mons.forEach((m, i) => { const id = ASSETS9[(i + list.length) % 9], Sx = deskScreen(id); const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.34), screenMat(Sx.t)); pl.position.set(m.x - Math.sin(m.ry) * 0.012, m.y + 0.36, m.z - Math.cos(m.ry) * 0.012); pl.rotation.y = m.ry + PI; G.add(pl); if (!W.open.desks.includes(Sx)) W.open.desks.push(Sx); });
+    list.forEach(d => spots.push({ x: d.x - Math.sin(d.f) * 0.6, z: d.z - Math.cos(d.f) * 0.6, ry: d.f + PI, k: 'desk' }));
     list.forEach(d => { const hz = Math.abs(Math.sin(d.f)) > 0.5; col(...(hz ? [d.x - 0.42, d.z - 0.82, d.x + 0.42, d.z + 0.82] : [d.x - 0.82, d.z - 0.42, d.x + 0.82, d.z + 0.42])); });
   }
   const row = (x0, n, z, f, step = 1.7) => Array.from({ length: n }, (_, i) => ({ x: x0 + i * step, z, f }));
@@ -173,8 +181,10 @@ export function buildOpen(scene, W, S) {
     place(G, bookshelf(3), xs.map(x => ({ x, y: 0, z: z - 0.22, ry: PI })));
     place(G, bookshelf(7), xs.map(x => ({ x, y: 0, z: z + 0.22, ry: 0 })));
     col(x0 - 1.05, z - 0.45, xs[xs.length - 1] + 1.05, z + 0.45);
+    // קוראים ליד המדפים, אחד בכל צד
+    if (xs.length > 2) spots.push({ x: xs[1] + 0.3, z: z - 0.95, ry: 0, k: 'read' }, { x: xs[xs.length - 2] - 0.2, z: z + 0.95, ry: PI, k: 'read' });
   }
-  function readTable(x, z, ry = 0) { single(G, meetingTable(2.4, 1.1, 'oak'), x, 0, z, ry); const ch = []; for (const s of [-1, 1]) for (const t of [-0.6, 0.6]) ch.push({ x: x + Math.cos(ry) * t + Math.sin(ry) * s * 0.92, y: 0, z: z - Math.sin(ry) * t + Math.cos(ry) * s * 0.92, ry: ry + (s > 0 ? PI : 0) }); place(G, taskChair('#66503E'), ch); col(x - 1.3, z - 1.3, x + 1.3, z + 1.3); }
+  function readTable(x, z, ry = 0) { single(G, meetingTable(2.4, 1.1, 'oak'), x, 0, z, ry); const ch = []; for (const s of [-1, 1]) for (const t of [-0.6, 0.6]) ch.push({ x: x + Math.cos(ry) * t + Math.sin(ry) * s * 0.92, y: 0, z: z - Math.sin(ry) * t + Math.cos(ry) * s * 0.92, ry: ry + (s > 0 ? 0 : PI) }); place(G, taskChair('#66503E'), ch); ch.forEach((c, i) => { if (i !== 1) spots.push({ x: c.x, z: c.z, ry: c.ry, k: 'desk' }); }); col(x - 1.3, z - 1.3, x + 1.3, z + 1.3); }
   function rugAt(x, z, w, d, c) { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), MAT.fabric(c)); r.rotation.x = -PI / 2; r.position.set(x, 0.004, z); r.receiveShadow = true; G.add(r); }
   // פינת ישיבה: ספה מול שתי כורסאות ושולחן קפה, על שטיח
   function loungeSet(x, z, ry = 0, fab = '#8A8F87', sofaFab = '#5E6870') {
@@ -182,6 +192,8 @@ export function buildOpen(scene, W, S) {
     rugAt(x, z, 4.4, 3.6, '#B9B3A6');
     place(G, sofa(sofaFab), [{ ...R(0, -1.3), y: 0, ry: ry + PI }]); place(G, lounge(fab), [{ ...R(-1.35, 0.3), y: 0, ry: ry - PI / 2 }, { ...R(1.35, 0.3), y: 0, ry: ry + PI / 2 }]); place(G, coffeeTable(), [{ x, y: 0, z, ry }]);
     place(G, planter(0.62, 0.55), [{ ...R(2.4, -1.6), y: 0 }]);
+    // נוכחות: שניים על הספה ואחד בכורסה, פונים זה לזה
+    spots.push({ ...R(-0.46, -1.25), ry: ry + PI, k: 'sofa' }, { ...R(0.46, -1.25), ry: ry + PI, k: 'chat' }, { ...R(1.3, 0.3), ry: ry + PI / 2, k: 'sofa' });
     col(x - 2, z - 2, x + 2, z + 2);
   }
   // בר משקאות: דלפק אגוז עם משטח אבן, מדף בקבוקים מאחור, כסאות בר, מנורות תלויות
@@ -199,6 +211,8 @@ export function buildOpen(scene, W, S) {
     const glasses = []; for (let t = -L / 2 + 0.5; t < L / 2 - 0.3; t += 0.9) { const q = R(t, 0.1); glasses.push({ x: q.x, y: 1.07, z: q.z }); }
     place(G, template([[CYL(0.035, 0.028, 0.1, 14), MAT.glass(false), [0, 0.05, 0]]]), glasses, { shadow: false });
     const stools = []; for (let t = -L / 2 + 0.6; t <= L / 2 - 0.5; t += 0.85) { const q = R(t, 0.85); stools.push({ x: q.x, y: 0, z: q.z, ry }); }
+    stools.forEach((q, i) => { if (i % 3 !== 1) spots.push({ x: q.x, z: q.z, ry, k: 'stool' }); });
+    { const q = R(-L / 4, -0.75); spots.push({ x: q.x, z: q.z, ry: ry + PI, k: 'stand' }); }
     place(G, template([[CYL(0.2, 0.2, 0.07, 20), MAT.leather('#2F3A44'), [0, 0.76, 0]], [CYL(0.025, 0.025, 0.72, 10), MAT.metal(), [0, 0.38, 0]], [CYL(0.22, 0.24, 0.03, 20), MAT.metalDark(), [0, 0.015, 0]], [new THREE.TorusGeometry(0.17, 0.01, 6, 20), MAT.metal(), [0, 0.3, 0], [PI / 2, 0, 0]]]), stools);
     const pend = []; for (let t = -L / 2 + 0.8; t <= L / 2 - 0.7; t += 1.4) { const q = R(t, 0); pend.push({ x: q.x, y: WALL_H, z: q.z }); }
     place(G, pendant(1.6), pend, { shadow: false });
@@ -225,9 +239,9 @@ export function buildOpen(scene, W, S) {
   totem(-30, -16, PI / 2, 'sd'); totem(-30, -10, PI / 2, 'depth'); loungeSet(-31, 2.5, PI / 2);
   deskRows([...colm(-33, 18, 6, PI / 2), ...colm(-29.6, 18, 6, PI / 2)], '#24465E');
   // ===== עמודי מסכים בפינות בין החדרים =====
-  totem(-17, -22, PI, 'liq'); totem(17, -22, PI, 'sd'); totem(28, -10, -PI / 2, 'heat'); totem(-21, 24, PI / 2, 'm5'); totem(33.5, 9.5, -PI / 2, 'lots'); totem(-25, -21.5, PI / 2, 'heat');
+  totem(-17, -22, PI, 'liq'); totem(17, -22, PI, 'sd'); totem(28, -10, -PI / 2, 'heat'); totem(-21, 24, PI / 2, 'dept:risk'); totem(33.5, 9.5, -PI / 2, 'dept:news'); totem(33.5, 21.5, -PI / 2, 'lots'); totem(-25, -21.5, PI / 2, 'heat');
   function planters(list) { place(G, planter(0.7, 0.6), list.map(([x, z]) => ({ x, y: 0, z }))); list.forEach(([x, z]) => col(x - 0.4, z - 0.4, x + 0.4, z + 0.4)); }
-  planters([[P.x1 + 1.6, P.z1 + 1.6], [P.x2 - 1.6, P.z1 + 1.6], [P.x1 + 1.6, P.z2 - 1.6], [P.x2 - 1.6, P.z2 - 1.6], [-12, -37], [12, -37], [-35, -2], [43, -12]]);
+  planters([[P.x1 + 1.6, P.z1 + 1.6], [P.x2 - 1.6, P.z1 + 1.6], [P.x1 + 1.6, P.z2 - 1.6], [-12, -37], [12, -37], [-35, -2], [43, -12]]);
 
   // תאורה רכה בקומה הפתוחה (נוסף לאור היום)
   for (const [x, z] of [[-26, -31], [3, -32], [34, -30], [37, 0], [32, 20], [0, 38], [-27, 38], [22, 39], [-30, 0], [-30, 22]]) { const l = new THREE.PointLight('#fff1dc', 5, 14, 1.6); l.position.set(x, WALL_H - 0.5, z); G.add(l); }

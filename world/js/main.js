@@ -8,6 +8,16 @@ import { Player } from './controls.js';
 import { UI } from './ui.js';
 import { animate, setPose, IDLE } from './people.js';
 import { buildOpen, redrawOpen } from './openfloor.js';
+import { buildCrowd } from './crowd.js';
+import { buildOffice, OFFICE, inOffice } from './office.js';
+import { bindWorld, flushLog, audit } from './insight.js';
+import * as KB from './fkb.js';
+import { researchStep, running as researchRunning, studies } from './research.js';
+import * as INS from './insight.js';
+import { bindSummon, convene as meet } from './meetings.js';
+import { initCommand, openCommand, tick as cmdTick, isOpen as cmdOpen } from './command.js';
+import { worldDiag, classicGate, learningChecks } from './diag.js';
+import { torchList } from './mind.js';
 import { AGENTS, agentById, viewOf, thought, nextEvent, hoursTo, PRICE_LENSES } from './agents.js';
 import { ASSETS, market, loadAll, tickNext, onMarket, byId, morning } from './data.js';
 import { Talk, onTalk, feed, setRoomNames } from './talk.js';
@@ -94,6 +104,9 @@ canvas.addEventListener('webglcontextrestored', () => {
 const W = buildWorld(scene);
 furnish(scene, W, S);
 buildOpen(scene, W, S);
+W.crowd = buildCrowd(W.openGroup, W.open.spots, quality === 'low' ? 0.5 : isTouch ? 0.72 : 0.86);
+// משרד המייסד: בפינה הדרום-מזרחית של הקומה הפתוחה
+buildOffice(W.openGroup, W, S);
 const player = new Player(camera, canvas, W);
 scene.updateMatrixWorld(true);
 setRoomNames(Object.fromEntries(ROOMS.map(r => [r.id, r.name])));
@@ -158,7 +171,9 @@ talk.onWalk = w => {
   const r = agRec(w.from), t = w.to ? agRec(w.to) : null; if (!r || (!t && !w.spot) || r.walking) { talk.busy.delete(w.from); return false; }
   const [sx, sz] = r.stand, tgt = w.spot || [t.stand[0] + (Math.random() - 0.5) * 0.6, t.stand[1] + (Math.random() - 0.5) * 0.6];
   const wp = r.group.localToWorld(r.home.pos.clone()); scene.attach(r.person); r.person.position.set(wp.x, 0, wp.z);
-  setPose(r.person, 'stand'); r.walking = { w, phase: 'go', path: [[sx, sz], ...route(sx, sz, tgt[0], tgt[1])], wait: 0, face: t || { headPos: tablePos(w.toRoom) } };
+  // via: נקודות מעבר קבועות (דלת המשרד), כי המשרד לא חדר בגרף הדלתות
+  const path = w.via ? [[sx, sz], ...route(sx, sz, w.via[0][0], w.via[0][1]), ...w.via.slice(1), tgt] : [[sx, sz], ...route(sx, sz, tgt[0], tgt[1])];
+  setPose(r.person, 'stand'); r.walking = { w, phase: 'go', path, wait: 0, face: t || (w.kind === 'meeting' ? { headPos: new THREE.Vector3(OFFICE.table[0], 1.2, OFFICE.table[1]) } : { headPos: tablePos(w.toRoom) }) };
   walkers.push(r); r.state.typing = false;
   const dest = t ? () => t.headPos : (() => { const v = tablePos(w.toRoom); return () => v; })();
   fx.link(() => r.walking && r.walking.phase === 'go' ? r.headPos : null, dest, r.ag.color, 120, 'walk');
@@ -196,13 +211,13 @@ function stepWalker(r, dt) {
   if (k.phase === 'talk') { k.wait -= dt; const d = k.face.headPos.clone().sub(p); r.person.rotation.y = Math.atan2(-d.x, -d.z); r.headPos.set(p.x, 1.6, p.z); if (k.wait <= 0) {
       const nx = k.w.chain && k.w.chain.shift(), sp = nx && tableSpot(nx);
       if (sp) { k.w.toRoom = nx; k.face = { headPos: tablePos(nx) }; k.phase = 'go'; k.path = route(p.x, p.z, sp[0], sp[1]); return; }
-      k.phase = 'back'; k.path = route(p.x, p.z, r.stand[0], r.stand[1]); k.path.push([r.home.wx, r.home.wz]); } return; }
+      k.phase = 'back'; if (k.w.via) { const v = k.w.via.slice().reverse(); k.path = [...v, ...route(v[v.length - 1][0], v[v.length - 1][1], r.stand[0], r.stand[1])]; } else k.path = route(p.x, p.z, r.stand[0], r.stand[1]); k.path.push([r.home.wx, r.home.wz]); } return; }
   const tg = k.path[0];
   if (!tg) {
-    if (k.phase === 'go') { k.phase = 'talk'; k.wait = k.w.kind === 'council' ? 75 : k.w.kind === 'supervise' ? 9 : 16; r.state.walk = 0; talk.arrive(k.w); return; }
+    if (k.phase === 'go') { k.phase = 'talk'; k.wait = k.w.kind === 'council' ? 75 : k.w.kind === 'meeting' ? 45 : k.w.kind === 'supervise' ? 9 : 16; r.state.walk = 0; talk.arrive(k.w); return; }
     // חזרה לכיסא
     r.group.attach(r.person); r.person.position.copy(r.home.pos); r.person.rotation.set(0, r.home.rot, 0); setPose(r.person, 'sit'); r.state.walk = 0; r.state.typing = true;
-    r.headPos.copy(r.homeHead); r.walking = null; walkers.splice(walkers.indexOf(r), 1); talk.back(k.w); if (k.w.kind === 'council' || k.w.kind === 'supervise') talk.busy.delete(k.w.from); return;
+    r.headPos.copy(r.homeHead); r.walking = null; walkers.splice(walkers.indexOf(r), 1); talk.back(k.w); if (k.w.kind === 'council' || k.w.kind === 'supervise' || k.w.kind === 'meeting') talk.busy.delete(k.w.from); return;
   }
   const dx = tg[0] - p.x, dz = tg[1] - p.z, d = Math.hypot(dx, dz), sp = 1.35;
   if (d < 0.08) { k.path.shift(); return; }
@@ -459,6 +474,7 @@ player.onTap = (x, y) => {
   else if (a.type === 'goto') { ui.close(); player.gotoRoom(a.room); }
   else if (a.type === 'seat') { player.sitAt(a.seat); player.lookAt(W.table.x, 1.0, W.table.z); }
   else if (a.type === 'poster') ui.poster(a);
+  else if (a.type === 'command') openCommand();
   else if (a.type === 'fold') { const f = fx.toggleFold(a.room); ui.toast(f ? 'מסכי מרכז השולחן מקופלים. לחיצה נוספת פותחת' : 'מסכי מרכז השולחן פתוחים'); }
   else if (ui[a.type]) ui[a.type](a);
 };
@@ -501,7 +517,7 @@ function scanStep() {
 }
 
 // ---------- נראות: החדר הנוכחי והשכנים בלבד ----------
-let curRoom = null, releaseT = {};
+let curRoom = null, releaseT = {}, loI = 0;
 // זיכרון מסכים: מסכים בחדרים רחוקים משתחררים, ואם עוברים את התקציב משחררים קודם את הרחוקים ביותר
 const REL_AFTER = isTouch ? 8 : 20, BUDGET = (isTouch ? 110 : 260) * 1048576;
 function releaseStep() {
@@ -510,6 +526,8 @@ function releaseStep() {
     const far = W.surfaces.filter(s => s.alive && !s.keep).map(s => [s, s.group.getWorldPosition(_v).distanceTo(camera.position) + (visible.has(s.room) ? 0 : 100)]).sort((a, b) => b[1] - a[1]);
     for (const [s] of far) { if (SURF.alive <= BUDGET * 0.85) break; s.release(); }
   }
+  // מסך קרוב שהשתחרר בגלל התקציב חוזר לרזולוציה מלאה כשמתקרבים אליו
+  W.surfaces.forEach(s => { if (!s.alive && visible.has(s.room) && SURF.alive < BUDGET * 0.95 && s.group.getWorldPosition(_v).distanceTo(camera.position) < 14) s.ensure(); });
 }
 function setRoom(r) {
   curRoom = r; visible = new Set([r.id, ...neighbors(r.id), 'open']);
@@ -530,13 +548,13 @@ function setRoom(r) {
 
 // ---------- לולאה ----------
 const _v = new THREE.Vector3(), fps = { n: 0, t: 0, v: 0 };
-const clock = new THREE.Timer(); const acc = { scan: 0, surf: 0, tick: 0, hud: 0, ticker: 0, learn: 0, slow: 0, evo: 0, shadow: 0, dyn: 0, mini: 0, rel: 0, stat: 0, sup: 0, cou: 0, ctr: 0, book: 18, chg: 0 };
+const clock = new THREE.Timer(); const acc = { ins: 0, kb: 10, rsch: 0, off: 0, scan: 0, surf: 0, tick: 0, hud: 0, ticker: 0, learn: 0, slow: 0, evo: 0, shadow: 0, dyn: 0, mini: 0, rel: 0, stat: 0, sup: 0, cou: 0, ctr: 0, book: 18, chg: 0 };
 let ctrI = 0;
 function counterStep() {
   const R = ROOMS.filter(r => W.tables[r.id] && talk.rooms[r.id]);
   for (let k = 0; k < R.length; k++) { const id = R[(ctrI++) % R.length].id, h = needCounter(id); if (!h) continue; const c = counterCheck(id, h); if (c) { talk.say(id, c.by, 'counter', c.text, { asset: c.asset }); return c; } }
   return null;
-} let sfI = 0, frameN = 0, evoI = 0, surfRound = 0;
+} let offN = 0, inOff = false, sfI = 0, frameN = 0, evoI = 0, surfRound = 0;
 // הלולאה לא מתה משגיאה: הפריים הבא נקבע קודם, כל שלב עטוף, והציור תמיד קורה
 const errOnce = new Set();
 function guard(tag, e) { const m = tag + ': ' + (e && e.message || e); if (!errOnce.has(m)) { errOnce.add(m); errors.push(m); console.warn(m); } }
@@ -573,9 +591,11 @@ function step() {
   if (acc.scan > 0.7) { acc.scan = 0; scanStep(); }
   if (acc.surf > 0.12) {
     acc.surf = 0; surfRound++;
-    const list = W.surfaces.filter(s => s.draw && s.id !== 'ticker' && s.alive && visible.has(s.room) && s.group.getWorldPosition(_v).distanceTo(camera.position) < 22);
-    const d = list.find(s => s.dirty);
-    if (d) d.render(); else if (surfRound % 6 === 0 && list.length) list[sfI++ % list.length].render();
+    // קודם מסך מלוכלך קרוב, ואם אין, גם מסך מלוכלך רחוק (כדי שאף מסך לא יישאר ריק), ומדי פעם רענון סבבי של הקרובים
+    const vis = W.surfaces.filter(s => s.draw && s.id !== 'ticker' && s.alive && visible.has(s.room)), near = vis.filter(s => s.group.getWorldPosition(_v).distanceTo(camera.position) < 22);
+    const d = near.find(s => s.dirty) || vis.find(s => s.dirty);
+    if (d) d.render(); else if (surfRound % 6 === 0 && near.length) near[sfI++ % near.length].render();
+    else if (surfRound % 6 === 3) { const lo = W.surfaces.filter(s => s.lo && visible.has(s.room)); if (lo.length) lo[loI++ % lo.length].refreshLo(); }
   }
   if (acc.rel > 4) { acc.rel = 0; releaseStep(); }
   if (acc.ticker > 2) { acc.ticker = 0; if (visible.has('lobby')) { const tk = W.surfaces.find(s => s.id === 'ticker'); if (tk) tk.render(); } const st = W.byKind.strip; if (st && st.alive) st.render(); }
@@ -594,6 +614,11 @@ function step() {
   if (acc.ctr > 20) { acc.ctr = 0; if (window.__world.ready && !talk.paused) counterStep(); }
   if (acc.book > 20) { acc.book = 0; if (window.__world.ready && hasBook(S.focus)) pollBook(S.focus).then(() => W.liveIds.forEach(k => W.byKind[k] && (W.byKind[k].dirty = true))); }
   if (acc.chg > 5) { acc.chg = 0; if (window.__world.ready) { detectChanges(); showChange(); } }
+  // שירותי המידע של משרד המייסד: שמירת יומן השיחות, מחקרים (נכס אחד בכל צעד), הצגת ידע חדש במחלקות, ומסכים
+  if (acc.ins > 2) { acc.ins = 0; flushLog(); cmdTick(); }
+  if (acc.rsch > 0.4) { acc.rsch = 0; if (window.__world.ready) researchStep(); }
+  if (acc.kb > 25) { acc.kb = 0; if (window.__world.ready && !talk.paused) KB.present(talk); }
+  if (acc.off > 3) { acc.off = 0; const n = ++offN; if (W.byKind.officeDesk) W.byKind.officeDesk.dirty = true; if (n % 2 === 0 && W.byKind.officeWall) W.byKind.officeWall.dirty = true; if (n % 4 === 1) W.open.depts.forEach(id => W.byKind[id] && (W.byKind[id].dirty = true)); officeLabel(); }
   // צללים: לא בכל פריים
   if (sun.castShadow && acc.shadow > (quality === 'high' ? 0.1 : 0.4)) { acc.shadow = 0; renderer.shadowMap.needsUpdate = true; }
   // רזולוציה דינמית: אם הקצב יורד מתחת ל-30, מורידים קצת; כשהוא גבוה, מחזירים
@@ -628,4 +653,15 @@ loadAll().then(() => {
 }).catch(e => { errors.push('load: ' + e.message); prog.textContent = 'שגיאה בטעינה: ' + e.message; });
 document.getElementById('enterBtn').onclick = () => document.getElementById('loading').classList.add('gone');
 
-window.__world = { surf: SURF, storage: usage, guard, fx, hypotheses, counterStep, classic, tableInfo, telemetry, toggleQnav, lastSignificant, fps, ready: false, S, W, ui, player, market, errors, setFocus, morning: () => morning, roomAt, talk, feed, walkers, hist: HIST, evoState, visible: () => visible, alerts, toggleCine, quality: () => quality, dyn: () => dyn, PRICE_LENSES, convene, supervisorTour, gotoAgent, setPaused, council: CST, chatAnswer, round };
+// ---------- משרד המייסד: מרכז הפיקוד, זימון נציגים, הליכה למשרד ----------
+bindWorld({ agents: () => W.agents, walkers: () => walkers, busy: () => talk.busy, tele: () => ({ ...telemetry(), lost: ctxLost }), errors: () => errors });
+bindSummon(id => {
+  const r = agRec(id), i = walkers.filter(x => x.walking && x.walking.w.kind === 'meeting').length; if (!r || r.walking || talk.busy.has(id) || i >= OFFICE.spots.length) return false;
+  talk.busy.add(id); const ok = talk.onWalk({ kind: 'meeting', from: id, fromRoom: r.room, toRoom: 'office', spot: OFFICE.spots[i], via: [OFFICE.out, OFFICE.in] }); if (ok === false) talk.busy.delete(id); return ok !== false;
+});
+function gotoOffice() { cine && toggleCine(); player.routeTo(OFFICE.out[0], OFFICE.out[1]); player.path.push(new THREE.Vector2(OFFICE.in[0], OFFICE.in[1]), new THREE.Vector2(36.6, 36.9)); player.face = Math.atan2(-(38 - 36.6), -(34.6 - 36.9)); }
+function sitOffice() { cine && toggleCine(); player.sitAt(OFFICE.seat); audit('office', 'המייסד התיישב ליד השולחן'); }
+function officeLabel() { const now = inOffice(player.pos.x, player.pos.z); if (now === inOff) return; inOff = now; if (now) { document.getElementById('roomName').textContent = 'משרד המייסד'; document.getElementById('roomSub').textContent = 'מרכז הפיקוד של המתחם'; } else if (curRoom) { document.getElementById('roomName').textContent = curRoom.name; document.getElementById('roomSub').textContent = curRoom.sub; } }
+initCommand({ S, toast: t => ui.toast(t), gotoOffice, sitOffice, walkers: () => walkers, torches: torchList });
+{ const b = document.getElementById('cmdBtn'); if (b) b.onclick = () => openCommand(); }
+window.__world = { surf: SURF, storage: usage, guard, fx, hypotheses, counterStep, classic, tableInfo, telemetry, toggleQnav, lastSignificant, fps, ready: false, S, W, ui, player, market, errors, setFocus, morning: () => morning, roomAt, talk, feed, walkers, hist: HIST, evoState, visible: () => visible, alerts, toggleCine, quality: () => quality, dyn: () => dyn, PRICE_LENSES, convene, supervisorTour, gotoAgent, setPaused, council: CST, chatAnswer, round, openCommand, cmdOpen, gotoOffice, sitOffice, office: OFFICE, kb: KB, meet, researchRunning, worldDiag, classicGate, learningChecks, researchStep, studies, insight: INS };

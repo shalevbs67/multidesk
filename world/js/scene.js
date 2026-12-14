@@ -154,8 +154,8 @@ const BLANK = new THREE.MeshBasicMaterial({ color: '#0a0f1a' });
 const EDGE_M = new THREE.MeshBasicMaterial({ color: new THREE.Color('#4fb6ff').multiplyScalar(0.75), toneMapped: false });
 // ---------- Surface: מסך או לוח. ה-canvas נוצר רק כשהחדר נראה, ומשתחרר כשמתרחקים (חיסכון בזיכרון) ----------
 export class Surface {
-  constructor(w, h, pxW, pxH, { emissive = true, kind, action, frame = 'screen', draw, keep } = {}) {
-    this.pxW = pxW; this.pxH = pxH; this.emissive = emissive; this.keep = keep;
+  constructor(w, h, pxW, pxH, { emissive = true, kind, action, frame = 'screen', draw, keep, dim = 1 } = {}) {
+    this.pxW = pxW; this.pxH = pxH; this.emissive = emissive; this.keep = keep; this.dim = dim;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), BLANK); this.group = new THREE.Group(); this.group.add(this.mesh);
     this.kind = kind; this.draw = draw; this.mesh.userData.action = action; this.w = w; this.h = h; this.dirty = true; this.alive = false;
     if (frame === 'screen') { const b = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.06), FRAME_M); b.position.z = -0.035; this.group.add(b); b.userData.action = action;
@@ -178,12 +178,24 @@ export class Surface {
     this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = SURF.mips ? 8 : 1;
     if (!SURF.mips) { this.tex.generateMipmaps = false; this.tex.minFilter = THREE.LinearFilter; }
     SURF.alive += this.canvas.width * this.canvas.height * 4;
+    this.dropLo();
     const m = this.emissive ? new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: false }) : new THREE.MeshStandardMaterial({ map: this.tex, roughness: 0.62, metalness: 0 });
-    if (this.emissive) m.color.setScalar(0.92); else m.color.setScalar(0.9);
+    if (this.emissive) m.color.setScalar(0.92 * this.dim); else m.color.setScalar(0.9);
     this.mesh.material = m; this.alive = true; this.dirty = true;
   }
-  release(force) { if (!this.alive || (this.keep && !force)) return; SURF.alive -= this.canvas.width * this.canvas.height * 4; this.tex.dispose(); this.mesh.material.dispose(); this.mesh.material = BLANK; this.canvas.width = this.canvas.height = 0; this.canvas = this.ctx = this.tex = null; this.alive = false; }
-  render() { if (!this.alive) return; if (this.draw) { this.ctx.save(); this.ctx.setTransform(this.k, 0, 0, this.k, 0, 0); try { this.draw(this.ctx, this.pxW, this.pxH); } catch (e) { console.warn(e); } this.ctx.restore(); this.tex.needsUpdate = true; } this.dirty = false; this.t = performance.now(); }
+  // שחרור: המסך לא נשאר שחור. נשמר עותק ברזולוציה נמוכה (1/16 מהזיכרון) של התמונה האחרונה, או ציור חדש בקטן
+  release(force) {
+    if (!this.alive || (this.keep && !force)) return;
+    const lw = Math.max(48, Math.round(this.pxW / 4)), lh = Math.max(28, Math.round(this.pxH / 4)), lc = document.createElement('canvas'); lc.width = lw; lc.height = lh; const lx = lc.getContext('2d');
+    if (lx) { try { if (this.drawn) lx.drawImage(this.canvas, 0, 0, lw, lh); else if (this.draw) { lx.setTransform(lw / this.pxW, 0, 0, lh / this.pxH, 0, 0); this.draw(lx, this.pxW, this.pxH); } } catch (e) { /* ציור נכשל: נשאר רקע */ } }
+    SURF.alive -= this.canvas.width * this.canvas.height * 4; this.tex.dispose(); this.mesh.material.dispose();
+    this.dropLo(); if (lx) { this.lo = new THREE.CanvasTexture(lc); this.lo.colorSpace = THREE.SRGBColorSpace; this.lo.generateMipmaps = false; this.lo.minFilter = THREE.LinearFilter; this.loMem = lw * lh * 4; SURF.alive += this.loMem; this.mesh.material = new THREE.MeshBasicMaterial({ map: this.lo, toneMapped: false, color: new THREE.Color(0.92 * this.dim, 0.92 * this.dim, 0.92 * this.dim) }); } else this.mesh.material = BLANK;
+    this.canvas.width = this.canvas.height = 0; this.canvas = this.ctx = this.tex = null; this.alive = false; this.drawn = false;
+  }
+  // רענון העותק הקטן של מסך משוחרר (נתונים חיים ממשיכים להתעדכן גם מרחוק, בעלות זניחה)
+  refreshLo() { if (this.alive || !this.lo || !this.draw) return; const c = this.lo.image, x = c.getContext('2d'); try { x.setTransform(c.width / this.pxW, 0, 0, c.height / this.pxH, 0, 0); this.draw(x, this.pxW, this.pxH); this.lo.needsUpdate = true; } catch (e) { /* נשאר הציור הקודם */ } }
+  dropLo() { if (this.lo) { this.lo.dispose(); SURF.alive -= this.loMem || 0; if (this.mesh.material !== BLANK) this.mesh.material.dispose(); this.lo = null; this.loMem = 0; } }
+  render() { if (!this.alive) return; if (this.draw) { this.ctx.save(); this.ctx.setTransform(this.k, 0, 0, this.k, 0, 0); try { this.draw(this.ctx, this.pxW, this.pxH); } catch (e) { console.warn(e); } this.ctx.restore(); this.tex.needsUpdate = true; this.drawn = true; } this.dirty = false; this.t = performance.now(); }
 }
 // הגדרות משותפות למסכים: קנה מידה, מיפ-מאפים, וכמה זיכרון בבתים תופסים הקנבסים החיים
 export const SURF = { scale: 1, mips: true, alive: 0 };

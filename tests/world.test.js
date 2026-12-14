@@ -444,3 +444,65 @@ test('יציבות ועיצוב: אחסון מלא לא מפיל, ארכיון �
     noErrors(errors, 'יציבות ועיצוב');
   } finally { await close(); }
 });
+
+test('משרד המייסד: חדר, מסך פנורמי ומסך קיר, לוחות מחלקה, מרכז הפיקוד עם 11 לשוניות, מאגר ידע עם גרסאות וארכיון, מחקר, פגישת הנהלה ואבחון איתותים', async () => {
+  const { page, errors, close } = await openWorld();
+  try {
+    const r = await page.evaluate(async () => {
+      const w = window.__world, out = {};
+      out.office = !!w.office && w.office.spots.length === 8;
+      out.desk = !!w.W.byKind.officeDesk && !!w.W.byKind.officeWall;
+      out.depts = w.W.open.depts.length;
+      // הלוחות והמסכים מציירים בלי שגיאה
+      for (const id of ['officeDesk', 'officeWall', ...w.W.open.depts]) { const s = w.W.byKind[id]; s.ensure(); s.render(); }
+      // מרכז הפיקוד: כל לשונית נפתחת בלי שגיאת הצגה
+      w.openCommand('overview'); out.tabs = [];
+      for (const b of document.querySelectorAll('#cmd [data-tab]')) { b.click(); out.tabs.push([b.dataset.tab, !document.querySelector('#cmdBody').textContent.includes('שגיאה בהצגה'), document.querySelector('#cmdBody').textContent.length]); }
+      // מאגר ידע: הוספה, קריאה במחלקות, גרסה, ראיה, בדיקה מחקרית, ארכיון בלי מחיקה
+      const K = w.kb, x = K.add({ title: 'תיקון 61.8 במגמה עולה', content: 'במגמה עולה מעל ממוצע 200, תיקון ל-61.8% נוטה להחזיק', cat: 'פיבונאצ׳י', rule: { dir: 'long', h: 12, asset: 'all', conds: ['aboveEma200', 'fib618'] } });
+      const y = K.add({ title: 'גאן: 90 נרות', content: 'שינוי כיוון אחרי 90 נרות מקיצון' });
+      out.added = [x.status, x.stage, x.rooms.length > 0, /אין מקור/.test(x.log.map(l => l.text).join(' '))];
+      for (let i = 0; i < 12; i++) K.present(w.talk);
+      const x1 = K.itemById(x.id), y1 = K.itemById(y.id);
+      out.read = [Object.keys(x1.reads).length === x1.rooms.length, Object.keys(x1.understood).length === x1.rooms.length, Object.keys(y1.understood).length === 0, x1.status];
+      out.kbMsg = [...w.feed, ...Object.values(w.talk.rooms).flatMap(r => r.q || [])].some(m => m.kind === 'kb' && /מהמייסד/.test(m.text));
+      K.edit(y.id, { content: 'שינוי כיוון נוטה להופיע 90 נרות אחרי קיצון, בעיקר בזהב' }, 'דיוק');
+      const y2 = K.itemById(y.id); out.ver = [y2.v, y2.versions.length, y2.versions[0].content.includes('מקיצון')];
+      K.addEvidence(y.id, 'con', 'בכסף זה לא עבד בחודש שעבר');
+      K.test(x.id); let n = 0; while (w.researchRunning().length && n++ < 40) w.researchStep();
+      const x2 = K.itemById(x.id); out.tested = [x2.tests.length, x2.critique.length, ['partial', 'supported', 'refuted', 'read'].includes(x2.status), x2.stage, w.studies().length];
+      await K.archive(y.id, true); const y3 = K.itemById(y.id); out.arch = [!!y3, y3.archived, K.list().some(q => q.id === y.id), K.list({ archived: true }).some(q => q.id === y.id)];
+      out.cov = K.coverage().funnel;
+      // פגישת הנהלה: כל ראשי המחלקות, דוחות מיידיים, פרוטוקול נשמר ונמצא בחיפוש
+      const m = w.meet('all', 'זהב');
+      out.meet = [m.reports.length, m.reports.every(q => q.status && q.work && Array.isArray(q.findings) && q.topic), m.walk.filter(q => q.ok).length, JSON.parse(localStorage.getItem('mdw.meetings')).length, (await import('./js/meetings.js')).meetings('זהב').length];
+      out.walk = w.walkers.filter(q => q.walking.w.kind === 'meeting').length;
+      // אבחון: שרשרת של 5 שלבים, סיבות, קלאסית בלי נתונים = אין מקור
+      const D = w.worldDiag('BTC'); out.diag = [D.ok, D.steps.length, D.why.length > 0, D.rows.length > 10, typeof D.sim.text];
+      out.gate = w.classicGate(); out.checks = w.learningChecks().length;
+      out.conv = w.insight.conversations({ span: 'hour' }).n; out.audit = w.insight.auditLog().length;
+      out.bad = [...document.querySelectorAll('#cmdBody')].map(e => e.textContent).filter(t => /undefined|NaN|\[object/.test(t));
+      w.openCommand('overview'); out.bad2 = /undefined|NaN|\[object/.test(document.querySelector('#cmdBody').textContent);
+      out.errs = w.errors; return out;
+    });
+    assert.ok(r.office && r.desk, 'המשרד או המסכים חסרים');
+    assert.ok(r.depts >= 12, 'לוחות מחלקה: ' + r.depts);
+    assert.strictEqual(r.tabs.length, 11); for (const [t, ok, len] of r.tabs) assert.ok(ok && len > 40, 'לשונית ' + t);
+    assert.deepStrictEqual(r.added, ['received', 3, true, true]);
+    assert.deepStrictEqual(r.read, [true, true, true, 'read'], 'קריאה והבנה: ' + JSON.stringify(r.read));
+    assert.ok(r.kbMsg, 'אין הודעת ידע מהמייסד בחדר');
+    assert.deepStrictEqual(r.ver, [2, 1, true]);
+    assert.ok(r.tested[0] === 1 && r.tested[1] === 1 && r.tested[2] && r.tested[3] === 8 && r.tested[4] >= 1, 'מחקר: ' + JSON.stringify(r.tested));
+    assert.deepStrictEqual(r.arch, [true, true, false, true], 'ארכיון בלי מחיקה');
+    assert.ok(r.cov.available >= 17 && r.cov.understood >= 1 && r.cov.validated <= r.cov.applied, 'כיסוי: ' + JSON.stringify(r.cov));
+    assert.ok(r.meet[0] >= 12 && r.meet[1] && r.meet[3] >= 1 && r.meet[4] >= 1, 'פגישה: ' + JSON.stringify(r.meet));
+    assert.ok(r.meet[2] >= 1 && r.walk >= 1, 'אף נציג לא יצא למשרד');
+    assert.deepStrictEqual(r.diag, [true, 5, true, true, 'string']);
+    assert.ok(!r.gate.ok && /אין/.test(r.gate.why), 'קלאסית בלי נתונים');
+    assert.strictEqual(r.checks, 3);
+    assert.ok(r.conv > 0 && r.audit > 0);
+    assert.deepStrictEqual(r.bad, []); assert.ok(!r.bad2);
+    assert.deepStrictEqual(r.errs, []);
+    noErrors(errors, 'משרד המייסד');
+  } finally { await close(); }
+});

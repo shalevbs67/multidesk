@@ -285,7 +285,7 @@ export class Talk {
     return this.walkTo(from, to, asset, q(a), 'שאלה', `${nm(to)} ${G(agentById(to), 'יודע', 'יודעת')} את זה יותר טוב ממני`);
   }
   arrive(w) {
-    if (w.kind === 'council' || w.kind === 'supervise') { if (this.onArrive) this.onArrive(w); return; }
+    if (w.kind === 'council' || w.kind === 'supervise' || w.kind === 'meeting') { if (this.onArrive) this.onArrive(w); return; }
     const v = viewOf(w.to, w.asset), F = agentById(w.from), T = agentById(w.to), room = w.toRoom;
     this.rooms[room].hold = 1;
     this.say(room, w.from, 'ask', j(`${nm(w.to)}, ${w.q}`), { to: w.to, asset: w.asset, visitor: true });
@@ -296,7 +296,7 @@ export class Talk {
   }
   back(w) {
     this.busy.delete(w.from);
-    if (w.kind === 'council' || w.kind === 'supervise') return;
+    if (w.kind === 'council' || w.kind === 'supervise' || w.kind === 'meeting') return;
     const v = viewOf(w.to, w.asset);
     this.say(w.fromRoom, w.from, 'report', j(`חזרתי מ${roomName(w.toRoom)}. ${nm(w.to)} אומר${agentById(w.to).g === 'f' ? 'ת' : ''}:`, v.headline), { asset: w.asset });
   }

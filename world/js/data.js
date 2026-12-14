@@ -18,6 +18,8 @@ export const byId = id => ASSETS.find(a => a.id === id);
 const state = {};              // id -> {k5,k1h,src,live,price,chg,rep5,rep1h,updated,err}
 export const market = state;
 export let morning = null;     // analyses.json
+// טקסטים מניתוח הבוקר מוצגים בהודעות הסוכנים: בלי סוגריים מיותרים. רק העתק בזיכרון, הקובץ לא משתנה
+const unparenDeep = v => typeof v === 'string' ? v.replace(/\s*\(([^)]*)\)/g, ' $1') : Array.isArray(v) ? v.map(unparenDeep) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unparenDeep(x)])) : v;
 const listeners = new Set();
 export const onMarket = f => listeners.add(f);
 const emit = id => listeners.forEach(f => { try { f(id); } catch (e) { console.error(e); } });
@@ -96,7 +98,7 @@ async function tick(a) {
 }
 
 export async function loadMorning() {
-  try { morning = await getJSON('../analyses.json?ts=' + Math.floor(Date.now() / 6e4)); } catch (e) { morning = null; }
+  try { morning = unparenDeep(await getJSON('../analyses.json?ts=' + Math.floor(Date.now() / 6e4))); } catch (e) { morning = null; }
   return morning;
 }
 
