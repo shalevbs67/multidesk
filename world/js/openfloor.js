@@ -2,7 +2,7 @@
 // קירות עץ לחדרים עם מסכים עליהם, ספרייה, שורות שולחנות מחשב מסודרות, פינות ישיבה עם ספה ובר משקאות,
 // ועמודי מסכים מפוזרים עם מפות חום, נזילות, ליקווידציות והיצע וביקוש. החדרים עצמם נשארים כמו שהיו.
 import * as THREE from '../vendor/three.bundle.js';
-import { ROOMS, roomAt, roomById, EXITS, PLATE, WALL_H, Surface, mergeSimple, doorInside } from './scene.js';
+import { ROOMS, roomAt, roomById, EXITS, PLATE, WALL_H, Surface, mergeSimple, doorInside, portalHalf } from './scene.js';
 import { MAT, woodTex } from './rendering/palette.js';
 import { RB, BOX, CYL, template, place, single } from './architecture/kit.js';
 import { desk, taskChair, monitorSet, sofa, coffeeTable, planter, lounge, pendant, meetingTable } from './architecture/furniture.js';
@@ -48,7 +48,7 @@ export function buildOpen(scene, W, S) {
   }
 
   // ---------- רצפה, תקרה ופסי אור ----------
-  const fm = MAT.oak().clone(); fm.map = fm.map.clone(); fm.map.needsUpdate = true; fm.map.repeat.set(pw / 2.2, pd / 2.2); fm.envMapIntensity = 0.25; fm.roughness = 0.5;
+  const fm = MAT.oak().clone(); fm.map = fm.map.clone(); fm.map.needsUpdate = true; fm.map.repeat.set(pw / 2.2, pd / 2.2); fm.envMapIntensity = 0.25; fm.roughness = 0.68;
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(pw, pd), fm); fl.rotation.x = -PI / 2; fl.position.set(cx, -0.012, cz); fl.receiveShadow = true; fl.userData.floor = true; G.add(fl); W.clickables.push(fl);
   const ce = new THREE.Mesh(new THREE.PlaneGeometry(pw, pd), MAT.wall()); ce.rotation.x = PI / 2; ce.position.set(cx, WALL_H + 0.01, cz); G.add(ce);
   {
@@ -76,7 +76,8 @@ export function buildOpen(scene, W, S) {
   // ---------- יציאות מהחדרים: משקוף ושלט עם שם החדר מבחוץ ----------
   for (const e of EXITS) {
     const r = roomById(e.a), [ox, oz] = doorInside(e, 'open', 0.13), nx = Math.sign(ox - e.x), nz = Math.sign(oz - e.z), horiz = nz !== 0;
-    const fr = template([[BOX(horiz ? 0.08 : 0.28, 2.7, horiz ? 0.28 : 0.08), MAT.metalDark(), [horiz ? -1.2 : 0, 1.35, horiz ? 0 : -1.2]], [BOX(horiz ? 0.08 : 0.28, 2.7, horiz ? 0.28 : 0.08), MAT.metalDark(), [horiz ? 1.2 : 0, 1.35, horiz ? 0 : 1.2]], [BOX(horiz ? 2.48 : 0.28, 0.08, horiz ? 0.28 : 2.48), MAT.metalDark(), [0, 2.7, 0]]]);
+    const half = portalHalf(e);
+    const fr = template([[BOX(horiz ? 0.08 : 0.28, 2.7, horiz ? 0.28 : 0.08), MAT.metalDark(), [horiz ? -half : 0, 1.35, horiz ? 0 : -half]], [BOX(horiz ? 0.08 : 0.28, 2.7, horiz ? 0.28 : 0.08), MAT.metalDark(), [horiz ? half : 0, 1.35, horiz ? 0 : half]], [BOX(horiz ? 2 * half + 0.08 : 0.28, 0.08, horiz ? 0.28 : 2 * half + 0.08), MAT.metalDark(), [0, 2.7, 0]]]);
     single(G, fr, e.x, 0, e.z, 0);
     const sf = new Surface(1.9, 0.55, 640, 186, { frame: 'none', keep: true, draw: (c, w, h) => D.sign(c, w, h, r.name, r.sub, r.color) });
     sf.render(); sf.group.position.set(e.x + nx * 0.13, 3.25, e.z + nz * 0.13); sf.group.rotation.y = Math.atan2(nx, nz); sf.mesh.userData.action = { type: 'goto', room: e.a }; G.add(sf.group); W.clickables.push(sf.mesh);
@@ -132,7 +133,7 @@ export function buildOpen(scene, W, S) {
   function live(kind, x, y, z, ry, w = 3.2, h = 1.8) {
     const dep = kind.startsWith('dept:') && kind.slice(5), [title, draw, action] = dep ? [`לוח המחלקה: ${roomById(dep).name}`, (c, w2, h2) => deptBoard(c, w2, h2, dep)] : LIVE[kind], id = 'open_' + (dep ? 'dept_' + dep : kind) + '_' + (nScr++);
     if (dep) W.open.depts.push(id);
-    const px = w >= 3 ? 1024 : 768, sf = new Surface(w, h, px, Math.round(px * h / w), { frame: 'none', draw });
+    const px = w >= 3 ? 1536 : 1024, sf = new Surface(w, h, px, Math.round(px * h / w), { frame: 'none', draw });
     const fr = new THREE.Mesh(RB(w + 0.08, h + 0.08, 0.05, 0.01), MAT.metalDark()); fr.position.z = -0.03; sf.group.add(fr);
     W.surfaceOn(G, sf, x, y, z, ry); sf.id = id; sf.title = title; const act = action || { type: 'surface', id }; sf.mesh.userData.action = act; W.byKind[id] = sf; W.liveIds.push(id); W.open.screens.push(id);
     return sf;
@@ -223,10 +224,12 @@ export function buildOpen(scene, W, S) {
   // ===== צפון: ספרייה, שורות שולחנות, לאונג׳ ובר =====
   library(-33, -19, -31.2); readTable(-30, -35.6); readTable(-22.5, -35.6); readTable(-26, -27.2);
   rugAt(-26, -35.6, 12, 3.4, '#8C8676');
-  deskRows([...row(-8, 6, -35.4, 0), ...row(-8, 6, -32.2, 0), ...row(-8, 6, -29, 0), ...row(3.6, 6, -35.4, 0), ...row(3.6, 6, -32.2, 0), ...row(3.6, 6, -29, 0)]);
+  // Two collaborative banks, with a broad central aisle and opposing seats.
+  deskRows([...row(-8, 4, -34.5, 0, 2.0), ...row(-8, 4, -32.9, PI, 2.0), ...row(4, 4, -34.5, 0, 2.0), ...row(4, 4, -32.9, PI, 2.0)]);
+  rugAt(-5, -33.7, 8.8, 4.4, '#a9a69d'); rugAt(7, -33.7, 8.8, 4.4, '#a9a69d');
   bar(35, -35.8, 0, 6); loungeSet(28.5, -30.5, 0); loungeSet(40, -29.5, PI / 2, '#7E8A86', '#3F4A54');
   // ===== מזרח =====
-  deskRows([...row(28, 5, -22.5, 0), ...row(28, 5, -19.3, 0)], '#24465E');
+  deskRows([...row(28, 5, -22.5, 0), ...row(28, 5, -20.9, PI)], '#24465E');
   totem(36.5, -4.5, -PI / 2, 'heat'); totem(36.5, 4.5, -PI / 2, 'liq'); loungeSet(41.5, 0, -PI / 2, '#8A8F87', '#66503E');
   library(37, 41.2, 13.5); library(37, 41.2, 19); readTable(39.5, 25, PI / 2);
   deskRows([...row(23, 5, 11, PI), ...row(23, 5, 14.2, PI)]);
@@ -234,7 +237,8 @@ export function buildOpen(scene, W, S) {
   // ===== דרום: לאונג׳ ובר מרכזי, ספרייה, שולחנות =====
   bar(0, 42.6, PI, 7); loungeSet(-5.5, 36.8, PI); loungeSet(5.5, 36.8, PI, '#7E8A86', '#3F4A54');
   library(-33, -21, 39.5); readTable(-27, 35.2); readTable(-21, 35.2);
-  deskRows([...row(13, 6, 36.2, PI), ...row(13, 6, 39.4, PI), ...row(13, 6, 42.6, PI)]);
+  deskRows([...row(13, 5, 37.2, 0, 2), ...row(13, 5, 38.8, PI, 2)]);
+  rugAt(17, 38, 10.4, 4.4, '#a9a69d');
   // ===== מערב =====
   totem(-30, -16, PI / 2, 'sd'); totem(-30, -10, PI / 2, 'depth'); loungeSet(-31, 2.5, PI / 2);
   deskRows([...colm(-33, 18, 6, PI / 2), ...colm(-29.6, 18, 6, PI / 2)], '#24465E');

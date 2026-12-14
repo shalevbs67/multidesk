@@ -55,36 +55,30 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe3f2'); 
 const camera = new THREE.PerspectiveCamera(68, 1, 0.05, 1000);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.32;
-scene.add(new THREE.HemisphereLight('#dceeff', '#8d8a78', 0.85));
-const sun = new THREE.DirectionalLight('#fff2dc', 1.5); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4; scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight('#dceeff', '#b5afa1', 1.05));
+const sun = new THREE.DirectionalLight('#fff2dc', 1.8); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4; scene.add(sun, sun.target);
 // מאגר אורות קבוע: מזיזים אותם לחדר הנוכחי במקום להדליק ולכבות (בלי קימפול מחדש של שיידרים)
 const lights = [0, 1, 2].map(i => { const l = new THREE.PointLight(i ? '#ffe6cc' : '#fff1de', i ? 6 : 14, i ? 12 : 16, 1.6); scene.add(l); return l; });
 
-let composer = null, bloom = null, dyn = 1, prBase = 1;
+let composer = null, dyn = 1, prBase = 1;
 function setupQuality() {
   // מסכים: בנייד רזולוציה נמוכה יותר ובלי מיפ-מאפים, כדי לא לעבור את תקרת הזיכרון של הדפדפן
-  const sc = quality === 'high' ? (isTouch ? 0.8 : 1) : quality === 'medium' ? (isTouch ? 0.6 : 0.8) : (isTouch ? 0.45 : 0.6);
+  const sc = quality === 'high' ? (isTouch ? 0.9 : 1.15) : quality === 'medium' ? (isTouch ? 0.7 : 0.9) : (isTouch ? 0.45 : 0.6);
   const mips = quality === 'high' && !isTouch;
   if (sc !== SURF.scale || mips !== SURF.mips) {
     SURF.scale = sc; SURF.mips = mips;
     if (typeof W !== 'undefined' && W.surfaces) W.surfaces.forEach(s => { if (s.alive) { s.release(true); s.ensure(); s.dirty = true; if (s.alive) s.render(); } });
   }
-  prBase = Math.min(devicePixelRatio || 1, quality === 'high' ? 2 : quality === 'medium' ? 1.5 : 1); dyn = 1;
-  renderer.setPixelRatio(prBase);
-  sun.castShadow = quality !== 'low'; const ms = quality === 'high' ? 2048 : 1024;
+  // Native sharp rendering, bounded by a physical-pixel budget. No bloom or extra HDR targets.
+  prBase = Math.min(devicePixelRatio || 1, quality === 'high' ? 2.5 : quality === 'medium' ? 1.75 : 1); dyn = 1;
+  sun.castShadow = quality !== 'low'; const ms = quality === 'high' ? Math.min(4096, renderer.capabilities.maxTextureSize, isTouch ? 2048 : 4096) : 1024;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-  if (quality === 'high') {
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-    composer = new THREE.EffectComposer(renderer, rt);
-    composer.addPass(new THREE.RenderPass(scene, camera));
-    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.26, 0.85); composer.addPass(bloom);
-    composer.addPass(new THREE.OutputPass());
-  } else composer = null;
+  composer = null;
   resize(); renderer.shadowMap.needsUpdate = true;
   document.getElementById('qBtn').textContent = { high: 'איכות: HD+', medium: 'איכות: HD', low: 'איכות: חסכוני' }[quality];
 }
 function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(prBase * dyn); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 80 : 68; camera.updateProjectionMatrix();
+  const w = innerWidth, h = innerHeight; const budget = isTouch ? 2200000 : 5500000; renderer.setPixelRatio(Math.min(prBase * dyn, Math.sqrt(budget / Math.max(1, w * h)))); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 74 : 60; camera.updateProjectionMatrix();
   if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
 }
 addEventListener('resize', resize);

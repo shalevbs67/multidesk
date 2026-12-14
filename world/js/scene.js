@@ -33,6 +33,8 @@ export const DOORS = [
 export const PLATE = { x1: -37, x2: 45, z1: -39, z2: 45 };
 export const EXITS = [['evo', -23, -13], ['lab', -19, 0], ['memory', -19, 13], ['arena', -13, 31], ['academy', 0, 31], ['perf', 13, 31], ['protect', 19, 13], ['council', 31, 0], ['signals', 23, -13]]
   .map(([a, x, z]) => ({ a, b: 'open', x, z, exit: true }));
+// Preserve logical doors and routes; widen only public openings, not the council.
+export const portalHalf = d => d.exit && d.a !== 'council' ? 1.8 : 1.2;
 export const roomById = id => ROOMS.find(r => r.id === id);
 export const roomAt = (x, z) => ROOMS.find(r => x > r.x1 && x < r.x2 && z > r.z1 && z < r.z2) || null;
 export const center = r => [(r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2];
@@ -220,7 +222,7 @@ export function buildWorld(scene) {
     // רצפה בחומרים של קומות המשרדים: אלון, אבן בהירה, שטיח אריחים או שיש, ורשת עדינה בצבע החדר
     const fm = roomFloor(r.floor, w, d);
     const gt = gridTex().clone(); gt.needsUpdate = true; gt.repeat.set(w / 2, d / 2);
-    fm.emissiveMap = gt; fm.emissive = new THREE.Color(r.color); fm.emissiveIntensity = 0.12;
+    fm.emissiveMap = gt; fm.emissive = new THREE.Color(r.color); fm.emissiveIntensity = 0.025;
     const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fm); f.rotation.x = -Math.PI / 2; f.position.set(cx, 0, cz); f.receiveShadow = true; f.userData.floor = true; statics.add(f); W.clickables.push(f);
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilM); ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, WALL_H, cz); statics.add(ceil);
     // פנלי אור: מאוחדים לרשת אחת לכל חדר
@@ -229,7 +231,7 @@ export function buildWorld(scene) {
     for (let i = 1; i < nLines; i++) { const p = new THREE.PlaneGeometry(alongX ? L : 0.11, alongX ? 0.11 : L); p.rotateX(Math.PI / 2); const off = (alongX ? r.z1 : r.x1) + i * (alongX ? d : w) / nLines; p.translate(alongX ? cx : off, WALL_H - 0.01, alongX ? off : cz); geos.push(p); }
     [[cx, r.z1 + 0.9, w - 1.8, 0.05], [cx, r.z2 - 0.9, w - 1.8, 0.05], [r.x1 + 0.9, cz, 0.05, d - 1.8], [r.x2 - 0.9, cz, 0.05, d - 1.8]].forEach(([x, z, a, b]) => { const p = new THREE.PlaneGeometry(a, b); p.rotateX(Math.PI / 2); p.translate(x, WALL_H - 0.012, z); geos.push(p); });
     if (geos.length) statics.add(new THREE.Mesh(mergeSimple(geos), panelM));
-    const strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(r.color), toneMapped: false }), sg = []; W.strips[r.id] = { mat: strip, base: new THREE.Color(r.color) };
+    const strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(r.color).lerp(new THREE.Color('#d8d5cc'), 0.75), toneMapped: false }), sg = []; W.strips[r.id] = { mat: strip, base: new THREE.Color(r.color) };
     [[cx, r.z1 + 0.06, w, 0], [cx, r.z2 - 0.06, w, 0], [r.x1 + 0.06, cz, d, 1], [r.x2 - 0.06, cz, d, 1]].forEach(([x, z, len, rot]) => { const b = new THREE.BoxGeometry(rot ? 0.04 : len, 0.04, rot ? len : 0.04); b.translate(x, WALL_H - 0.08, z); sg.push(b); });
     G.add(new THREE.Mesh(mergeSimple(sg), strip));
   }
@@ -258,8 +260,8 @@ export function buildWorld(scene) {
     for (const iv of ivs) { const m = merged[merged.length - 1]; if (m && iv[0] <= m[1] + 0.01) m[1] = Math.max(m[1], iv[1]); else merged.push([...iv]); }
     const horiz = k[0] === 'h', c = +k.slice(1);
     for (const [a0, a1] of merged) {
-      const doors = [...DOORS, ...EXITS].filter(d => horiz ? Math.abs(d.z - c) < 0.01 && d.x > a0 && d.x < a1 : Math.abs(d.x - c) < 0.01 && d.z > a0 && d.z < a1).map(d => horiz ? d.x : d.z).sort((p, q) => p - q);
-      const cuts = [a0]; doors.forEach(p => cuts.push(p - 1.2, p + 1.2)); cuts.push(a1);
+      const doors = [...DOORS, ...EXITS].filter(d => horiz ? Math.abs(d.z - c) < 0.01 && d.x > a0 && d.x < a1 : Math.abs(d.x - c) < 0.01 && d.z > a0 && d.z < a1).map(d => ({ p: horiz ? d.x : d.z, half: portalHalf(d) })).sort((a, b) => a.p - b.p);
+      const cuts = [a0]; doors.forEach(({p, half}) => cuts.push(p - half, p + half)); cuts.push(a1);
       for (let i = 0; i < cuts.length; i += 2) {
         const a = cuts[i], b = cuts[i + 1]; if (b - a < 0.01) continue; const mid = (a + b) / 2;
         // חלוקה לקטעים: קטע עם חדר משני הצדדים = זכוכית חלבית, קטע חיצוני = קיר כהה
@@ -273,7 +275,7 @@ export function buildWorld(scene) {
         const bg = new THREE.BoxGeometry(horiz ? b - a : 0.24, 0.12, horiz ? 0.24 : b - a); bg.translate(horiz ? mid : c, 0.06, horiz ? c : mid); baseGeos.push(bg);
         if (horiz) addCol(a - 0.12, c - 0.12, b + 0.12, c + 0.12); else addCol(c - 0.12, a - 0.12, c + 0.12, b + 0.12);
       }
-      for (const p of doors) { const top = 2.7, g = new THREE.BoxGeometry(horiz ? 2.4 : 0.2, WALL_H - top, horiz ? 0.2 : 2.4); g.translate(horiz ? p : c, top + (WALL_H - top) / 2, horiz ? c : p); wallGeos.push(boxUV(g, 2.4)); }
+      for (const {p, half} of doors) { const top = 2.7, g = new THREE.BoxGeometry(horiz ? 2 * half : 0.2, WALL_H - top, horiz ? 0.2 : 2 * half); g.translate(horiz ? p : c, top + (WALL_H - top) / 2, horiz ? c : p); wallGeos.push(boxUV(g, 2.4)); }
     }
   }
   const walls = new THREE.Mesh(mergeSimple(wallGeos), wallMat); walls.castShadow = true; walls.receiveShadow = true; statics.add(walls);
