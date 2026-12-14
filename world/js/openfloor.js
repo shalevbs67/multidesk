@@ -78,7 +78,7 @@ export function buildOpen(scene, W, S) {
     const r = roomById(e.a), [ox, oz] = doorInside(e, 'open', 0.13), nx = Math.sign(ox - e.x), nz = Math.sign(oz - e.z), horiz = nz !== 0;
     const half = portalHalf(e);
     const fr = template([[BOX(horiz ? 0.08 : 0.28, 2.7, horiz ? 0.28 : 0.08), MAT.metalDark(), [horiz ? -half : 0, 1.35, horiz ? 0 : -half]], [BOX(horiz ? 0.08 : 0.28, 2.7, horiz ? 0.28 : 0.08), MAT.metalDark(), [horiz ? half : 0, 1.35, horiz ? 0 : half]], [BOX(horiz ? 2 * half + 0.08 : 0.28, 0.08, horiz ? 0.28 : 2 * half + 0.08), MAT.metalDark(), [0, 2.7, 0]]]);
-    single(G, fr, e.x, 0, e.z, 0);
+    // Open passage; retain navigation sign.
     const sf = new Surface(1.9, 0.55, 640, 186, { frame: 'none', keep: true, draw: (c, w, h) => D.sign(c, w, h, r.name, r.sub, r.color) });
     sf.render(); sf.group.position.set(e.x + nx * 0.13, 3.25, e.z + nz * 0.13); sf.group.rotation.y = Math.atan2(nx, nz); sf.mesh.userData.action = { type: 'goto', room: e.a }; G.add(sf.group); W.clickables.push(sf.mesh);
   }

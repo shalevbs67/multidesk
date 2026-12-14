@@ -9,6 +9,7 @@ import { UI } from './ui.js';
 import { animate, setPose, IDLE } from './people.js';
 import { buildOpen, redrawOpen } from './openfloor.js';
 import { buildCrowd } from './crowd.js';
+import { buildStands } from './stands.js';
 import { buildOffice, OFFICE, inOffice } from './office.js';
 import { bindWorld, flushLog, audit } from './insight.js';
 import * as KB from './fkb.js';
@@ -64,19 +65,19 @@ const lights = [0, 1, 2].map(i => { const l = new THREE.PointLight(i ? '#ffe6cc'
 let composer = null, dyn = 1, prBase = 1;
 function setupQuality() {
   // מסכים: בנייד רזולוציה נמוכה יותר ובלי מיפ-מאפים, כדי לא לעבור את תקרת הזיכרון של הדפדפן
-  const sc = quality === 'high' ? (isTouch ? 0.9 : 1.15) : quality === 'medium' ? (isTouch ? 0.7 : 0.9) : (isTouch ? 0.45 : 0.6);
-  const mips = quality === 'high' && !isTouch;
+  const sc = quality === 'medium' ? (isTouch ? 0.7 : 0.9) : (isTouch ? 0.45 : 0.6);
+  const mips = false;
   if (sc !== SURF.scale || mips !== SURF.mips) {
     SURF.scale = sc; SURF.mips = mips;
     if (typeof W !== 'undefined' && W.surfaces) W.surfaces.forEach(s => { if (s.alive) { s.release(true); s.ensure(); s.dirty = true; if (s.alive) s.render(); } });
   }
   // Native sharp rendering, bounded by a physical-pixel budget. No bloom or extra HDR targets.
-  prBase = Math.min(devicePixelRatio || 1, quality === 'high' ? 2.5 : quality === 'medium' ? 1.75 : 1); dyn = 1;
-  sun.castShadow = quality !== 'low'; const ms = quality === 'high' ? Math.min(4096, renderer.capabilities.maxTextureSize, isTouch ? 2048 : 4096) : 1024;
+  prBase = Math.min(devicePixelRatio || 1, quality === 'medium' ? 1.75 : 1); dyn = 1;
+  sun.castShadow = quality !== 'low'; const ms = quality === 'medium' ? Math.min(2048, renderer.capabilities.maxTextureSize) : 512;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   composer = null;
   resize(); renderer.shadowMap.needsUpdate = true;
-  document.getElementById('qBtn').textContent = { high: 'איכות: HD+', medium: 'איכות: HD', low: 'איכות: חסכוני' }[quality];
+  document.getElementById('qBtn').textContent = { medium: 'איכות: HD', low: 'איכות: חסכוני' }[quality];
 }
 function resize() {
   const w = innerWidth, h = innerHeight; const budget = isTouch ? 2200000 : 5500000; renderer.setPixelRatio(Math.min(prBase * dyn, Math.sqrt(budget / Math.max(1, w * h)))); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 74 : 60; camera.updateProjectionMatrix();
@@ -102,6 +103,8 @@ buildOpen(scene, W, S);
 W.crowd = buildCrowd(W.openGroup, W.open.spots, quality === 'low' ? 0.5 : isTouch ? 0.72 : 0.86);
 // משרד המייסד: בפינה הדרום-מזרחית של הקומה הפתוחה
 buildOffice(W.openGroup, W, S);
+// מתחם פתוח: מעמדים עצמאיים למסכים שהיו על קירות שהוסרו
+W.standInfo = buildStands(scene, W);
 const player = new Player(camera, canvas, W);
 scene.updateMatrixWorld(true);
 setRoomNames(Object.fromEntries(ROOMS.map(r => [r.id, r.name])));
@@ -387,7 +390,7 @@ function detectChanges() {
 function telemetry() {
   const rn = id => (roomById(id) || {}).name || id;
   const u = usage();
-  return { fps: Math.round(fps.v), quality: { high: 'HD+', medium: 'HD', low: 'חסכוני' }[quality], dyn, paused: talk.paused, mem: Math.round(SURF.alive / 1048576), scale: SURF.scale, store: { world: Math.round(u.world / 1024), classic: Math.round(u.classic / 1024), total: Math.round(u.total / 1024) }, lost: ctxLost,
+  return { fps: Math.round(fps.v), quality: { medium: 'HD', low: 'חסכוני' }[quality], dyn, paused: talk.paused, mem: Math.round(SURF.alive / 1048576), scale: SURF.scale, store: { world: Math.round(u.world / 1024), classic: Math.round(u.classic / 1024), total: Math.round(u.total / 1024) }, lost: ctxLost,
     walkers: walkers.map(r => { const w = r.walking.w; return `${r.ag.name}: ${r.walking.phase === 'back' ? 'חוזר ל' + rn(r.room) : r.walking.phase === 'talk' ? 'מדבר ב' + rn(w.toRoom) : 'בדרך מ' + rn(w.fromRoom || r.room) + ' ל' + rn(w.toRoom)}${w.kind === 'council' ? ', נציג למועצה' : w.kind === 'supervise' ? ', סבב מפקח' : ''}`; }) };
 }
 // מה מוצג במרכז השולחן של חדר
@@ -469,7 +472,7 @@ player.onTap = (x, y) => {
   else if (a.type === 'goto') { ui.close(); player.gotoRoom(a.room); }
   else if (a.type === 'seat') { player.sitAt(a.seat); player.lookAt(W.table.x, 1.0, W.table.z); }
   else if (a.type === 'poster') ui.poster(a);
-  else if (a.type === 'command') openCommand();
+  else if (a.type === 'command') openCommand(a.tab);
   else if (a.type === 'fold') { const f = fx.toggleFold(a.room); ui.toast(f ? 'מסכי מרכז השולחן מקופלים. לחיצה נוספת פותחת' : 'מסכי מרכז השולחן פתוחים'); }
   else if (ui[a.type]) ui[a.type](a);
 };
@@ -530,14 +533,14 @@ function openVisible() {
   const px = player.pos.x, pz = player.pos.z, near = EXITS.filter(e => Math.hypot(e.x - px, e.z - pz) < 18).map(e => e.a), key = near.join();
   if (key === openKey) return; openKey = key;
   visible = new Set([...(curRoom ? [curRoom.id] : []), ...near, 'open']);
-  for (const [id, g] of Object.entries(W.roomGroups)) g.visible = visible.has(id);
+  for (const [id, g] of Object.entries(W.roomGroups)) g.visible = true;
   W.agents.forEach(a => { if (visible.has(a.room)) ensureTag(a); });
   W.surfaces.forEach(s => { if (visible.has(s.room) && s.group.getWorldPosition(_v).distanceTo(camera.position) < 22) { s.ensure(); if (s.dirty && s.alive) s.render(); releaseT[s.id] = 0; } });
 }
 function setRoom(r) {
   openKey = '';
   curRoom = r; visible = new Set([r.id, ...neighbors(r.id), 'open']);
-  for (const [id, g] of Object.entries(W.roomGroups)) g.visible = visible.has(id);
+  for (const [id, g] of Object.entries(W.roomGroups)) g.visible = true;
   W.agents.forEach(a => { if (visible.has(a.room)) ensureTag(a); });
   W.surfaces.forEach(s => { if (visible.has(s.room)) { s.ensure(); if (s.dirty) s.render(); releaseT[s.id] = 0; } });
   assignScreens(r.id);
@@ -626,7 +629,7 @@ function step() {
   if (acc.kb > 25) { acc.kb = 0; if (window.__world.ready && !talk.paused) KB.present(talk); }
   if (acc.off > 3) { acc.off = 0; const n = ++offN; if (W.byKind.officeDesk) W.byKind.officeDesk.dirty = true; if (W.byKind.officeClock) W.byKind.officeClock.dirty = true; if (n % 2 === 0 && W.byKind.officeWall) W.byKind.officeWall.dirty = true; if (n % 4 === 1) W.open.depts.forEach(id => W.byKind[id] && (W.byKind[id].dirty = true)); officeLabel(); }
   // צללים: לא בכל פריים
-  if (sun.castShadow && acc.shadow > (quality === 'high' ? 0.1 : 0.4)) { acc.shadow = 0; renderer.shadowMap.needsUpdate = true; }
+  if (sun.castShadow && acc.shadow > 0.4) { acc.shadow = 0; renderer.shadowMap.needsUpdate = true; }
   // רזולוציה דינמית: אם הקצב יורד מתחת ל-30, מורידים קצת; כשהוא גבוה, מחזירים
   if (acc.dyn > 3 && fps.v) { acc.dyn = 0; const nd = fps.v < 28 ? Math.max(0.6, dyn - 0.1) : fps.v > 52 ? Math.min(1, dyn + 0.05) : dyn; if (nd !== dyn) { dyn = nd; resize(); } }
   ui.tick(rdt);

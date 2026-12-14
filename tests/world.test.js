@@ -418,7 +418,8 @@ test('יציבות ועיצוב: אחסון מלא לא מפיל, ארכיון �
       if (sf) { sf.release(); out.rel = !sf.alive; sf.ensure(); }
       out.tele = w.telemetry().store.classic >= 0;
       // עיצוב
-      out.glass = !!w.W.glass && w.W.glass.material.transparent;
+      // מתחם פתוח: אין מחיצות בין המחלקות, ולמשרד המייסד קירות זכוכית שקופים
+      { let panes = 0; w.W.openGroup.traverse(o => { if (o.isMesh && o.renderOrder === 3 && o.material.transparent && o.material.opacity < 0.2) panes++; }); out.glass = !w.W.glass && panes >= 3; }
       // דמויות אנושיות (לא רובוטים): ראש ופה לכל סוכן, בלי גימור רובוטי
       out.dark = w.W.agents.every(a => a.person.userData.parts.head && a.person.userData.parts.mouth && !a.person.userData.finish);
       // מפות בחדר המסחר
@@ -436,7 +437,7 @@ test('יציבות ועיצוב: אחסון מלא לא מפיל, ארכיון �
     assert.ok(r.survive, 'הלולאה לא שרדה שגיאה');
     assert.ok(r.scale > 0 && r.scale <= 1 && r.mem && r.px && r.rel, 'מסכים: ' + JSON.stringify(r));
     assert.ok(r.tele);
-    assert.ok(r.glass, 'אין קירות זכוכית');
+    assert.ok(r.glass, 'מתחם פתוח: אין מחיצות בין מחלקות, ולמשרד קירות זכוכית');
     assert.ok(r.dark, 'דמויות אנושיות לכל הסוכנים');
     assert.deepStrictEqual(r.maps, [true, true, true, true]);
     assert.ok(r.sd, 'אזורי היצע וביקוש');
@@ -445,7 +446,7 @@ test('יציבות ועיצוב: אחסון מלא לא מפיל, ארכיון �
   } finally { await close(); }
 });
 
-test('משרד המייסד: חדר, מסך פנורמי ומסך קיר, לוחות מחלקה, מרכז הפיקוד עם 11 לשוניות, מאגר ידע עם גרסאות וארכיון, מחקר, פגישת הנהלה ואבחון איתותים', async () => {
+test('משרד המייסד: חדר, מסך פנורמי ומסך קיר, לוחות מחלקה, מרכז הפיקוד עם 12 לשוניות, מאגר ידע עם גרסאות וארכיון, מחקר, פגישת הנהלה ואבחון איתותים', async () => {
   const { page, errors, close } = await openWorld();
   try {
     const r = await page.evaluate(async () => {
@@ -487,7 +488,7 @@ test('משרד המייסד: חדר, מסך פנורמי ומסך קיר, לוח
     });
     assert.ok(r.office && r.desk, 'המשרד או המסכים חסרים');
     assert.ok(r.depts >= 12, 'לוחות מחלקה: ' + r.depts);
-    assert.strictEqual(r.tabs.length, 11); for (const [t, ok, len] of r.tabs) assert.ok(ok && len > 40, 'לשונית ' + t);
+    assert.strictEqual(r.tabs.length, 12); for (const [t, ok, len] of r.tabs) assert.ok(ok && len > 40, 'לשונית ' + t);
     assert.deepStrictEqual(r.added, ['received', 3, true, true]);
     assert.deepStrictEqual(r.read, [true, true, true, 'read'], 'קריאה והבנה: ' + JSON.stringify(r.read));
     assert.ok(r.kbMsg, 'אין הודעת ידע מהמייסד בחדר');

@@ -151,7 +151,7 @@ const frostTex = () => canvasTex(256, 256, (x, w, h) => {
   x.fillStyle = '#e4ecf0'; x.fillRect(0, 0, w, h); noise(x, w, h, 9000, 0.12, true); noise(x, w, h, 6000, 0.1);
   for (let y = 0; y < h; y += 32) { x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, y, w, 14); }
 }, [2, 2]);
-export const GLASS_M = new THREE.MeshStandardMaterial({ color: '#c9d9e2', map: null, transparent: true, opacity: 0.32, roughness: 0.18, metalness: 0.25, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 });
+export const GLASS_M = new THREE.MeshStandardMaterial({ color: '#c9d9e2', map: null, transparent: true, opacity: 0.09, roughness: 0.08, metalness: 0.25, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 });
 const BLANK = new THREE.MeshBasicMaterial({ color: '#0a0f1a' });
 const EDGE_M = new THREE.MeshBasicMaterial({ color: new THREE.Color('#4fb6ff').multiplyScalar(0.75), toneMapped: false });
 // ---------- Surface: מסך או לוח. ה-canvas נוצר רק כשהחדר נראה, ומשתחרר כשמתרחקים (חיסכון בזיכרון) ----------
@@ -209,7 +209,7 @@ const BACK_M = new THREE.MeshStandardMaterial({ color: '#0c1222' });
 export function buildWorld(scene) {
   const W = { colliders: [], clickables: [], surfaces: [], agents: [], seats: [], roomGroups: {}, standing: {}, strips: {}, outerWalls: [] };
   const statics = new THREE.Group(); scene.add(statics); W.statics = statics;
-  if (!GLASS_M.map) { GLASS_M.map = frostTex(); GLASS_M.needsUpdate = true; }
+  // Clear glazing; no frosted texture.
   const wallMat = new THREE.MeshStandardMaterial({ map: slatTex(), roughness: 0.62 });
   const trimMat = MAT.metalDark();
   const addCol = (x1, z1, x2, z2) => W.colliders.push({ x1: Math.min(x1, x2), z1: Math.min(z1, z2), x2: Math.max(x1, x2), z2: Math.max(z1, z2) });
@@ -224,7 +224,7 @@ export function buildWorld(scene) {
     const gt = gridTex().clone(); gt.needsUpdate = true; gt.repeat.set(w / 2, d / 2);
     fm.emissiveMap = gt; fm.emissive = new THREE.Color(r.color); fm.emissiveIntensity = 0.025;
     const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fm); f.rotation.x = -Math.PI / 2; f.position.set(cx, 0, cz); f.receiveShadow = true; f.userData.floor = true; statics.add(f); W.clickables.push(f);
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilM); ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, WALL_H, cz); statics.add(ceil);
+    // Shared ceiling is built by openfloor.js.
     // פנלי אור: מאוחדים לרשת אחת לכל חדר
     // קווי אור ליניאריים בתקרה לאורך הציר הארוך, עם מסגרת היקפית
     const geos = [], alongX = w >= d, L = (alongX ? w : d) - 2.4, nLines = Math.max(2, Math.round((alongX ? d : w) / 3));
@@ -269,22 +269,19 @@ export function buildWorld(scene) {
         for (let j = 0; j < cutsIn.length - 1; j++) {
           const p0 = cutsIn[j], p1 = cutsIn[j + 1], pm = (p0 + p1) / 2;
           const inner = horiz ? roomAt(pm, c - 0.4) && roomAt(pm, c + 0.4) : roomAt(c - 0.4, pm) && roomAt(c + 0.4, pm);
-          if (inner) glassSeg(horiz, c, p0, p1);
-          else { const g = new THREE.BoxGeometry(horiz ? p1 - p0 : 0.2, WALL_H, horiz ? 0.2 : p1 - p0); g.translate(horiz ? (p0 + p1) / 2 : c, WALL_H / 2, horiz ? c : (p0 + p1) / 2); wallGeos.push(boxUV(g, 2.4)); W.outerWalls.push({ horiz, c, p0, p1 }); }
+          if (inner) { /* open departmental boundary */ }
+          else { W.outerWalls.push({ horiz, c, p0, p1 }); }
         }
-        const bg = new THREE.BoxGeometry(horiz ? b - a : 0.24, 0.12, horiz ? 0.24 : b - a); bg.translate(horiz ? mid : c, 0.06, horiz ? c : mid); baseGeos.push(bg);
-        if (horiz) addCol(a - 0.12, c - 0.12, b + 0.12, c + 0.12); else addCol(c - 0.12, a - 0.12, c + 0.12, b + 0.12);
       }
-      for (const {p, half} of doors) { const top = 2.7, g = new THREE.BoxGeometry(horiz ? 2 * half : 0.2, WALL_H - top, horiz ? 0.2 : 2 * half); g.translate(horiz ? p : c, top + (WALL_H - top) / 2, horiz ? c : p); wallGeos.push(boxUV(g, 2.4)); }
     }
   }
-  const walls = new THREE.Mesh(mergeSimple(wallGeos), wallMat); walls.castShadow = true; walls.receiveShadow = true; statics.add(walls);
+  const walls = new THREE.Mesh(mergeSimple(wallGeos), wallMat); walls.castShadow = true; walls.receiveShadow = true; if (wallGeos.length) statics.add(walls);
   if (glassGeos.length) {
     const gl = new THREE.Mesh(mergeSimple(glassGeos), GLASS_M); gl.renderOrder = 2; statics.add(gl); W.glass = gl;
     const mu = new THREE.Mesh(mergeSimple(mullGeos), trimMat); mu.castShadow = true; statics.add(mu);
     statics.add(new THREE.Mesh(mergeSimple(neonGeos), MAT.metal()));
   }
-  statics.add(new THREE.Mesh(mergeSimple(baseGeos), trimMat));
+  if (baseGeos.length) statics.add(new THREE.Mesh(mergeSimple(baseGeos), trimMat));
   // משקופים ושלטים
   const fr = MAT.metalDark(), frG = [];
   for (const d of DOORS) {
@@ -300,7 +297,7 @@ export function buildWorld(scene) {
       (W.lamps = W.lamps || {})[here] = (W.lamps[here] || []).concat(lamp);
     }
   }
-  statics.add(new THREE.Mesh(mergeSimple(frG), fr));
+  // Logical door signs remain; no physical doorway frames.
 
   // ---------- עזרי ריהוט ----------
   const M = {
