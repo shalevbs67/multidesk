@@ -72,20 +72,16 @@ export function deskDash(c, w, h) {
 }
 
 // ---------- מסך הקיר הגדול: גרף ענק לנכס הנבחר + מפת המחלקות ----------
-export function wallDash(c, w, h, focus) {
-  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, T.bg1); g.addColorStop(1, T.bg0); c.fillStyle = g; c.fillRect(0, 0, w, h);
-  const a = byId(focus), s = market[focus], cw = w * 0.68;
-  txt(c, `${a.name} · שעה`, w - 28, 50, { size: 34, weight: 800, color: '#fff' });
-  txt(c, s ? (s.live ? 'לייב · ' : 'באיחור · ') + (s.src || 'אין מקור') : 'טוען', w - cw + 10, 48, { size: 18, color: T.muted, align: 'left' });
-  if (s && s.k1h && s.rep1h) chart(c, w - cw + 10, 74, cw - 30, h - 104, s.k1h, { bars: 140, levels: levelsOf(s.rep1h, ['sr', 'fib']), structure: s.rep1h.st.pts.slice(-8), gaps: s.rep1h.gaps });
-  else txt(c, s ? s.src || 'אין מקור' : 'טוען…', w - cw / 2, h / 2, { size: 30, color: T.muted, align: 'center' });
-  // מפת המחלקות
-  const D = departments().filter(d => d.agents), x0 = 20, x1 = w - cw - 20, cols = 2, cellW = (x1 - x0 - 12) / cols, cellH = (h - 100) / Math.ceil(D.length / cols);
-  txt(c, 'המתחם עכשיו', x1, 50, { size: 26, weight: 800, color: '#fff' });
-  D.forEach((d, i) => { const cx = x1 - (i % cols + 1) * cellW - (i % cols) * 12, cy = 74 + Math.floor(i / cols) * cellH, hh = cellH - 10;
-    c.fillStyle = al(d.color, 0.16 + d.heat * 0.5); rr(c, cx, cy, cellW, hh, 10); c.fill(); c.strokeStyle = al(d.color, 0.7); c.lineWidth = 2; rr(c, cx, cy, cellW, hh, 10); c.stroke();
-    txt(c, fit(c, d.name, cellW - 70, 20, 700), cx + cellW - 14, cy + 30, { size: 20, weight: 700, color: '#fff' }); txt(c, d.status.icon, cx + 14, cy + 30, { size: 20, align: 'left' });
-    txt(c, d.lead ? fit(c, `${byId(d.lead.asset).name} ${stanceHe(d.lead.stance)} · עומק ${d.lead.depth}`, cellW - 28, 16) : `${d.m10} הודעות ב-10 דק׳`, cx + cellW - 14, cy + hh - 14, { size: 16, color: '#c9d6e6' }); });
+export function wallDash(c,w,h,focus) {
+  c.fillStyle='#101c2b'; c.fillRect(0,0,w,h);
+  txt(c,'מרכז ניתוחים | מחקר היסטורי',w-32,60,{size:36,weight:800,color:'#fff'});
+  txt(c,'תוצאות בדיקה בלבד · לא תחזית או המלצת מסחר',w-32,100,{size:23,color:'#b9c7d3'});
+  const rows=studies().slice(0,5), rh=(h-155)/5;
+  if(!rows.length) txt(c,'אין מחקרים שהושלמו',w/2,h/2,{size:32,align:'center',color:'#fff'});
+  rows.forEach((r,i)=>{const y=130+i*rh; c.fillStyle='#203348'; c.fillRect(24,y,w-48,rh-10);
+    txt(c,fit(c,r.title,w-100,28),w-48,y+38,{size:28,color:'#fff'});
+    txt(c,`${r.v?.he || 'אין מסקנה'} · אירועים: ${r.T?.n ?? 'אין נתון'}`,w-48,y+78,{size:22,color:'#b9c7d3'});
+  });
 }
 
 // ---------- לוח מחלקה: רק המידע הרלוונטי לחדר ----------

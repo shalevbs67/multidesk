@@ -20,7 +20,7 @@ const ST_K = { received: '', read: 'info', testing: 'warn', partial: 'warn', sup
 const STATE_HE = { active: 'פעיל', research: 'במחקר', waiting: 'ממתין', moving: 'בתנועה' };
 
 export const TABS = [
-  ['overview', 'סקירה', '◧'], ['live', 'פעילות חיה', '◉'], ['diag', 'אבחון איתותים', '⌁'], ['depts', 'מחלקות', '▦'], ['conv', 'שיחות', '⇄'], ['kb', 'מאגר ידע', '❖'],
+  ['overview', 'סקירה', '◧'], ['classic', 'המערכת הקלאסית', '▣'], ['live', 'פעילות חיה', '◉'], ['diag', 'אבחון איתותים', '⌁'], ['depts', 'מחלקות', '▦'], ['conv', 'שיחות', '⇄'], ['kb', 'מאגר ידע', '❖'],
   ['academy', 'כיסוי אקדמיה', '◔'], ['research', 'מחקר', '⚗'], ['meet', 'פגישות הנהלה', '◎'], ['health', 'בריאות', '♥'], ['audit', 'יומן ביקורת', '☰'],
 ];
 // לשוניות שמתעדכנות לבד. לשוניות עם טפסים מתעדכנות רק בפעולה, כדי לא למחוק מה שהמייסד מקליד
@@ -62,6 +62,7 @@ const agentSel = (id, cur) => `<select id="${id}"><option value="">כל הסוכ
 const assetSel = (id, cur, all) => `<select id="${id}">${all ? `<option value="all">כל 9 הנכסים</option>` : ''}${ASSETS.map(a => `<option value="${a.id}"${a.id === cur ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select>`;
 
 const VIEWS = {
+  classic() { return card('המערכת הקלאסית', '<p>פתיחה נפרדת של הממשק המקורי, ללא שינוי בקוד או בנתונים שלו.</p><a href="../index.html" target="_blank" rel="noopener noreferrer">פתיחת המערכת הקלאסית</a>'); },
   // ---------- סקירה ----------
   overview() {
     const O = I.overview(), A = O.A, kb = KB.items().filter(x => !x.archived), run = running(), cov = KB.coverage().funnel;

@@ -8,37 +8,38 @@ import { MAT, C } from './rendering/palette.js';
 import { carpet } from './architecture/upper.js';
 
 export const WALL_H = 4.2;
+// כיתות זכוכית לאורך החלונות: כל מחלקה בחדר משלה צמוד לקיר החיצוני, כמו משרד המייסד.
+// הלובי נשאר פתוח במרכז, וסביבו ספריות, בר ופינות ישיבה. מרווח של מטר לפחות בין כיתות.
 export const ROOMS = [
   { id: 'lobby', name: 'לובי', sub: 'מרכז המתחם', x1: -7, x2: 7, z1: -7, z2: 7, color: '#327C83', floor: 'stone', kind: 'lobby' },
-  { id: 'trade', name: 'חדר המסחר', sub: '14 סוכנים, הגרף והדיונים', x1: -11, x2: 11, z1: -25, z2: -7, color: '#24465E', floor: 'wood', kind: 'trade' },
-  { id: 'news', name: 'חדר החדשות', sub: 'אירועים, מאקרו, סשנים', x1: 7, x2: 19, z1: -7, z2: 7, color: '#3F7395', floor: 'carpetBlue', kind: 'round' },
-  { id: 'lab', name: 'מכונת הזמן', sub: 'אנלוגים, בדיקות עבר ושחזור', x1: -19, x2: -7, z1: -7, z2: 7, color: '#2F7F7A', floor: 'tiles', kind: 'round' },
-  { id: 'risk', name: 'חדר הסיכונים', sub: 'תנודתיות, גודל, עלויות', x1: -7, x2: 7, z1: 7, z2: 19, color: '#5E6894', floor: 'carpetRed', kind: 'round' },
-  { id: 'signals', name: 'חדר האיתותים', sub: 'איתותים, תרחישים, טריגרים', x1: 11, x2: 23, z1: -19, z2: -7, color: '#3A8A86', floor: 'tiles', kind: 'round' },
-  { id: 'evo', name: 'מעבדת האבולוציה', sub: 'אסטרטגיות שמשתפרות', x1: -23, x2: -11, z1: -19, z2: -7, color: '#665F8E', floor: 'tiles', kind: 'round' },
-  { id: 'memory', name: 'חדר הזיכרון', sub: 'לקחים ומסקנות', x1: -19, x2: -7, z1: 7, z2: 19, color: '#4C5E88', floor: 'wood', kind: 'round' },
-  { id: 'protect', name: 'הגנה על ההון', sub: 'עסקה חיה במעקב', x1: 7, x2: 19, z1: 7, z2: 19, color: '#76668F', floor: 'carpetRed', kind: 'round' },
-  { id: 'academy', name: 'האקדמיה', sub: 'מושגים עם דוגמה חיה', x1: -7, x2: 7, z1: 19, z2: 31, color: '#4A82A3', floor: 'wood', kind: 'round' },
-  { id: 'perf', name: 'ביצועים ודיוק', sub: 'מי צודק, משקלים, כיול', x1: 7, x2: 19, z1: 19, z2: 31, color: '#3B857A', floor: 'carpetBlue', kind: 'round' },
-  { id: 'arena', name: 'זירה ופרסום', sub: 'ליגת סוכנים, שיתוף', x1: -19, x2: -7, z1: 19, z2: 31, color: '#7A6693', floor: 'carpetBlue', kind: 'round' },
-  { id: 'council', name: 'אולם המועצה', sub: 'סיכום רוחבי ברגעי הכרעה', x1: 19, x2: 31, z1: -7, z2: 7, color: '#B69A65', floor: 'carpetRed', kind: 'round' },
+  { id: 'trade', name: 'חדר המסחר', sub: '14 סוכנים, הגרף והדיונים', x1: -11, x2: 11, z1: -39, z2: -21, color: '#24465E', floor: 'wood', kind: 'trade' },
+  { id: 'lab', name: 'מכונת הזמן', sub: 'אנלוגים, בדיקות עבר ושחזור', x1: -37, x2: -25, z1: -39, z2: -27, color: '#2F7F7A', floor: 'tiles', kind: 'round' },
+  { id: 'evo', name: 'מעבדת האבולוציה', sub: 'אסטרטגיות שמשתפרות', x1: -24, x2: -12, z1: -39, z2: -27, color: '#665F8E', floor: 'tiles', kind: 'round' },
+  { id: 'signals', name: 'חדר האיתותים', sub: 'איתותים, תרחישים, טריגרים', x1: 12, x2: 24, z1: -39, z2: -27, color: '#3A8A86', floor: 'tiles', kind: 'round' },
+  { id: 'news', name: 'חדר החדשות', sub: 'אירועים, מאקרו, סשנים', x1: 25, x2: 37, z1: -39, z2: -27, color: '#3F7395', floor: 'carpetBlue', kind: 'round' },
+  { id: 'council', name: 'אולם המועצה', sub: 'סיכום רוחבי ברגעי הכרעה', x1: 33, x2: 45, z1: -24, z2: -10, color: '#B69A65', floor: 'carpetRed', kind: 'round' },
+  { id: 'risk', name: 'חדר הסיכונים', sub: 'תנודתיות, גודל, עלויות', x1: 33, x2: 45, z1: -8, z2: 4, color: '#5E6894', floor: 'carpetRed', kind: 'round' },
+  { id: 'protect', name: 'הגנה על ההון', sub: 'עסקה חיה במעקב', x1: 33, x2: 45, z1: 6, z2: 18, color: '#76668F', floor: 'carpetRed', kind: 'round' },
+  { id: 'academy', name: 'האקדמיה', sub: 'מושגים עם דוגמה חיה', x1: 16, x2: 28, z1: 33, z2: 45, color: '#4A82A3', floor: 'wood', kind: 'round' },
+  { id: 'perf', name: 'ביצועים ודיוק', sub: 'מי צודק, משקלים, כיול', x1: 3, x2: 15, z1: 33, z2: 45, color: '#3B857A', floor: 'carpetBlue', kind: 'round' },
+  { id: 'memory', name: 'חדר הזיכרון', sub: 'לקחים ומסקנות', x1: -37, x2: -25, z1: -24, z2: -12, color: '#4C5E88', floor: 'wood', kind: 'round' },
+  { id: 'arena', name: 'זירה ופרסום', sub: 'ליגת סוכנים, שיתוף', x1: -37, x2: -25, z1: 22, z2: 34, color: '#7A6693', floor: 'carpetBlue', kind: 'round' },
 ];
-export const DOORS = [
-  ['lobby', 'trade', 0, -7], ['lobby', 'news', 7, 0], ['lobby', 'lab', -7, 0], ['lobby', 'risk', 0, 7],
-  ['trade', 'signals', 11, -13], ['news', 'signals', 15, -7], ['trade', 'evo', -11, -13], ['lab', 'evo', -15, -7],
-  ['risk', 'memory', -7, 13], ['lab', 'memory', -13, 7], ['risk', 'protect', 7, 13], ['news', 'protect', 13, 7],
-  ['risk', 'academy', 0, 19], ['academy', 'perf', 7, 25], ['protect', 'perf', 13, 19], ['academy', 'arena', -7, 25], ['memory', 'arena', -13, 19], ['news', 'council', 19, 0],
-].map(([a, b, x, z]) => ({ a, b, x, z }));
-// הקומה הפתוחה סביב החדרים (עקרונות הרובע): לוח קומה גדול, חלונות מסביב, ויציאות מהחדרים החיצוניים אליה
+// חדר המסחר נבנה בקואורדינטות המקוריות שלו ומוזז למקומו החדש (rooms.js)
+export const TRADE_SHIFT = { x: 0, z: -14 };
+// אין דלתות בין חדרים: כל כיתה נפתחת לקומה הפתוחה, ומשם הולכים לכל מקום
+export const DOORS = [];
 export const PLATE = { x1: -37, x2: 45, z1: -39, z2: 45 };
-export const EXITS = [['evo', -23, -13], ['lab', -19, 0], ['memory', -19, 13], ['arena', -13, 31], ['academy', 0, 31], ['perf', 13, 31], ['protect', 19, 13], ['council', 31, 0], ['signals', 23, -13]]
+export const EXITS = [['lab', -31, -27], ['evo', -18, -27], ['trade', 0, -21], ['signals', 18, -27], ['news', 31, -27], ['council', 33, -17], ['risk', 33, -2], ['protect', 33, 12], ['academy', 22, 33], ['perf', 9, 33], ['memory', -25, -18], ['arena', -25, 28]]
   .map(([a, x, z]) => ({ a, b: 'open', x, z, exit: true }));
-// Preserve logical doors and routes; widen only public openings, not the council.
 export const portalHalf = d => d.exit && d.a !== 'council' ? 1.8 : 1.2;
 export const roomById = id => ROOMS.find(r => r.id === id);
 export const roomAt = (x, z) => ROOMS.find(r => x > r.x1 && x < r.x2 && z > r.z1 && z < r.z2) || null;
 export const center = r => [(r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2];
 export const neighbors = id => DOORS.filter(d => d.a === id || d.b === id).map(d => d.a === id ? d.b : d.a);
+export const exitOf = id => EXITS.find(e => e.a === id);
+// מכשולים בקומה הפתוחה למסלולי הליכה: כיתות, משרד המייסד, בר, ספריות (נוספים בזמן הבנייה)
+export const BLOCKS = [[-1.7, -1.7, 1.7, 1.7]]; // עמוד ההולוגרמה בלובי
 
 // נקודה בתוך חדר, k מטרים מהדלת
 export function doorInside(d, roomId, k = 1.3) {
@@ -53,7 +54,6 @@ export function roomPath(from, to) {
   while (q.length) { const c = q.shift(); for (const n of neighbors(c)) if (!(n in prev)) { prev[n] = c; if (n === to) { const p = [to]; let x = c; while (x) { p.unshift(x); x = prev[x]; } return p; } q.push(n); } }
   return [from];
 }
-const doorBetween = (a, b) => DOORS.find(d => (d.a === a && d.b === b) || (d.a === b && d.b === a));
 
 // עקיפת מכשולים בתוך חדר: שולחן עגול במרכז, השולחן הארוך בחדר המסחר, עמוד ההולוגרמה בלובי
 export function localPath(roomId, a, b) {
@@ -68,30 +68,62 @@ export function localPath(roomId, a, b) {
       for (let i = 0; i <= n; i++) { const an = a0 + da * i / n; out.push([cx + Math.cos(an) * R, cz + Math.sin(an) * R]); }
     }
   } else if (r.kind === 'trade') {
-    const inZone = p => Math.abs(p[0]) < 2.9 && p[1] < -9.4 && p[1] > -22;
+    const k = r.z2 + 7, inZone = p => Math.abs(p[0]) < 2.9 && p[1] < -9.4 + k && p[1] > -22 + k;
     const sa = a[0] < 0 ? -1 : 1, sb = b[0] === 0 ? sa : (b[0] < 0 ? -1 : 1);
     if (inZone(a) || inZone(b) || sa !== sb) {
-      if (a[1] < -9.4) out.push([sa * 3, a[1]]);
-      if (sa !== sb || !(a[1] < -9.4 && b[1] < -9.4)) { out.push([sa * 3, -8.6]); out.push([sb * 3, -8.6]); }
-      if (b[1] < -9.4) out.push([sb * 3, b[1]]);
+      if (a[1] < -9.4 + k) out.push([sa * 3, a[1]]);
+      if (sa !== sb || !(a[1] < -9.4 + k && b[1] < -9.4 + k)) { out.push([sa * 3, -8.6 + k]); out.push([sb * 3, -8.6 + k]); }
+      if (b[1] < -9.4 + k) out.push([sb * 3, b[1]]);
     }
   }
   out.push(b);
   return out;
 }
-// מסלול מלא בין שתי נקודות במתחם (גם לשחקן וגם לסוכנים)
-export function route(ax, az, bx, bz) {
-  const ra = roomAt(ax, az), rb = roomAt(bx, bz);
-  if (!ra && !rb) return [[bx, bz]];
-  const near = (x, z) => EXITS.reduce((a, e) => Math.hypot(e.x - x, e.z - z) < Math.hypot(a.x - x, a.z - z) ? e : a);
-  if (!ra) { const e = near(ax, az); return [doorInside(e, 'open'), doorInside(e, e.a), ...route(...doorInside(e, e.a), bx, bz)]; }
-  if (!rb) { const e = near(bx, bz); return [...route(ax, az, ...doorInside(e, e.a)), doorInside(e, 'open'), [bx, bz]]; }
-  const rooms = roomPath(ra.id, rb.id), pts = []; let cur = [ax, az];
-  for (let i = 0; i < rooms.length - 1; i++) {
-    const d = doorBetween(rooms[i], rooms[i + 1]), p1 = doorInside(d, rooms[i]), p2 = doorInside(d, rooms[i + 1]);
-    pts.push(...localPath(rooms[i], cur, p1), p2); cur = p2;
+// מסלול בקומה הפתוחה: גרף נראוּת בין פינות הכיתות והיציאות, ועקיפת מכשולים (BLOCKS)
+const walledAt = (x, z) => { const r = roomAt(x, z); return r && r.id !== 'lobby' ? r : null; };
+const blockList = () => [...ROOMS.filter(r => r.id !== 'lobby').map(r => [r.x1 - 0.35, r.z1 - 0.35, r.x2 + 0.35, r.z2 + 0.35]), ...BLOCKS];
+function clear(a, b, L) {
+  const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.4));
+  for (const q of L) for (let i = 1; i < n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; if (x > q[0] && x < q[2] && z > q[1] && z < q[3]) return false; }
+  return true;
+}
+let NAV = null;
+function nav() {
+  const L = blockList(); if (NAV && NAV.k === L.length) return NAV;
+  const P = PLATE, inside = (x, z) => x > P.x1 + 0.6 && x < P.x2 - 0.6 && z > P.z1 + 0.6 && z < P.z2 - 0.6 && !L.some(q => x > q[0] && x < q[2] && z > q[1] && z < q[3]);
+  const pts = [];
+  for (const q of L) for (const [x, z] of [[q[0] - 0.9, q[1] - 0.9], [q[2] + 0.9, q[1] - 0.9], [q[0] - 0.9, q[3] + 0.9], [q[2] + 0.9, q[3] + 0.9]]) if (inside(x, z)) pts.push([x, z]);
+  for (const e of EXITS) pts.push(doorInside(e, 'open', 1.6));
+  const adj = pts.map(() => []);
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (clear(pts[i], pts[j], L)) { const d = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]); adj[i].push([j, d]); adj[j].push([i, d]); }
+  return (NAV = { k: L.length, pts, adj, L });
+}
+function openPath(a, b) {
+  const { pts, adj, L: L0 } = nav(), own = q => (a[0] > q[0] && a[0] < q[2] && a[1] > q[1] && a[1] < q[3]) || (b[0] > q[0] && b[0] < q[2] && b[1] > q[1] && b[1] < q[3]);
+  const L = L0.filter(q => !own(q));
+  if (clear(a, b, L)) return [b];
+  // דייקסטרה קטן: התחלה וסוף מחוברים לכל צומת שנראה מהם
+  const N = pts.length, dist = new Array(N + 1).fill(Infinity), prev = new Array(N + 1).fill(-1), done = new Array(N + 1).fill(false);
+  const toEnd = pts.map(p => clear(p, b, L) ? Math.hypot(p[0] - b[0], p[1] - b[1]) : null);
+  pts.forEach((p, i) => { if (clear(a, p, L)) dist[i] = Math.hypot(p[0] - a[0], p[1] - a[1]); });
+  for (;;) {
+    let u = -1; for (let i = 0; i <= N; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0 || u === N) break; done[u] = true;
+    for (const [v, d] of adj[u]) if (dist[u] + d < dist[v]) { dist[v] = dist[u] + d; prev[v] = u; }
+    if (toEnd[u] != null && dist[u] + toEnd[u] < dist[N]) { dist[N] = dist[u] + toEnd[u]; prev[N] = u; }
   }
-  pts.push(...localPath(rb.id, cur, [bx, bz]));
+  if (prev[N] < 0) return [b];
+  const out = [b]; for (let i = prev[N]; i >= 0; i = prev[i]) out.unshift(pts[i]);
+  return out;
+}
+// מסלול מלא בין שתי נקודות במתחם (גם לשחקן וגם לסוכנים): מהכיתה דרך היציאה, בקומה הפתוחה, ופנימה לכיתת היעד
+export function route(ax, az, bx, bz) {
+  const ra = walledAt(ax, az), rb = walledAt(bx, bz);
+  if (ra && ra === rb) return localPath(ra.id, [ax, az], [bx, bz]);
+  const pts = []; let cur = [ax, az], tgt = [bx, bz], tail = [];
+  if (ra) { const e = exitOf(ra.id), pi = doorInside(e, ra.id), po = doorInside(e, 'open'); pts.push(...localPath(ra.id, cur, pi), po); cur = po; }
+  if (rb) { const e = exitOf(rb.id), pi = doorInside(e, rb.id), po = doorInside(e, 'open'); tgt = po; tail = [pi, ...localPath(rb.id, pi, [bx, bz])]; }
+  pts.push(...openPath(cur, tgt), ...tail);
   return pts;
 }
 
@@ -151,7 +183,7 @@ const frostTex = () => canvasTex(256, 256, (x, w, h) => {
   x.fillStyle = '#e4ecf0'; x.fillRect(0, 0, w, h); noise(x, w, h, 9000, 0.12, true); noise(x, w, h, 6000, 0.1);
   for (let y = 0; y < h; y += 32) { x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, y, w, 14); }
 }, [2, 2]);
-export const GLASS_M = new THREE.MeshStandardMaterial({ color: '#c9d9e2', map: null, transparent: true, opacity: 0.32, roughness: 0.18, metalness: 0.25, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 });
+export const GLASS_M = new THREE.MeshStandardMaterial({ color: '#c9d9e2', map: null, transparent: true, opacity: 0.09, roughness: 0.08, metalness: 0.25, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 });
 const BLANK = new THREE.MeshBasicMaterial({ color: '#0a0f1a' });
 const EDGE_M = new THREE.MeshBasicMaterial({ color: new THREE.Color('#4fb6ff').multiplyScalar(0.75), toneMapped: false });
 // ---------- Surface: מסך או לוח. ה-canvas נוצר רק כשהחדר נראה, ומשתחרר כשמתרחקים (חיסכון בזיכרון) ----------
@@ -209,8 +241,7 @@ const BACK_M = new THREE.MeshStandardMaterial({ color: '#0c1222' });
 export function buildWorld(scene) {
   const W = { colliders: [], clickables: [], surfaces: [], agents: [], seats: [], roomGroups: {}, standing: {}, strips: {}, outerWalls: [] };
   const statics = new THREE.Group(); scene.add(statics); W.statics = statics;
-  if (!GLASS_M.map) { GLASS_M.map = frostTex(); GLASS_M.needsUpdate = true; }
-  const wallMat = new THREE.MeshStandardMaterial({ map: slatTex(), roughness: 0.62 });
+  // Clear glazing; no frosted texture.
   const trimMat = MAT.metalDark();
   const addCol = (x1, z1, x2, z2) => W.colliders.push({ x1: Math.min(x1, x2), z1: Math.min(z1, z2), x2: Math.max(x1, x2), z2: Math.max(z1, z2) });
   for (const r of ROOMS) { const g = new THREE.Group(); g.userData.room = r.id; scene.add(g); W.roomGroups[r.id] = g; }
@@ -224,7 +255,7 @@ export function buildWorld(scene) {
     const gt = gridTex().clone(); gt.needsUpdate = true; gt.repeat.set(w / 2, d / 2);
     fm.emissiveMap = gt; fm.emissive = new THREE.Color(r.color); fm.emissiveIntensity = 0.025;
     const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fm); f.rotation.x = -Math.PI / 2; f.position.set(cx, 0, cz); f.receiveShadow = true; f.userData.floor = true; statics.add(f); W.clickables.push(f);
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilM); ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, WALL_H, cz); statics.add(ceil);
+    // Shared ceiling is built by openfloor.js.
     // פנלי אור: מאוחדים לרשת אחת לכל חדר
     // קווי אור ליניאריים בתקרה לאורך הציר הארוך, עם מסגרת היקפית
     const geos = [], alongX = w >= d, L = (alongX ? w : d) - 2.4, nLines = Math.max(2, Math.round((alongX ? d : w) / 3));
@@ -236,55 +267,37 @@ export function buildWorld(scene) {
     G.add(new THREE.Mesh(mergeSimple(sg), strip));
   }
 
-  // קירות: איחוד של כל צלעות החדרים לפי קווים, וחיתוך פתחי דלת
-  const lines = {};
+  // קירות הכיתות: זכוכית שקופה מהרצפה עד התקרה כמו במשרד המייסד, פרופילים דקים כל 1.5 מטר,
+  // פתח כניסה עם זכוכית מעליו. צלע שיושבת על קיר המסך של הבניין לא נבנית שוב (החלון הוא הקיר).
+  const glassGeos = [], mullGeos = [], DOOR_TOP = 2.6;
+  const at = (horiz, c, pp, y, w, h, d) => { const g = new THREE.BoxGeometry(horiz ? w : d, h, horiz ? d : w); g.translate(horiz ? pp : c, y, horiz ? c : pp); return g; };
+  function pane(horiz, c, p0, p1, y0 = 0.02, y1 = WALL_H) {
+    const L = p1 - p0; if (L < 0.05) return; const mid = (p0 + p1) / 2;
+    glassGeos.push(at(horiz, c, mid, (y0 + y1) / 2, L, y1 - y0, 0.025));
+    mullGeos.push(at(horiz, c, mid, y0 + 0.04, L, 0.08, 0.07), at(horiz, c, mid, y1 - 0.03, L, 0.06, 0.07));
+    const n = Math.max(1, Math.round(L / 1.5));
+    for (let i = 0; i <= n; i++) mullGeos.push(at(horiz, c, p0 + L * i / n, (y0 + y1) / 2, 0.045, y1 - y0, 0.06));
+  }
+  const onPlate = (horiz, c) => horiz ? c === PLATE.z1 || c === PLATE.z2 : c === PLATE.x1 || c === PLATE.x2;
   for (const r of ROOMS) {
-    const add = (k, a, b) => (lines[k] = lines[k] || []).push([a, b]);
-    add('h' + r.z1, r.x1, r.x2); add('h' + r.z2, r.x1, r.x2); add('v' + r.x1, r.z1, r.z2); add('v' + r.x2, r.z1, r.z2);
-  }
-  const wallGeos = [], baseGeos = [], glassGeos = [], mullGeos = [], neonGeos = [];
-  const corners = [...new Set(ROOMS.flatMap(r => [r.x1, r.x2, r.z1, r.z2]))];
-  const GL_BOT = 0.14, GL_TOP = WALL_H - 0.5;
-  // זכוכית: מגיעה עד 0.5 מטר מהתקרה, משקופי מתכת אנכיים כל ~2.4 מטר, פס ניאון בתחתית ובראש
-  function glassSeg(horiz, c, p0, p1) {
-    const L = p1 - p0, mid = (p0 + p1) / 2, at = (pp, y, w, h, d) => { const g = new THREE.BoxGeometry(horiz ? w : d, h, horiz ? d : w); g.translate(horiz ? pp : c, y, horiz ? c : pp); return g; };
-    glassGeos.push(at(mid, (GL_BOT + GL_TOP) / 2, L, GL_TOP - GL_BOT, 0.03));
-    mullGeos.push(at(mid, GL_TOP + (WALL_H - GL_TOP) / 2, L, WALL_H - GL_TOP, 0.2));
-    mullGeos.push(at(mid, GL_TOP + 0.03, L, 0.06, 0.12));
-    const n = Math.max(1, Math.round(L / 2.4));
-    for (let i = 0; i <= n; i++) { const pp = p0 + L * i / n; mullGeos.push(at(pp, (GL_BOT + GL_TOP) / 2, 0.07, GL_TOP - GL_BOT, 0.1)); neonGeos.push(at(pp, (GL_BOT + GL_TOP) / 2, 0.012, GL_TOP - GL_BOT - 0.2, 0.104)); }
-    neonGeos.push(at(mid, GL_BOT + 0.02, L, 0.014, 0.06), at(mid, GL_TOP - 0.02, L, 0.014, 0.06));
-  }
-  for (const [k, ivs] of Object.entries(lines)) {
-    ivs.sort((p, q) => p[0] - q[0]); const merged = [];
-    for (const iv of ivs) { const m = merged[merged.length - 1]; if (m && iv[0] <= m[1] + 0.01) m[1] = Math.max(m[1], iv[1]); else merged.push([...iv]); }
-    const horiz = k[0] === 'h', c = +k.slice(1);
-    for (const [a0, a1] of merged) {
-      const doors = [...DOORS, ...EXITS].filter(d => horiz ? Math.abs(d.z - c) < 0.01 && d.x > a0 && d.x < a1 : Math.abs(d.x - c) < 0.01 && d.z > a0 && d.z < a1).map(d => ({ p: horiz ? d.x : d.z, half: portalHalf(d) })).sort((a, b) => a.p - b.p);
-      const cuts = [a0]; doors.forEach(({p, half}) => cuts.push(p - half, p + half)); cuts.push(a1);
+    if (r.id === 'lobby') continue;
+    for (const [horiz, c, a0, a1] of [[true, r.z1, r.x1, r.x2], [true, r.z2, r.x1, r.x2], [false, r.x1, r.z1, r.z2], [false, r.x2, r.z1, r.z2]]) {
+      if (onPlate(horiz, c)) continue;
+      const doors = EXITS.filter(d => d.a === r.id && (horiz ? Math.abs(d.z - c) < 0.01 : Math.abs(d.x - c) < 0.01)).map(d => ({ p: horiz ? d.x : d.z, half: portalHalf(d) })).sort((p, q) => p.p - q.p);
+      const cuts = [a0]; doors.forEach(({ p, half }) => cuts.push(p - half, p + half)); cuts.push(a1);
       for (let i = 0; i < cuts.length; i += 2) {
-        const a = cuts[i], b = cuts[i + 1]; if (b - a < 0.01) continue; const mid = (a + b) / 2;
-        // חלוקה לקטעים: קטע עם חדר משני הצדדים = זכוכית חלבית, קטע חיצוני = קיר כהה
-        const cutsIn = [a, ...corners.filter(p => p > a + 0.01 && p < b - 0.01), b];
-        for (let j = 0; j < cutsIn.length - 1; j++) {
-          const p0 = cutsIn[j], p1 = cutsIn[j + 1], pm = (p0 + p1) / 2;
-          const inner = horiz ? roomAt(pm, c - 0.4) && roomAt(pm, c + 0.4) : roomAt(c - 0.4, pm) && roomAt(c + 0.4, pm);
-          if (inner) glassSeg(horiz, c, p0, p1);
-          else { const g = new THREE.BoxGeometry(horiz ? p1 - p0 : 0.2, WALL_H, horiz ? 0.2 : p1 - p0); g.translate(horiz ? (p0 + p1) / 2 : c, WALL_H / 2, horiz ? c : (p0 + p1) / 2); wallGeos.push(boxUV(g, 2.4)); W.outerWalls.push({ horiz, c, p0, p1 }); }
-        }
-        const bg = new THREE.BoxGeometry(horiz ? b - a : 0.24, 0.12, horiz ? 0.24 : b - a); bg.translate(horiz ? mid : c, 0.06, horiz ? c : mid); baseGeos.push(bg);
-        if (horiz) addCol(a - 0.12, c - 0.12, b + 0.12, c + 0.12); else addCol(c - 0.12, a - 0.12, c + 0.12, b + 0.12);
+        const p0 = cuts[i], p1 = cuts[i + 1]; if (p1 - p0 < 0.05) continue;
+        pane(horiz, c, p0, p1);
+        if (horiz) addCol(p0 - 0.1, c - 0.12, p1 + 0.1, c + 0.12); else addCol(c - 0.12, p0 - 0.1, c + 0.12, p1 + 0.1);
+        W.outerWalls.push({ horiz, c, p0, p1, room: r.id });
       }
-      for (const {p, half} of doors) { const top = 2.7, g = new THREE.BoxGeometry(horiz ? 2 * half : 0.2, WALL_H - top, horiz ? 0.2 : 2 * half); g.translate(horiz ? p : c, top + (WALL_H - top) / 2, horiz ? c : p); wallGeos.push(boxUV(g, 2.4)); }
+      for (const { p, half } of doors) { pane(horiz, c, p - half, p + half, DOOR_TOP, WALL_H); for (const k of [-1, 1]) mullGeos.push(at(horiz, c, p + k * half, DOOR_TOP / 2, 0.08, DOOR_TOP, 0.1)); }
     }
   }
-  const walls = new THREE.Mesh(mergeSimple(wallGeos), wallMat); walls.castShadow = true; walls.receiveShadow = true; statics.add(walls);
   if (glassGeos.length) {
     const gl = new THREE.Mesh(mergeSimple(glassGeos), GLASS_M); gl.renderOrder = 2; statics.add(gl); W.glass = gl;
     const mu = new THREE.Mesh(mergeSimple(mullGeos), trimMat); mu.castShadow = true; statics.add(mu);
-    statics.add(new THREE.Mesh(mergeSimple(neonGeos), MAT.metal()));
   }
-  statics.add(new THREE.Mesh(mergeSimple(baseGeos), trimMat));
   // משקופים ושלטים
   const fr = MAT.metalDark(), frG = [];
   for (const d of DOORS) {
@@ -300,7 +313,7 @@ export function buildWorld(scene) {
       (W.lamps = W.lamps || {})[here] = (W.lamps[here] || []).concat(lamp);
     }
   }
-  statics.add(new THREE.Mesh(mergeSimple(frG), fr));
+  // Logical door signs remain; no physical doorway frames.
 
   // ---------- עזרי ריהוט ----------
   const M = {

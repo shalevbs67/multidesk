@@ -4,7 +4,7 @@
 // פינת ישיבות ל-8 מול מסך קיר גדול עם תאורה אחורית, פינת ישיבה ליד החלון, 4 יצירות אמנות מופשטות, צמחים ואור חם.
 // פלטה: אגוז #66503E, אבן בהירה #E8E5DE, מתכת כהה #343D45, זהב מעודן #B69A65, קירות #F2F0EA.
 import * as THREE from '../vendor/three.bundle.js';
-import { WALL_H, Surface, GLASS_M, mergeSimple } from './scene.js';
+import { WALL_H, Surface, GLASS_M, mergeSimple, BLOCKS } from './scene.js';
 import { MAT } from './rendering/palette.js';
 import { RB, BOX, CYL, template, place, single } from './architecture/kit.js';
 import { sofa, coffeeTable, planter, lounge, meetingTable } from './architecture/furniture.js';
@@ -14,6 +14,7 @@ const PI = Math.PI;
 export const OFFICE = { x1: 31, x2: 45, z1: 31, z2: 45, door: [33.6, 35.2], out: [29.6, 34.4], in: [32.6, 34.4], table: [36.4, 41.4], seat: { x: 38, z: 33.72, ry: PI } };
 const inOffice = (x, z) => x > OFFICE.x1 && x < OFFICE.x2 && z > OFFICE.z1 && z < OFFICE.z2;
 export { inOffice };
+BLOCKS.push([OFFICE.x1 - 0.35, OFFICE.z1 - 0.35, OFFICE.x2, OFFICE.z2]);
 
 let GOLD = null, WASH = null, SHELL = null;
 const wash = () => WASH || (WASH = new THREE.MeshBasicMaterial({ color: '#f3d9b0', transparent: true, opacity: 0.22, toneMapped: false, depthWrite: false }));
@@ -107,8 +108,9 @@ export function buildOffice(G, W, S) {
   rug(42.6, 36.6, 3.6, 3.4, '#B9B3A6'); rug(O.table[0], O.table[1], 6.6, 3.6, '#8C8676');
   // ---------- קירות: טיח בהיר בפנים, חיפוי אגוז בחוץ, זכוכית עם מסגרות מתכת דקות ----------
   const T = 0.14, plaster = MAT.wall(), clad = MAT.walnut();
-  const solidX = (z0, z1) => { const b = new THREE.Mesh(BOX(T, H, z1 - z0), plaster); b.position.set(O.x1, H / 2, (z0 + z1) / 2); b.castShadow = b.receiveShadow = true; g.add(b); const c = new THREE.Mesh(BOX(0.03, H, z1 - z0), clad); c.position.set(O.x1 - T / 2 - 0.015, H / 2, (z0 + z1) / 2); g.add(c); col(O.x1 - 0.12, z0, O.x1 + 0.12, z1); };
-  const solidZ = (x0, x1) => { const b = new THREE.Mesh(BOX(x1 - x0, H, T), plaster); b.position.set((x0 + x1) / 2, H / 2, O.z1); b.castShadow = b.receiveShadow = true; g.add(b); const c = new THREE.Mesh(BOX(x1 - x0, H, 0.03), clad); c.position.set((x0 + x1) / 2, H / 2, O.z1 - T / 2 - 0.015); g.add(c); col(x0, O.z1 - 0.12, x1, O.z1 + 0.12); };
+  const pane = (w,d,x,z) => { const b = new THREE.Mesh(BOX(w,H,d), GLASS_M); b.position.set(x,H/2,z); b.renderOrder=3; g.add(b); };
+  const solidX = (z0,z1) => { pane(0.025,z1-z0,O.x1,(z0+z1)/2); col(O.x1-0.12,z0,O.x1+0.12,z1); };
+  const solidZ = (x0,x1) => { pane(x1-x0,0.025,(x0+x1)/2,O.z1); col(x0,O.z1-0.12,x1,O.z1+0.12); };
   solidZ(O.x1 - T / 2, O.x2); solidX(O.z1, O.door[0]); solidX(38.4, O.z2);
   // מחיצת זכוכית בין הדלת לקיר המסך, ודלת זכוכית הזזה פתוחה
   { const z0 = O.door[1], z1 = 38.4, gl = new THREE.Mesh(BOX(0.02, H - 0.1, z1 - z0), GLASS_M); gl.position.set(O.x1, H / 2, (z0 + z1) / 2); gl.renderOrder = 3; g.add(gl);
@@ -172,7 +174,7 @@ export function buildOffice(G, W, S) {
     const gt = new THREE.CanvasTexture(glow); const gm = new THREE.Mesh(new THREE.PlaneGeometry(sw + 1.4, sh + 1.0), new THREE.MeshBasicMaterial({ map: gt, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, opacity: 0.55 })); gm.position.set(sx - 0.035, 2.05, sz); gm.rotation.y = PI / 2; g.add(gm);
     const bz = new THREE.Mesh(RB(sw + 0.05, sh + 0.05, 0.05, 0.008), MAT.metalDark()); bz.position.set(sx - 0.012, 2.05, sz); bz.rotation.y = PI / 2; g.add(bz);
     const sf = new Surface(sw, sh, 1792, 818, { frame: 'none', draw: (c, w, h) => wallDash(c, w, h, S.focus) });
-    W.surfaceOn(g, sf, sx + 0.022, 2.05, sz, PI / 2); sf.id = 'officeWall'; sf.title = 'מסך הקיר במשרד'; sf.mesh.userData.action = { type: 'command' }; W.byKind.officeWall = sf;
+    W.surfaceOn(g, sf, sx + 0.022, 2.05, sz, PI / 2); sf.id = 'officeWall'; sf.title = 'מסך מחקר היסטורי'; sf.mesh.userData.action = { type: 'command', tab: 'research' }; W.byKind.officeWall = sf;
     single(g, template([[RB(4.2, 0.5, 0.44, 0.01), MAT.walnut(), [0, 0.25, 0]], [RB(4.22, 0.02, 0.46, 0.004), MAT.marble(), [0, 0.51, 0]], [BOX(4.1, 0.004, 0.004), gold(), [0, 0.3, 0.222]]]), sx + 0.24, 0, sz, PI / 2); col(O.x1, sz - 2.15, O.x1 + 0.55, sz + 2.15);
     O.wall = sf; }
   // ---------- פינת ישיבה ליד החלון המזרחי ----------
