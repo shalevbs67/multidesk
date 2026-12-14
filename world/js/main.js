@@ -2,7 +2,7 @@
 // התראות, מצלמה קולנועית וצליל. מהירות: מציירים רק את החדר הנוכחי והשכנים, משאבים משותפים (מסכי מחשב,
 // בועות דיבור, אורות), צללים שמתעדכנים במשורה, ורזולוציה שמתאימה את עצמה לקצב הפריימים.
 import * as THREE from '../vendor/three.bundle.js';
-import { buildWorld, ROOMS, roomAt, roomById, neighbors, route, center, SURF } from './scene.js';
+import { buildWorld, ROOMS, roomAt, roomById, neighbors, route, center, SURF, EXITS } from './scene.js';
 import { furnish } from './rooms.js';
 import { Player } from './controls.js';
 import { UI } from './ui.js';
@@ -42,7 +42,8 @@ addEventListener('unhandledrejection', e => errors.push(String(e.reason && e.rea
 
 const S = { focus: localStorage.getItem('mdw.focus') || 'XAU', logs: {}, views: {}, rot: 0, replayInfo: null };
 const isTouch = matchMedia('(pointer: coarse)').matches;
-let quality = localStorage.getItem('mdw.q') || (isTouch ? 'medium' : 'high');
+// HD+ בוטל לבקשת המשתמש: כבד מדי. מי ששמר אותו עובר ל-HD
+let quality = localStorage.getItem('mdw.q') === 'low' ? 'low' : 'medium';
 const PREF = k => localStorage.getItem(k) !== '0';
 
 // ---------- רנדרר ----------
@@ -407,7 +408,7 @@ const roomsEl = document.getElementById('rooms');
 roomsEl.innerHTML = ROOMS.map(r => `<button data-id="${r.id}" style="--c:${r.color}">${r.name}<span class="st"></span></button>`).join('');
 function roomsStatus() { roomsEl.querySelectorAll('button').forEach(b => { const st = roomStatus(b.dataset.id); b.querySelector('.st').textContent = st.icon; b.title = st.label; b.classList.toggle('hot', heat(b.dataset.id) > 0.55); }); }
 roomsEl.onclick = e => { const b = e.target.closest('button'); if (b) { ui.close(); if (cine) toggleCine(); player.gotoRoom(b.dataset.id); } };
-document.getElementById('qBtn').onclick = () => { quality = quality === 'high' ? 'medium' : quality === 'medium' ? 'low' : 'high'; lsSet('mdw.q', quality); setupQuality(); };
+document.getElementById('qBtn').onclick = () => { quality = quality === 'medium' ? 'low' : 'medium'; lsSet('mdw.q', quality); setupQuality(); };
 document.getElementById('helpBtn').onclick = () => ui.help();
 document.getElementById('talkBtn').onclick = () => { const r = player.room(); if (r && r.id !== 'lobby' && W.tables[r.id]) ui.table(r.id); else { ui.close(); player.gotoRoom('trade'); setTimeout(() => ui.table('trade'), 400); } };
 document.getElementById('feedBtn').onclick = () => ui.feed();
@@ -523,7 +524,18 @@ function releaseStep() {
   // מסך קרוב שהשתחרר בגלל התקציב חוזר לרזולוציה מלאה כשמתקרבים אליו
   W.surfaces.forEach(s => { if (!s.alive && visible.has(s.room) && SURF.alive < BUDGET * 0.95 && s.group.getWorldPosition(_v).distanceTo(camera.position) < 14) s.ensure(); });
 }
+// בקומה הפתוחה: החדרים שהפתח שלהם קרוב נראים מבעד לפתח, עם הסוכנים והריהוט. המסכים שלהם נטענים לפי מרחק, כמו בכל מקום
+let openKey = '';
+function openVisible() {
+  const px = player.pos.x, pz = player.pos.z, near = EXITS.filter(e => Math.hypot(e.x - px, e.z - pz) < 18).map(e => e.a), key = near.join();
+  if (key === openKey) return; openKey = key;
+  visible = new Set([...(curRoom ? [curRoom.id] : []), ...near, 'open']);
+  for (const [id, g] of Object.entries(W.roomGroups)) g.visible = visible.has(id);
+  W.agents.forEach(a => { if (visible.has(a.room)) ensureTag(a); });
+  W.surfaces.forEach(s => { if (visible.has(s.room) && s.group.getWorldPosition(_v).distanceTo(camera.position) < 22) { s.ensure(); if (s.dirty && s.alive) s.render(); releaseT[s.id] = 0; } });
+}
 function setRoom(r) {
+  openKey = '';
   curRoom = r; visible = new Set([r.id, ...neighbors(r.id), 'open']);
   for (const [id, g] of Object.entries(W.roomGroups)) g.visible = visible.has(id);
   W.agents.forEach(a => { if (visible.has(a.room)) ensureTag(a); });
@@ -562,7 +574,7 @@ function step() {
   clock.update(); const rdt = Math.min(0.5, clock.getDelta()), dt = Math.min(0.05, rdt), t = clock.getElapsed(); frameN++;
   fps.n++; fps.t += rdt; if (fps.t > 2) { fps.v = fps.n / fps.t; fps.n = 0; fps.t = 0; }
   if (cine) cineUpdate(dt); else player.update(dt);
-  const r = cine && cineTarget ? roomById(cineTarget.room) : player.room(); if (r && r !== curRoom) setRoom(r);
+  const r = cine && cineTarget ? roomById(cineTarget.room) : player.room(); if (r && r !== curRoom) setRoom(r); else if (!r) openVisible();
   for (const a of W.agents) {
     const vis = visible.has(a.room) || a.walking; a.person.visible = !!vis;
     if (a.walking) stepWalker(a, rdt);
