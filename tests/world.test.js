@@ -418,8 +418,8 @@ test('יציבות ועיצוב: אחסון מלא לא מפיל, ארכיון �
       if (sf) { sf.release(); out.rel = !sf.alive; sf.ensure(); }
       out.tele = w.telemetry().store.classic >= 0;
       // עיצוב
-      // מתחם פתוח: אין מחיצות בין המחלקות, ולמשרד המייסד קירות זכוכית שקופים
-      { let panes = 0; w.W.openGroup.traverse(o => { if (o.isMesh && o.renderOrder === 3 && o.material.transparent && o.material.opacity < 0.2) panes++; }); out.glass = !w.W.glass && panes >= 3; }
+      // כיתות זכוכית שקופות לאורך החלונות, ולמשרד המייסד קירות זכוכית שקופים
+      { let panes = 0; w.W.openGroup.traverse(o => { if (o.isMesh && o.renderOrder === 3 && o.material.transparent && o.material.opacity < 0.2) panes++; }); out.glass = !!w.W.glass && w.W.glass.material.transparent && w.W.glass.material.opacity < 0.2 && panes >= 3; }
       // דמויות אנושיות (לא רובוטים): ראש ופה לכל סוכן, בלי גימור רובוטי
       out.dark = w.W.agents.every(a => a.person.userData.parts.head && a.person.userData.parts.mouth && !a.person.userData.finish);
       // מפות בחדר המסחר
@@ -437,7 +437,7 @@ test('יציבות ועיצוב: אחסון מלא לא מפיל, ארכיון �
     assert.ok(r.survive, 'הלולאה לא שרדה שגיאה');
     assert.ok(r.scale > 0 && r.scale <= 1 && r.mem && r.px && r.rel, 'מסכים: ' + JSON.stringify(r));
     assert.ok(r.tele);
-    assert.ok(r.glass, 'מתחם פתוח: אין מחיצות בין מחלקות, ולמשרד קירות זכוכית');
+    assert.ok(r.glass, 'כיתות זכוכית שקופות, ולמשרד קירות זכוכית');
     assert.ok(r.dark, 'דמויות אנושיות לכל הסוכנים');
     assert.deepStrictEqual(r.maps, [true, true, true, true]);
     assert.ok(r.sd, 'אזורי היצע וביקוש');

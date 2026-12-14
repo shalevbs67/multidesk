@@ -4,7 +4,7 @@
 // פינת ישיבות ל-8 מול מסך קיר גדול עם תאורה אחורית, פינת ישיבה ליד החלון, 4 יצירות אמנות מופשטות, צמחים ואור חם.
 // פלטה: אגוז #66503E, אבן בהירה #E8E5DE, מתכת כהה #343D45, זהב מעודן #B69A65, קירות #F2F0EA.
 import * as THREE from '../vendor/three.bundle.js';
-import { WALL_H, Surface, GLASS_M, mergeSimple } from './scene.js';
+import { WALL_H, Surface, GLASS_M, mergeSimple, BLOCKS } from './scene.js';
 import { MAT } from './rendering/palette.js';
 import { RB, BOX, CYL, template, place, single } from './architecture/kit.js';
 import { sofa, coffeeTable, planter, lounge, meetingTable } from './architecture/furniture.js';
@@ -14,6 +14,7 @@ const PI = Math.PI;
 export const OFFICE = { x1: 31, x2: 45, z1: 31, z2: 45, door: [33.6, 35.2], out: [29.6, 34.4], in: [32.6, 34.4], table: [36.4, 41.4], seat: { x: 38, z: 33.72, ry: PI } };
 const inOffice = (x, z) => x > OFFICE.x1 && x < OFFICE.x2 && z > OFFICE.z1 && z < OFFICE.z2;
 export { inOffice };
+BLOCKS.push([OFFICE.x1 - 0.35, OFFICE.z1 - 0.35, OFFICE.x2, OFFICE.z2]);
 
 let GOLD = null, WASH = null, SHELL = null;
 const wash = () => WASH || (WASH = new THREE.MeshBasicMaterial({ color: '#f3d9b0', transparent: true, opacity: 0.22, toneMapped: false, depthWrite: false }));

@@ -1,7 +1,7 @@
 // תוכן כל חדר: שולחנות, סוכנים, מסכים, לוחות, עיצוב (שור, דוב, זהב, כסף, ביטקוין, את׳ריום, NQ, SPX).
 // כל ציור קורא את מצב העולם (S) בזמן הציור, כך שהמסכים תמיד מציגים נתון עדכני.
 import * as THREE from '../vendor/three.bundle.js';
-import { Surface, skyline, ROOMS, DOORS, EXITS, roomById, center } from './scene.js';
+import { Surface, skyline, ROOMS, DOORS, EXITS, roomById, center, TRADE_SHIFT } from './scene.js';
 import { AGENTS, agentById, agentsIn, ranking, nextEvent, hoursTo, viewOf, cachedView, PRICE_LENSES, stanceHe } from './agents.js';
 import { ASSETS, market, morning, byId } from './data.js';
 import { FACTS, notes } from './knowledge.js';
@@ -113,6 +113,8 @@ export function furnish(scene, W, S) {
   W.tables = {};
 
   // ================= חדר המסחר =================
+  // נבנה בקואורדינטות המקוריות (קיר הגרפים בצפון, הכניסה בדרום) ומוזז כולו לכיתה שלו ליד החלון
+  const tradeMark = { ch: G('trade').children.length, col: W.colliders.length, ag: W.agents.length, seat: W.seats.length };
   {
     const g = G('trade'), T = { x: 0, z: -15.9, w: 2.5, l: 10.6 };
     const top = new THREE.Mesh(new THREE.RoundedBoxGeometry(T.w, 0.08, T.l, 4, 0.035), M.walnut); top.position.set(T.x, 0.74, T.z); top.castShadow = top.receiveShadow = true; g.add(top);
@@ -150,6 +152,14 @@ export function furnish(scene, W, S) {
     specOn(g, 'tSpec', -10.86, 1.95, -14.55, PI / 2, 2.9, 1.8); reg('tDepth', surfaceOn(g, scr(LV.depth[1], { w: 3.6, h: 2.0 }), 10.86, 2.2, -14.1, -PI / 2), 'נזילות: ספר הפקודות'); W.liveIds.push('tDepth');
     plant(g, -10.2, -7.8, 1.1); plant(g, 10.2, -7.8, 1.1);
   }
+  {
+    const { x: dx, z: dz } = TRADE_SHIFT, g = G('trade');
+    g.children.slice(tradeMark.ch).forEach(o => { o.position.x += dx; o.position.z += dz; });
+    W.colliders.slice(tradeMark.col).forEach(c => { c.x1 += dx; c.x2 += dx; c.z1 += dz; c.z2 += dz; });
+    W.agents.slice(tradeMark.ag).forEach(a => { a.seat.x += dx; a.seat.z += dz; a.stand[0] += dx; a.stand[1] += dz; });
+    W.seats.slice(tradeMark.seat).forEach(s => { s.x += dx; s.z += dz; });
+    for (const o of [W.table, W.userSeat]) { o.x += dx; o.z += dz; }
+  }
 
   // ================= לובי =================
   {
@@ -166,7 +176,7 @@ export function furnish(scene, W, S) {
     W.posterAt(g, 'חדר המסחר', ['14 סוכנים סביב שולחן אחד, קיר מסכים חי ולוחות כתיבה.', 'דיון רחב על כל נכס: מחזקים, מבקרים, לומדים.', 'לחץ כאן כדי ללכת'], '#1565c0', -3.6, -6.86, 0, { type: 'goto', room: 'trade' });
     W.posterAt(g, 'מכונת הזמן', ['מצבים דומים בעבר, בדיקות עבר ושחזור.', 'לחץ כדי ללכת'], '#00796b', -6.86, -4, PI / 2, { type: 'goto', room: 'lab' });
     W.posterAt(g, 'חדר החדשות', ['לוח האירועים, ניתוח הבוקר, מאקרו וסשנים.', 'לחץ כדי ללכת'], '#0277bd', 6.86, -4, -PI / 2, { type: 'goto', room: 'news' });
-    W.posterAt(g, 'חדר הסיכונים', ['תנודתיות, גודל פוזיציה, זנבות ועלויות.', 'משם ממשיכים לזיכרון, להגנה ולאקדמיה.', 'לחץ כדי ללכת'], '#5e35b1', 3.6, 6.86, PI, { type: 'goto', room: 'risk' });
+    W.posterAt(g, 'חדר הסיכונים', ['תנודתיות, גודל פוזיציה, זנבות ועלויות.', 'לחץ כדי ללכת'], '#5e35b1', 3.6, 6.86, PI, { type: 'goto', room: 'risk' });
     reg('morningP', surfaceOn(g, SF(2.6, 1.85, 1100, 780, { draw: (c, w, h) => morningPoster(c, w, h) }), 6.86, 1.65, 4, -PI / 2), 'ניתוח הבוקר');
     reg('lFeed', surfaceOn(g, scr((c, w, h) => feedScreen(c, w, h, null), { w: 2.9, h: 1.65 }), -3.6, 2.0, 6.86, PI), 'שיחות חיות מכל המתחם', { type: 'feed' });
     reg('dir', surfaceOn(g, scr((c, w, h) => dirScreen(c, w, h), { w: 2.9, h: 1.65 }), 3.6, 2.0, -6.86, 0), 'מפת המתחם', { type: 'map' });
@@ -200,7 +210,7 @@ export function furnish(scene, W, S) {
     ['replayScr', 'מצב שחזור', (c, w, h) => replayScreen(c, w, h), null, { type: 'replay' }],
     ['wfScr', 'אימון מול בדיקה', (c, w, h) => listScreen(c, w, h, 'אימון מול בדיקה, מחוץ למדגם', byId(S.focus).name, '#19d3c5', [viewOf('wf', S.focus).headline, ...viewOf('wf', S.focus).args])],
   ], ['ils', 'gold']);
-  for (let i = 0; i < 2; i++) { const g = G('lab'), x = -18.4, z = -1.2 + i * 2.4; box(g, 0.7, 2.1, 0.65, M.black, x, 1.05, z); addCol(x - 0.4, z - 0.4, x + 0.4, z + 0.4); for (let j = 0; j < 12; j++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.02), new THREE.MeshBasicMaterial({ color: j % 3 ? '#22d39a' : '#3aa0ff', toneMapped: false })); l.position.set(x + 0.355, 0.4 + j * 0.13, z - 0.2 + (j % 4) * 0.1); l.rotation.y = PI / 2; g.add(l); W.leds.push(l); } }
+  for (let i = 0; i < 2; i++) { const g = G('lab'), r = roomById('lab'), x = r.x2 - 0.8, z = i ? r.z2 - 0.8 : r.z1 + 0.8; box(g, 0.7, 2.1, 0.65, M.black, x, 1.05, z); addCol(x - 0.4, z - 0.4, x + 0.4, z + 0.4); for (let j = 0; j < 12; j++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.02), new THREE.MeshBasicMaterial({ color: j % 3 ? '#22d39a' : '#3aa0ff', toneMapped: false })); l.position.set(x - 0.355, 0.4 + j * 0.13, z - 0.2 + (j % 4) * 0.1); l.rotation.y = -PI / 2; g.add(l); W.leds.push(l); } }
   roundRoom('risk', [
     ['riskDash', 'לוח סיכונים: כל הנכסים', (c, w, h) => riskDash(c, w, h)],
     ['volTbl', 'תנודתיות וזנבות', (c, w, h) => volTable(c, w, h)],
@@ -254,7 +264,9 @@ export function furnish(scene, W, S) {
   // לוח עמדה רוחבית בלובי, מעל הספות
   reg('lCons', surfaceOn(G('lobby'), scr((c, w, h) => consBoard(c, w, h), { w: 2.9, h: 1.65 }), -3.6, 2.15, -6.86, 0), 'עמדה רוחבית: הסכמה ומחלוקת', { type: 'consensus' });
   // עיצוב נוסף בחדרים
-  bars(G('news'), 17.6, 5.4, 'gold'); coin(G('signals'), 21.6, -17.6, 'btc'); coin(G('evo'), -21.6, -17.6, 'eth'); bars(G('protect'), 17.6, 17.6, 'silver'); bars(G('perf'), 17.6, 29.6, 'gold'); coin(G('arena'), -17.6, 29.6, 'btc');
+  { const R = id => roomById(id);
+    bars(G('news'), R('news').x2 - 1.4, R('news').z1 + 1.6, 'gold'); coin(G('signals'), R('signals').x2 - 1.4, R('signals').z1 + 1.4, 'btc'); coin(G('evo'), R('evo').x1 + 1.4, R('evo').z1 + 1.4, 'eth');
+    bars(G('protect'), R('protect').x2 - 1.4, R('protect').z2 - 1.4, 'silver'); bars(G('perf'), R('perf').x2 - 1.4, R('perf').z2 - 1.4, 'gold'); coin(G('arena'), R('arena').x1 + 1.4, R('arena').z2 - 1.4, 'btc'); }
 
   // ---------- ציורים ----------
   function feedScreen(c, w, h, room, kinds) {

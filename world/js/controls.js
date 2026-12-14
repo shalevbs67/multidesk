@@ -1,7 +1,7 @@
 // תנועה במתחם: גוף ראשון. גרירה = הסתכלות, הקשה = לחיצה על אובייקט או הליכה לנקודה,
 // WASD/חיצים במקלדת, ג'ויסטיק במסך מגע. התנגשות עם קירות וריהוט. הליכה אוטומטית בין חדרים דרך הדלתות.
 import * as THREE from '../vendor/three.bundle.js';
-import { roomAt, roomById, route, roomPath, DOORS, doorInside, center } from './scene.js';
+import { roomAt, roomById, route, doorInside, center, exitOf } from './scene.js';
 
 export class Player {
   constructor(camera, dom, W) {
@@ -44,13 +44,13 @@ export class Player {
     this.stand();
   }
   gotoRoom(id) {
-    const r = roomById(id); if (!r) return; const [cx, cz] = center(r), from = this.room();
+    const r = roomById(id); if (!r) return; const [cx, cz] = center(r);
     let spot, face;
-    if (id === 'trade') { spot = [0, -8.6]; face = 0; }
+    if (id === 'trade') { spot = [r.x1 + 11, r.z2 - 1.6]; face = 0; }
     else if (id === 'lobby') { spot = [0, 4.6]; face = 0; }
     else {
-      const rp = from ? roomPath(from.id, id) : [id], prev = rp[rp.length - 2], d = prev && DOORS.find(x => (x.a === id && x.b === prev) || (x.b === id && x.a === prev));
-      spot = d ? doorInside(d, id, 1.7) : [cx, cz + 4.2];
+      const e = exitOf(id);
+      spot = e ? doorInside(e, id, 1.7) : [cx, cz + 4.2];
       face = Math.atan2(-(cx - spot[0]), -(cz - spot[1]));
     }
     this.routeTo(spot[0], spot[1]); this.face = face;

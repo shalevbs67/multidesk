@@ -1,8 +1,8 @@
-// הקומה הפתוחה סביב החדרים: בנויה בעקרונות הרובע. לוח קומה גדול, קיר מסך של זכוכית מכל הצדדים ונוף קיץ בחוץ,
-// קירות עץ לחדרים עם מסכים עליהם, ספרייה, שורות שולחנות מחשב מסודרות, פינות ישיבה עם ספה ובר משקאות,
-// ועמודי מסכים מפוזרים עם מפות חום, נזילות, ליקווידציות והיצע וביקוש. החדרים עצמם נשארים כמו שהיו.
+// הקומה הפתוחה: לוח קומה גדול, קיר מסך של זכוכית מכל הצדדים ונוף קיץ בחוץ. המחלקות בכיתות זכוכית לאורך החלונות,
+// ובמרכז החלל הלובי, בר משקאות, ספריות, פינות ישיבה ושורות שולחנות. על כל כיתה מבחוץ לוח המחלקה ומסך חי,
+// ועמודי מסכים במעברים עם מפות חום, נזילות, ליקווידציות והיצע וביקוש.
 import * as THREE from '../vendor/three.bundle.js';
-import { ROOMS, roomAt, roomById, EXITS, PLATE, WALL_H, Surface, mergeSimple, doorInside, portalHalf } from './scene.js';
+import { ROOMS, roomById, EXITS, PLATE, WALL_H, Surface, mergeSimple, doorInside, center, BLOCKS } from './scene.js';
 import { MAT, woodTex } from './rendering/palette.js';
 import { RB, BOX, CYL, template, place, single } from './architecture/kit.js';
 import { desk, taskChair, monitorSet, sofa, coffeeTable, planter, lounge, pendant, meetingTable } from './architecture/furniture.js';
@@ -27,6 +27,8 @@ export function buildOpen(scene, W, S) {
   const G = new THREE.Group(); G.userData.room = 'open'; scene.add(G); W.openGroup = G; W.open = { desks: [], screens: [], spots: [], depts: [] }; const spots = W.open.spots;
   const P = PLATE, cx = (P.x1 + P.x2) / 2, cz = (P.z1 + P.z2) / 2, pw = P.x2 - P.x1, pd = P.z2 - P.z1;
   const col = (x1, z1, x2, z2) => W.addCol(x1, z1, x2, z2);
+  // מכשול למסלולי ההליכה בקומה (ספריות, בר, פינות ישיבה, שורות שולחנות)
+  const block = (x1, z1, x2, z2) => BLOCKS.push([Math.min(x1, x2) - 0.3, Math.min(z1, z2) - 0.3, Math.max(x1, x2) + 0.3, Math.max(z1, z2) + 0.3]);
 
   // ---------- חוץ: שמיים, דשא, עצים, מבנים רחוקים ----------
   scene.add(makeSky(SUN));
@@ -75,10 +77,7 @@ export function buildOpen(scene, W, S) {
 
   // ---------- יציאות מהחדרים: משקוף ושלט עם שם החדר מבחוץ ----------
   for (const e of EXITS) {
-    const r = roomById(e.a), [ox, oz] = doorInside(e, 'open', 0.13), nx = Math.sign(ox - e.x), nz = Math.sign(oz - e.z), horiz = nz !== 0;
-    const half = portalHalf(e);
-    const fr = template([[BOX(horiz ? 0.08 : 0.28, 2.7, horiz ? 0.28 : 0.08), MAT.metalDark(), [horiz ? -half : 0, 1.35, horiz ? 0 : -half]], [BOX(horiz ? 0.08 : 0.28, 2.7, horiz ? 0.28 : 0.08), MAT.metalDark(), [horiz ? half : 0, 1.35, horiz ? 0 : half]], [BOX(horiz ? 2 * half + 0.08 : 0.28, 0.08, horiz ? 0.28 : 2 * half + 0.08), MAT.metalDark(), [0, 2.7, 0]]]);
-    // Open passage; retain navigation sign.
+    const r = roomById(e.a), [ox, oz] = doorInside(e, 'open', 0.13), nx = Math.sign(ox - e.x), nz = Math.sign(oz - e.z);
     const sf = new Surface(1.9, 0.55, 640, 186, { frame: 'none', keep: true, draw: (c, w, h) => D.sign(c, w, h, r.name, r.sub, r.color) });
     sf.render(); sf.group.position.set(e.x + nx * 0.13, 3.25, e.z + nz * 0.13); sf.group.rotation.y = Math.atan2(nx, nz); sf.mesh.userData.action = { type: 'goto', room: e.a }; G.add(sf.group); W.clickables.push(sf.mesh);
   }
@@ -139,19 +138,17 @@ export function buildOpen(scene, W, S) {
     return sf;
   }
 
-  // מסכים על קירות העץ של החדרים, פונים החוצה לקומה הפתוחה, כל 9 מטר בערך, לא מעל יציאה
+  // מסכים על קירות הזכוכית של הכיתות, פונים החוצה לקומה הפתוחה: לוח המחלקה ליד הכניסה ועוד מסך חי אחד לכל כיתה
   {
-    // המסך הראשון על כל חדר הוא לוח המחלקה: רק המידע של החדר (פעילות, השערות, ידע חדש, ממצאים, שאלות פתוחות)
-    const kinds = ['m5', 'heat', 'liq', 'sd', 'tiles', 'depth', 'h1', 'lots'], doors = EXITS.map(e => [e.x, e.z]), hasDept = new Set(); let k = 0;
-    for (const s of W.outerWalls) {
-      const L = s.p1 - s.p0; if (L < 4) continue;
-      const out = s.horiz ? (inRoom((s.p0 + s.p1) / 2, s.c - 0.4) ? 1 : -1) : (inRoom(s.c - 0.4, (s.p0 + s.p1) / 2) ? 1 : -1);
-      const n = Math.max(1, Math.floor(L / 9));
-      for (let i = 0; i < n; i++) { const p = s.p0 + L * (i + 0.5) / n, x = s.horiz ? p : s.c + out * 0.14, z = s.horiz ? s.c + out * 0.14 : p;
-        if (doors.some(([dx, dz]) => Math.hypot(dx - x, dz - z) < 3)) continue;
-        const ry = s.horiz ? (out > 0 ? 0 : PI) : (out > 0 ? PI / 2 : -PI / 2);
-        const own = s.horiz ? roomAt(x, s.c - out * 0.4) : roomAt(s.c - out * 0.4, z), dep = own && own.id !== 'lobby' && !hasDept.has(own.id) ? own.id : null;
-        if (dep) { hasDept.add(dep); live('dept:' + dep, x, 2.25, z, ry); } else live(kinds[k++ % kinds.length], x, 2.25, z, ry); }
+    const kinds = ['m5', 'heat', 'liq', 'sd', 'tiles', 'depth', 'h1', 'lots'], used = {}; let k = 0;
+    const exitWall = s => { const e = EXITS.find(q => q.a === s.room); return e && (s.horiz ? Math.abs(e.z - s.c) < 0.01 : Math.abs(e.x - s.c) < 0.01); };
+    const segs = W.outerWalls.filter(s => s.p1 - s.p0 >= 3.6).sort((a, b) => (exitWall(b) ? 1 : 0) - (exitWall(a) ? 1 : 0));
+    for (const s of segs) {
+      const r = roomById(s.room), [rcx, rcz] = center(r), out = s.horiz ? Math.sign(s.c - rcz) : Math.sign(s.c - rcx), n = used[r.id] || 0;
+      if (n >= 2) continue; used[r.id] = n + 1;
+      const p = (s.p0 + s.p1) / 2, x = s.horiz ? p : s.c + out * 0.14, z = s.horiz ? s.c + out * 0.14 : p;
+      const ry = s.horiz ? (out > 0 ? 0 : PI) : (out > 0 ? PI / 2 : -PI / 2);
+      live(n === 0 ? 'dept:' + r.id : kinds[k++ % kinds.length], x, 2.25, z, ry);
     }
   }
 
@@ -159,7 +156,7 @@ export function buildOpen(scene, W, S) {
   function totem(x, z, ry, kind) {
     single(G, template([[RB(1.9, 0.08, 0.6, 0.02), MAT.stoneOut(), [0, 0.04, 0]], [RB(1.8, 2.5, 0.12, 0.01), MAT.walnut(), [0, 1.33, -0.04]], [RB(0.36, 0.7, 0.18, 0.01), MAT.metalDark(), [0, 0.43, 0]]]), x, 0, z, ry);
     live(kind, x + Math.sin(ry) * 0.06, 1.75, z + Math.cos(ry) * 0.06, ry, 1.6, 0.9);
-    const hz = Math.abs(Math.sin(ry)) > 0.5; col(...(hz ? [x - 0.35, z - 1.0, x + 0.35, z + 1.0] : [x - 1.0, z - 0.35, x + 1.0, z + 0.35]));
+    const hz = Math.abs(Math.sin(ry)) > 0.5, bb = hz ? [x - 0.35, z - 1.0, x + 0.35, z + 1.0] : [x - 1.0, z - 0.35, x + 1.0, z + 0.35]; col(...bb); block(...bb);
   }
 
   // ---------- ריהוט ----------
@@ -173,6 +170,7 @@ export function buildOpen(scene, W, S) {
     mons.forEach((m, i) => { const id = ASSETS9[(i + list.length) % 9], Sx = deskScreen(id); const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.34), screenMat(Sx.t)); pl.position.set(m.x - Math.sin(m.ry) * 0.012, m.y + 0.36, m.z - Math.cos(m.ry) * 0.012); pl.rotation.y = m.ry + PI; G.add(pl); if (!W.open.desks.includes(Sx)) W.open.desks.push(Sx); });
     list.forEach(d => spots.push({ x: d.x - Math.sin(d.f) * 0.6, z: d.z - Math.cos(d.f) * 0.6, ry: d.f + PI, k: 'desk' }));
     list.forEach(d => { const hz = Math.abs(Math.sin(d.f)) > 0.5; col(...(hz ? [d.x - 0.42, d.z - 0.82, d.x + 0.42, d.z + 0.82] : [d.x - 0.82, d.z - 0.42, d.x + 0.82, d.z + 0.42])); });
+    block(Math.min(...list.map(d => d.x)) - 1, Math.min(...list.map(d => d.z)) - 1, Math.max(...list.map(d => d.x)) + 1, Math.max(...list.map(d => d.z)) + 1);
   }
   const row = (x0, n, z, f, step = 1.7) => Array.from({ length: n }, (_, i) => ({ x: x0 + i * step, z, f }));
   const colm = (x, z0, n, f, step = 1.7) => Array.from({ length: n }, (_, i) => ({ x, z: z0 + i * step, f }));
@@ -181,11 +179,11 @@ export function buildOpen(scene, W, S) {
     const xs = []; for (let x = x0; x <= x1; x += 2.05) xs.push(x);
     place(G, bookshelf(3), xs.map(x => ({ x, y: 0, z: z - 0.22, ry: PI })));
     place(G, bookshelf(7), xs.map(x => ({ x, y: 0, z: z + 0.22, ry: 0 })));
-    col(x0 - 1.05, z - 0.45, xs[xs.length - 1] + 1.05, z + 0.45);
+    col(x0 - 1.05, z - 0.45, xs[xs.length - 1] + 1.05, z + 0.45); block(x0 - 1.05, z - 0.45, xs[xs.length - 1] + 1.05, z + 0.45);
     // קוראים ליד המדפים, אחד בכל צד
     if (xs.length > 2) spots.push({ x: xs[1] + 0.3, z: z - 0.95, ry: 0, k: 'read' }, { x: xs[xs.length - 2] - 0.2, z: z + 0.95, ry: PI, k: 'read' });
   }
-  function readTable(x, z, ry = 0) { single(G, meetingTable(2.4, 1.1, 'oak'), x, 0, z, ry); const ch = []; for (const s of [-1, 1]) for (const t of [-0.6, 0.6]) ch.push({ x: x + Math.cos(ry) * t + Math.sin(ry) * s * 0.92, y: 0, z: z - Math.sin(ry) * t + Math.cos(ry) * s * 0.92, ry: ry + (s > 0 ? 0 : PI) }); place(G, taskChair('#66503E'), ch); ch.forEach((c, i) => { if (i !== 1) spots.push({ x: c.x, z: c.z, ry: c.ry, k: 'desk' }); }); col(x - 1.3, z - 1.3, x + 1.3, z + 1.3); }
+  function readTable(x, z, ry = 0) { single(G, meetingTable(2.4, 1.1, 'oak'), x, 0, z, ry); const ch = []; for (const s of [-1, 1]) for (const t of [-0.6, 0.6]) ch.push({ x: x + Math.cos(ry) * t + Math.sin(ry) * s * 0.92, y: 0, z: z - Math.sin(ry) * t + Math.cos(ry) * s * 0.92, ry: ry + (s > 0 ? 0 : PI) }); place(G, taskChair('#66503E'), ch); ch.forEach((c, i) => { if (i !== 1) spots.push({ x: c.x, z: c.z, ry: c.ry, k: 'desk' }); }); col(x - 1.3, z - 1.3, x + 1.3, z + 1.3); block(x - 1.3, z - 1.3, x + 1.3, z + 1.3); }
   function rugAt(x, z, w, d, c) { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), MAT.fabric(c)); r.rotation.x = -PI / 2; r.position.set(x, 0.004, z); r.receiveShadow = true; G.add(r); }
   // פינת ישיבה: ספה מול שתי כורסאות ושולחן קפה, על שטיח
   function loungeSet(x, z, ry = 0, fab = '#8A8F87', sofaFab = '#5E6870') {
@@ -195,7 +193,7 @@ export function buildOpen(scene, W, S) {
     place(G, planter(0.62, 0.55), [{ ...R(2.4, -1.6), y: 0 }]);
     // נוכחות: שניים על הספה ואחד בכורסה, פונים זה לזה
     spots.push({ ...R(-0.46, -1.25), ry: ry + PI, k: 'sofa' }, { ...R(0.46, -1.25), ry: ry + PI, k: 'chat' }, { ...R(1.3, 0.3), ry: ry + PI / 2, k: 'sofa' });
-    col(x - 2, z - 2, x + 2, z + 2);
+    col(x - 2, z - 2, x + 2, z + 2); block(x - 2, z - 2, x + 2, z + 2);
   }
   // בר משקאות: דלפק אגוז עם משטח אבן, מדף בקבוקים מאחור, כסאות בר, מנורות תלויות
   function bar(x, z, ry, L = 5) {
@@ -217,38 +215,34 @@ export function buildOpen(scene, W, S) {
     place(G, template([[CYL(0.2, 0.2, 0.07, 20), MAT.leather('#2F3A44'), [0, 0.76, 0]], [CYL(0.025, 0.025, 0.72, 10), MAT.metal(), [0, 0.38, 0]], [CYL(0.22, 0.24, 0.03, 20), MAT.metalDark(), [0, 0.015, 0]], [new THREE.TorusGeometry(0.17, 0.01, 6, 20), MAT.metal(), [0, 0.3, 0], [PI / 2, 0, 0]]]), stools);
     const pend = []; for (let t = -L / 2 + 0.8; t <= L / 2 - 0.7; t += 1.4) { const q = R(t, 0); pend.push({ x: q.x, y: WALL_H, z: q.z }); }
     place(G, pendant(1.6), pend, { shadow: false });
-    const c1 = R(-L / 2 - 0.4, -1.6), c2 = R(L / 2 + 0.4, 0.6); col(Math.min(c1.x, c2.x), Math.min(c1.z, c2.z), Math.max(c1.x, c2.x), Math.max(c1.z, c2.z));
+    const c1 = R(-L / 2 - 0.4, -1.6), c2 = R(L / 2 + 0.4, 0.6); col(Math.min(c1.x, c2.x), Math.min(c1.z, c2.z), Math.max(c1.x, c2.x), Math.max(c1.z, c2.z)); block(Math.min(c1.x, c2.x), Math.min(c1.z, c2.z), Math.max(c1.x, c2.x), Math.max(c1.z, c2.z) + 0.6);
     const l = new THREE.PointLight('#ffd7a8', 6, 9, 1.8); const q = R(0, -0.4); l.position.set(q.x, 2.9, q.z); G.add(l);
   }
 
-  // ===== צפון: ספרייה, שורות שולחנות, לאונג׳ ובר =====
-  library(-33, -19, -31.2); readTable(-30, -35.6); readTable(-22.5, -35.6); readTable(-26, -27.2);
-  rugAt(-26, -35.6, 12, 3.4, '#8C8676');
-  // Two collaborative banks, with a broad central aisle and opposing seats.
-  deskRows([...row(-8, 4, -34.5, 0, 2.0), ...row(-8, 4, -32.9, PI, 2.0), ...row(4, 4, -34.5, 0, 2.0), ...row(4, 4, -32.9, PI, 2.0)]);
-  rugAt(-5, -33.7, 8.8, 4.4, '#a9a69d'); rugAt(7, -33.7, 8.8, 4.4, '#a9a69d');
-  bar(35, -35.8, 0, 6); loungeSet(28.5, -30.5, 0); loungeSet(40, -29.5, PI / 2, '#7E8A86', '#3F4A54');
-  // ===== מזרח =====
-  deskRows([...row(28, 5, -22.5, 0), ...row(28, 5, -20.9, PI)], '#24465E');
-  totem(36.5, -4.5, -PI / 2, 'heat'); totem(36.5, 4.5, -PI / 2, 'liq'); loungeSet(41.5, 0, -PI / 2, '#8A8F87', '#66503E');
-  library(37, 41.2, 13.5); library(37, 41.2, 19); readTable(39.5, 25, PI / 2);
-  deskRows([...row(23, 5, 11, PI), ...row(23, 5, 14.2, PI)]);
-  loungeSet(27, 24, PI / 2); planters([[22.5, 29.5], [32, 29.5]]);
-  // ===== דרום: לאונג׳ ובר מרכזי, ספרייה, שולחנות =====
-  bar(0, 42.6, PI, 7); loungeSet(-5.5, 36.8, PI); loungeSet(5.5, 36.8, PI, '#7E8A86', '#3F4A54');
-  library(-33, -21, 39.5); readTable(-27, 35.2); readTable(-21, 35.2);
-  deskRows([...row(13, 5, 37.2, 0, 2), ...row(13, 5, 38.8, PI, 2)]);
-  rugAt(17, 38, 10.4, 4.4, '#a9a69d');
-  // ===== מערב =====
-  totem(-30, -16, PI / 2, 'sd'); totem(-30, -10, PI / 2, 'depth'); loungeSet(-31, 2.5, PI / 2);
-  deskRows([...colm(-33, 18, 6, PI / 2), ...colm(-29.6, 18, 6, PI / 2)], '#24465E');
-  // ===== עמודי מסכים בפינות בין החדרים =====
-  totem(-17, -22, PI, 'liq'); totem(17, -22, PI, 'sd'); totem(28, -10, -PI / 2, 'heat'); totem(-21, 24, PI / 2, 'dept:risk'); totem(33.5, 9.5, -PI / 2, 'dept:news'); totem(33.5, 21.5, -PI / 2, 'lots'); totem(-25, -21.5, PI / 2, 'heat');
+  // ===== מרכז החלל: הלובי, ובר משקאות מדרום לו עם פינות ישיבה =====
+  bar(0, 12.6, 0, 7); rugAt(0, 19, 18, 6, '#B9B3A6');
+  loungeSet(-6.5, 19.5, PI); loungeSet(6.5, 19.5, PI, '#7E8A86', '#3F4A54');
+  loungeSet(-10.5, 11.5, PI / 2, '#8A8F87', '#66503E'); loungeSet(10.5, 11.5, -PI / 2, '#7E8A86', '#3F4A54');
+  // ספריות משני צדי הלובי, עם שולחנות קריאה
+  library(-20, -12, -2.6); library(-20, -12, 3); readTable(-16, 9.5); rugAt(-16, 0.2, 10, 9, '#8C8676');
+  library(13, 21, -2.6); library(13, 21, 3); readTable(17, 9.5); rugAt(17, 0.2, 10, 9, '#8C8676');
+  // שולחנות עבודה בין חדר המסחר ללובי, ושורה נוספת מדרום לבר
+  deskRows([...row(-9, 4, -15, 0, 2), ...row(-9, 4, -13.4, PI, 2), ...row(4, 4, -15, 0, 2), ...row(4, 4, -13.4, PI, 2)]);
+  rugAt(-6, -14.2, 8.8, 4.4, '#a9a69d'); rugAt(7, -14.2, 8.8, 4.4, '#a9a69d');
+  deskRows([...row(-21, 3, -15, 0, 2), ...row(-21, 3, -13.4, PI, 2), ...row(19, 3, -15, 0, 2), ...row(19, 3, -13.4, PI, 2)], '#24465E');
+  deskRows([...row(-19, 4, 25, 0, 2), ...row(-19, 4, 26.6, PI, 2), ...row(13, 4, 25, 0, 2), ...row(13, 4, 26.6, PI, 2)]);
+  // עמודי מסכים במעברים
+  totem(27, -6, -PI / 2, 'heat'); totem(27, 6, -PI / 2, 'liq'); totem(-23, -7, PI / 2, 'sd'); totem(-23, 16, PI / 2, 'depth'); totem(0, 27.5, PI, 'lots');
+  // ===== פינות בין הכיתות =====
+  loungeSet(41, -33, -PI / 2); planters([[38.4, -38], [44, -28]]);
+  library(35, 43, 22.6); loungeSet(39, 27.5, 0, '#8A8F87', '#5E6870');
+  deskRows([...colm(-33.5, -9, 5, PI / 2), ...colm(-30, -9, 5, PI / 2)], '#24465E'); loungeSet(-30, 15.5, PI / 2);
+  library(-35, -27, 42); readTable(-31, 38); loungeSet(-19, 40, PI); deskRows([...row(-12, 5, 39, 0, 2), ...row(-12, 5, 40.6, PI, 2)]); rugAt(-8, 39.8, 10.4, 4.4, '#a9a69d');
   function planters(list) { place(G, planter(0.7, 0.6), list.map(([x, z]) => ({ x, y: 0, z }))); list.forEach(([x, z]) => col(x - 0.4, z - 0.4, x + 0.4, z + 0.4)); }
-  planters([[P.x1 + 1.6, P.z1 + 1.6], [P.x2 - 1.6, P.z1 + 1.6], [P.x1 + 1.6, P.z2 - 1.6], [-12, -37], [12, -37], [-35, -2], [43, -12]]);
+  planters([[P.x1 + 1.6, 44 - 0.6], [-24, -25], [24.5, -25], [31.5, -9], [31.5, 19.5], [-23.5, 20.5], [2, 31.5], [15.5, 31.5], [-23.5, -10.5]]);
 
   // תאורה רכה בקומה הפתוחה (נוסף לאור היום)
-  for (const [x, z] of [[-26, -31], [3, -32], [34, -30], [37, 0], [32, 20], [0, 38], [-27, 38], [22, 39], [-30, 0], [-30, 22]]) { const l = new THREE.PointLight('#fff1dc', 5, 14, 1.6); l.position.set(x, WALL_H - 0.5, z); G.add(l); }
+  for (const [x, z] of [[-16, 0], [16, 0], [0, 13], [0, -14], [-15, 26], [15, 26], [41, -33], [39, 25], [-31, -5], [-25, 40]]) { const l = new THREE.PointLight('#fff1dc', 5, 14, 1.6); l.position.set(x, WALL_H - 0.5, z); G.add(l); }
   return G;
 }
 function i2m(i) { const c = ['#e8e5de', '#d9dde0', '#cfd6da', '#c9cbc4'][i % 4]; return new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }); }
