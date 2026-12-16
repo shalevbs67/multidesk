@@ -231,6 +231,9 @@ function dispose() {
 }
 addEventListener('pagehide', e => { if (!e.persisted) dispose(); });
 core.dispose = dispose;
+core.views = VIEWS;
+core.view = () => R ? { moving: !!R.nav.state.anim, target: R.nav.state.target.toArray().map(v => +v.toFixed(2)) } : null;
+core.gpu = () => R ? { ...R.renderer.info.memory, calls: R.renderer.info.render.calls, triangles: R.renderer.info.render.triangles, dpr: R.renderer.getPixelRatio() } : null;
 
 // ---------- הפעלה ----------
 core.quality = pickQuality();

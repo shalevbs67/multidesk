@@ -49,7 +49,8 @@ export function createNav(camera, dom, { onChange, onTap } = {}) {
   function step(dt) {
     let ch = false;
     if (st.anim) {
-      const a = st.anim; a.t = Math.min(1, a.t + dt / a.dur); const k = a.t < 0.5 ? 2 * a.t * a.t : 1 - (-2 * a.t + 2) ** 2 / 2;
+      const a = st.anim; a.t = Math.min(1, (performance.now() - a.t0) / 1000 / a.dur); // לפי שעון אמיתי: גם במכשיר איטי המעבר נגמר בזמן
+      const k = a.t < 0.5 ? 2 * a.t * a.t : 1 - (-2 * a.t + 2) ** 2 / 2;
       st.target.lerpVectors(a.from.target, a.to.target, k); st.yaw = a.from.yaw + a.dyaw * k; st.pitch = a.from.pitch + (a.to.pitch - a.from.pitch) * k; st.dist = a.from.dist + (a.to.dist - a.from.dist) * k;
       if (a.t >= 1) st.anim = null; ch = true;
     }
@@ -68,7 +69,7 @@ export function createNav(camera, dom, { onChange, onTap } = {}) {
   function go(name, dur = 0.9) {
     const v = VIEWS[name]; if (!v) return false;
     let dy = v.yaw - st.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    st.anim = { t: 0, dur, dyaw: dy, from: { target: st.target.clone(), yaw: st.yaw, pitch: st.pitch, dist: st.dist }, to: { target: new THREE.Vector3(...v.target), pitch: v.pitch, dist: v.dist } };
+    st.anim = { t: 0, t0: performance.now(), dur, dyaw: dy, from: { target: st.target.clone(), yaw: st.yaw, pitch: st.pitch, dist: st.dist }, to: { target: new THREE.Vector3(...v.target), pitch: v.pitch, dist: v.dist } };
     return true;
   }
   function snap(name) { const v = VIEWS[name]; st.anim = null; st.target.set(...v.target); st.yaw = v.yaw; st.pitch = v.pitch; st.dist = v.dist; apply(); }

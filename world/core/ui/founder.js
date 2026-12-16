@@ -75,7 +75,7 @@ const BUILT = {
   health(body, c) {
     const { health, journal } = c;
     body.append(h3('ביצועים'));
-    body.append(table([['תצוגה', health.mode], ['WebGL', health.webgl], ['איכות', health.quality], ['FPS בזמן תנועה', health.fps ?? 'לא נמדד עדיין (נמדד רק בזמן תנועה)'], ['זמן ציור פריים', health.renderMs != null ? health.renderMs + ' ms' : 'אין נתון'], ['לולאות פעילות', c.core.loops], ['ירידות איכות אוטומטיות', health.downgrades.length]]));
+    body.append(table([['תצוגה', health.mode], ['WebGL', health.webgl], ['איכות', health.quality], ['FPS בזמן תנועה', health.fps ?? 'לא נמדד עדיין (נמדד רק בזמן תנועה)'], ['זמן ציור פריים', health.renderMs != null ? health.renderMs + ' ms' : 'אין נתון'], ['לולאות פעילות', c.core.loops], ['ירידות איכות אוטומטיות', health.downgrades.length], ...(c.core.gpu && c.core.gpu() ? (g => [['GPU: גאומטריות / טקסטורות', `${g.geometries} / ${g.textures}`], ['קריאות ציור / משולשים בפריים', `${g.calls} / ${g.triangles.toLocaleString('en-US')}`], ['יחס פיקסלים', g.dpr]])(c.core.gpu()) : [])]));
     body.append(h3('אחסון'));
     const st = el('div'); body.append(st);
     if (navigator.storage?.estimate) navigator.storage.estimate().then(e => st.append(table([['בשימוש', Math.round(e.usage / 1024) + ' KB'], ['מכסה', Math.round(e.quota / 1048576) + ' MB']]))).catch(() => st.append(note('אין נתון')));

@@ -72,6 +72,12 @@ test('האולם עולה בתלת-ממד, לולאה אחת, 9 מקורות, ב
     assert.strictEqual(tabs.length, 12);
     for (const t of tabs) { await page.click(`#founder nav button[data-tab=${t}]`); await page.waitForFunction(t => __core.founderTab === t && __core.tabReady, t, { timeout: 60000 }); }
     await page.keyboard.press('Escape');
+    // מעבר מבטים מגיע ליעד בלי שגיאה בלולאה (גם כשהציור איטי)
+    for (const [key, view] of [['Digit4', 'patio'], ['Digit3', 'founder'], ['Digit1', 'overview']]) {
+      await page.keyboard.press(key);
+      await page.waitForFunction(v => { const c = __core.view(); const t = __core.views[v].target; return !c.moving && c.target.every((x, i) => Math.abs(x - t[i]) < 0.01); }, view, { timeout: 20000 });
+    }
+    assert.deepStrictEqual(await page.evaluate(() => __core.health.errors.filter(e => e.where === 'loop')), []);
     // שינוי איכות לא מוסיף לולאה
     await page.click('[data-q=low]'); await page.click('[data-q=medium]');
     assert.strictEqual(await page.evaluate(() => __core.loops), 1);
