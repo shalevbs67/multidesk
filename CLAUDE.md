@@ -22,10 +22,20 @@ sw.js               service worker (מטמון לעבודה בלי רשת)
 data/market/        נרות Yahoo שמתעדכנים אוטומטית (GitHub Actions, scripts/fetch_market.py). לא לערוך ידנית
 tests/              בדיקות אוטומטיות
 docs/               מפרטים (drafting-table.md בוטל, נשמר לתיעוד)
-world/              המתחם התלת-ממדי (משחק): דף נפרד world/index.html, מודולי ES, Three.js מקומי ב-world/vendor
+world/              אולם המחקר (world/index.html, world/core) והמתחם הישן (world/legacy.html), מודולי ES, Three.js מקומי ב-world/vendor
 ```
 
-## המתחם (world/)
+## אולם המחקר (world/index.html, world/core/)
+
+בנייה מחדש (ענף `rebuild/core-intelligence`, מפרט ב-`docs/core-rebuild/`). `world/index.html` הוא אולם מחקר אחד: חדר זכוכית 24×18, שולחן אגוז עם 12 עמדות, מחשב המייסד בקצה השולחן, 8 מסכים תלויים, רחבה חיצונית. מחקר היסטורי לימודי בלבד: בלי המלצות, בלי ביצוע, בלי שינוי בשערי ההגנה.
+- `core/boot.js` אתחול, לולאה אחת (`__core.loops`), איכות L/M/HD (DPR 1/1.25/1.75, `mdc.q`), ציור לפי צורך, 2D חלופי (`?2d=1`, כשל WebGL, אובדן הקשר), שחרור ב-pagehide. `window.__core` לבדיקות.
+- `core/scene/` חדר (`room.js`), ניווט מסלולי (`nav.js`, מקשים 1-4 ו-F), טקסטורות מסכים (`screens.js`). `core/ui/` ציור 8 המסכים (`draw.js`, מקור וזמן בכל מסך, "אין נתון" כשאין), תצוגה מוגדלת (`panel.js`), מחשב המייסד 12 לשוניות (`founder.js`, `registerTab`).
+- `core/data/` נרות (`candles.js`: M15 רק מאיגוד נרות 5 דק׳ שלמים, אף פעם לא מ-H1), snapshot לנקודת חיתוך, מקורות (`data/history` שנבנה ב-`scripts/build_history.py` מכל גרסאות `data/market` ב-git). `core/storage/` יומן append-only עם שרשרת hash (מסד `mdc-core`, מקור אמת יחיד לתוצאות מחקר), גיבוי/שחזור מלא (`backup.js`, לא כותב לקלאסית).
+- האולם מייבא מהקוד הישן רק ריהוט/חומרים (`js/architecture/kit|furniture|trees`, `js/rendering/palette|renderer`) ו-`store.js`. הבדיקה `tests/core.test.js` אוכפת את זה.
+
+## המתחם הישן (world/legacy.html)
+
+נתיב נפרד, לא פעיל כברירת מחדל ולא מקושר מהאולם (רק מלשונית "הקלאסית" במחשב המייסד). העיר, המגדל, הקומות ודמויות ה-GLB הוסרו; הנתונים (`mdw.*`) לא נמחקו. התיאור שלהלן מתייחס לקוד הישן.
 
 דף נפרד. הכניסה נסתרת: לחיצה כפולה (או 3 הקשות בנייד) על הכותרת "פח מיחזור" בסקטור הגנה על ההון (`wireSecretDoor` ב-js/workspace/protect.js). אין קישור גלוי. **בניגוד לשאר האתר, הוא כתוב במודולי ES** (`import`/`export`), ולכן כללי המרחב הגלובלי וסדר הטעינה לא חלים עליו.
 - `vendor/three.bundle.js`: Three.js 0.187 + RoomEnvironment, EffectComposer/Bloom, RoundedBox, בקובץ אחד (נבנה ב-esbuild). לא לערוך ידנית.
@@ -81,7 +91,8 @@ npm run serve        # הרצת האתר מקומית
 - `tests/anatomy.test.js`: אנטומיה: עץ מנתוני cmtCore, פירוק עד נתון גולמי, ג׳נגה שמחשבת מחדש, "אין מקור".
 - `tests/committee.test.js`: ועדת 6 התפקידים: מבנה שוק, Time Machine, ניהול עסקה, הרצה בדפדפן.
 - `tests/day-desk.test.js`: השולחן היומי: טווח פתיחה, כניסה, סטופ ויעדים, Time Machine, הרצה מלאה על 6 הנכסים.
-- `tests/world.test.js`: המתחם: עולה בדפדפן, כל סוכן/מסך/לוח נפתח, דיון מלא עד סיכום, לוח המודעות.
+- `tests/core.test.js`: אולם המחקר: גרף ייבוא, לחיצה/מגע על מסך, 2D חלופי, אובדן הקשר, "אין נתון", גיבוי ושחזור, שער האיכות לא השתנה.
+- `tests/world.test.js`: המתחם הישן (legacy.html): עולה בדפדפן, כל סוכן/מסך/לוח נפתח, דיון מלא עד סיכום, לוח המודעות.
 
 הבדיקות לא תלויות באינטרנט: כל בקשה חיצונית נחסמת, ובינאנס מקבל נרות סינתטיים קבועים (`tests/helpers/mock-network.js`).
 הבדיקות רצות אוטומטית ב-GitHub Actions בכל push.

@@ -8,7 +8,7 @@ test.after(shutdown);
 const noErrors = (errors, where) => assert.deepStrictEqual(errors.filter(e => !/WebGL|GL Driver|GPU stall/.test(e)), [], `שגיאות JS ב${where}:\n` + errors.join('\n'));
 
 async function openWorld() {
-  const app = await openApp({ query: 'world/index.html' });
+  const app = await openApp({ query: 'world/legacy.html' });
   await app.page.evaluate(() => { localStorage.setItem('mdw.q', 'low'); localStorage.setItem('mdw.seenHelp', '1'); localStorage.setItem('mdw.tour', '1'); });
   await app.page.reload({ waitUntil: 'load' });
   await app.page.waitForFunction(() => window.__world && window.__world.ready, null, { timeout: 60000 });
@@ -322,7 +322,7 @@ test('מועצה, מפקח, הזרקה, צ׳אט פרטי, לוח מודעות �
 });
 
 test('מעבדה וגשר לקלאסית: רובוטים, מוח ומסכי מרכז השולחן, קיפול, קווי חיבור, השערות ותרחיש נגדי, איתותים בקריאה בלבד, טלמטריה וניווט', async () => {
-  const app = await openApp({ query: 'world/index.html' });
+  const app = await openApp({ query: 'world/legacy.html' });
   const { page, errors, close } = app;
   try {
     // נתונים "קלאסיים" לדוגמה: המתחם רק קורא אותם, והם חייבים להישאר זהים בדיוק
