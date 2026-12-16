@@ -13,6 +13,8 @@
 
     python3 scripts/build_history.py            # בונה את data/history
     python3 scripts/build_history.py --report   # רק מדפיס דוח
+    python3 scripts/build_history.py --incremental  # בלי היסטוריית git: מאחד את data/history הקיים עם data/market הנוכחי
+                                                    # (כך זה רץ ב-GitHub Actions אחרי כל משיכה, עם checkout רדוד)
 """
 import json, os, subprocess, sys
 
@@ -46,8 +48,25 @@ def ok_bar(t, o, h, l, c):
     return t % STEP == 0 and min(o, h, l, c) > 0 and h >= max(o, c) and l <= min(o, c)
 
 
-def build(name):
-    vs = versions("%s/%s" % (SRC, name))
+def incremental_versions(name):
+    """הארכיון הקיים כגרסה הוותיקה (at = built), והמשיכה הנוכחית כגרסה החדשה"""
+    out = []
+    for path, key in ((os.path.join(OUT, name), "built"), (os.path.join(ROOT, SRC, name), "at")):
+        try:
+            with open(path) as f:
+                d = json.load(f)
+            d["at"] = d.get(key) or 0
+            if out and d["at"] <= out[0]["at"]:
+                continue  # המשיכה כבר כלולה בארכיון: לא נספרת שוב
+            out.append(d)
+        except Exception:
+            pass
+    return out
+
+
+def build(name, incremental=False):
+    vs = incremental_versions(name) if incremental else versions("%s/%s" % (SRC, name))
+    base = (vs[0].get("versions") or 1) if incremental and vs and "versions" in vs[0] else None
     bars, fixed, vfix, dropped, opened, sym, maxrel = {}, 0, 0, 0, 0, None, 0.0
     vs.sort(key=lambda d: d.get("at") or 0)
     for d in vs:
@@ -74,21 +93,33 @@ def build(name):
             bars[t] = row
     ts = sorted(bars)
     out = {"sym": sym, "iv": "5m", "source": "Yahoo Finance via data/market git history", "built": max((d.get("at") or 0) for d in vs) if vs else None,
-           "versions": len(vs), "t": ts, "o": [], "h": [], "l": [], "c": [], "v": []}
+           "versions": base + len(vs) - 1 if base is not None else len(vs), "t": ts, "o": [], "h": [], "l": [], "c": [], "v": []}
     for t in ts:
         o, h, l, c, v = bars[t]
         out["o"].append(o); out["h"].append(h); out["l"].append(l); out["c"].append(c); out["v"].append(v)
-    return out, {"file": name, "sym": sym, "versions": len(vs), "bars": len(ts), "first": ts[0] if ts else None, "last": ts[-1] if ts else None, "priceRevised": fixed, "maxCloseRevision": round(maxrel, 6), "volumeRevised": vfix, "dropped": dropped, "openBars": opened}
+    return out, {"file": name, "sym": sym, "versions": out["versions"], "bars": len(ts), "first": ts[0] if ts else None, "last": ts[-1] if ts else None, "priceRevised": fixed, "maxCloseRevision": round(maxrel, 6), "volumeRevised": vfix, "dropped": dropped, "openBars": opened}
 
 
 def main():
     report = "--report" in sys.argv
     os.makedirs(OUT, exist_ok=True)
     rows = []
+    prev = {}
+    if "--incremental" in sys.argv:
+        try:
+            with open(os.path.join(OUT, "index.json")) as f:
+                prev = {r["file"]: r for r in json.load(f)["files"]}
+        except Exception:
+            prev = {}
     for name in sorted(os.listdir(os.path.join(ROOT, SRC))):
         if not name.endswith(".json"):
             continue
-        data, rep = build(name)
+        data, rep = build(name, "--incremental" in sys.argv)
+        p = prev.get(name)
+        if p:  # מונים מצטברים: התיקונים של הארכיון הקודם + החדשים
+            for k in ("priceRevised", "volumeRevised", "dropped", "openBars"):
+                rep[k] += p.get(k, 0)
+            rep["maxCloseRevision"] = max(rep["maxCloseRevision"], p.get("maxCloseRevision", 0))
         rows.append(rep)
         if not report:
             with open(os.path.join(OUT, name), "w") as f:

@@ -1,5 +1,5 @@
 name: נתוני שוק (Yahoo)
-# מושך נרות 5 דקות לשולחן היומי ושומר ב-data/market. רץ רק מהענף הראשי (schedule).
+# מושך נרות 5 דקות לשולחן היומי ושומר ב-data/market, ומוסיף אותם לארכיון המחקר ב-data/history (בלי למחוק נרות ישנים). רץ רק מהענף הראשי (schedule).
 # בדחיפה לענף אחר הוא רק בודק שהסמלים תקינים, בלי לשמור.
 on:
   schedule:
@@ -26,8 +26,9 @@ jobs:
         if: github.event_name != 'push'
         run: |
           python3 scripts/fetch_market.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 scripts/build_history.py --incremental | tee -a "$GITHUB_STEP_SUMMARY"
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/market
+          git add data/market data/history
           git diff --cached --quiet || git commit -m "Market data $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase --autostash -q && git push
