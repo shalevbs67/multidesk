@@ -10,7 +10,7 @@ export const TABS = [
 ];
 const R = {};
 export const registerTab = (id, render) => { R[id] = render; };
-let cur = null, C = null;
+let cur = null, C = null, token = 0;
 export const founderOpen = () => !!cur;
 
 export function openFounder(ctx, tab = 'overview') {
@@ -22,7 +22,7 @@ export function openFounder(ctx, tab = 'overview') {
     for (const [id, name] of TABS) { const b = document.createElement('button'); b.role = 'tab'; b.dataset.tab = id; b.textContent = name; b.onclick = () => show(id); nav.append(b); }
     w.dataset.built = '1';
   }
-  w.querySelector('.fver').textContent = `מנוע ${ctx.ENGINE_VERSION}`;
+  w.querySelector('.fver').textContent = `${ctx.ENGINE_VERSION} · ${ctx.RESEARCH_ENGINE}`;
   show(tab);
 }
 export function closeFounder() { const w = document.getElementById('founder'); w.hidden = true; cur = null; window.__core && (window.__core.founderTab = null); }
@@ -30,9 +30,15 @@ export function closeFounder() { const w = document.getElementById('founder'); w
 async function show(id) {
   cur = id; const w = document.getElementById('founder');
   w.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
-  const body = w.querySelector('.fbody'); body.innerHTML = '';
-  window.__core && (window.__core.founderTab = id);
-  try { await (R[id] || BUILT[id] || notYet)(body, C); } catch (e) { body.innerHTML = ''; body.append(el('p', 'err', 'שגיאה בלשונית: ' + e.message)); C.health.errors.push({ at: Date.now(), where: 'tab:' + id, msg: e.message }); }
+  const body = w.querySelector('.fbody'), my = ++token;
+  if (!body.firstChild || body.dataset.tab !== id) body.replaceChildren(el('p', 'note', 'טוען...'));
+  window.__core && (window.__core.founderTab = id, window.__core.tabReady = false);
+  // הלשונית נבנית בצד ומוחלפת בבת אחת; אם בינתיים נבחרה לשונית אחרת, התוצאה נזרקת
+  const tmp = el('div');
+  try { await (R[id] || BUILT[id] || notYet)(tmp, C); } catch (e) { tmp.replaceChildren(el('p', 'err', 'שגיאה בלשונית: ' + e.message)); C.health.errors.push({ at: Date.now(), where: 'tab:' + id, msg: e.message }); }
+  if (my !== token) return;
+  body.replaceChildren(...tmp.childNodes); body.dataset.tab = id;
+  window.__core && (window.__core.tabReady = true);
 }
 export const refreshTab = () => cur && show(cur);
 
@@ -55,8 +61,8 @@ const BUILT = {
     if (!S.status.length) body.append(note('אין נתון: הנרות עוד לא נטענו או שהטעינה נכשלה.'));
     body.append(h3('מערכת'));
     body.append(table([
-      ['גרסת מנוע', c.ENGINE_VERSION], ['תצוגה', health.mode === '3d' ? 'תלת-ממד' : 'דו-ממד'], ['איכות', c.QUALITY[health.quality]?.name],
-      ['רשומות ביומן המחקר', S.journalCount], ['דוח נוכחי', S.report ? S.report.id : 'אין'], ['זמן טעינת נתונים', health.loadMs != null ? health.loadMs + ' ms' : 'אין נתון'],
+      ['גרסת האולם', c.ENGINE_VERSION], ['גרסת מנוע המחקר', c.RESEARCH_ENGINE], ['תצוגה', health.mode === '3d' ? 'תלת-ממד' : 'דו-ממד'], ['איכות', c.QUALITY[health.quality]?.name],
+      ['רשומות ביומן המחקר', S.journalCount], ['דוח נוכחי', S.report ? `${S.report.id} · ${assetById(S.report.asset)?.name} · ${fmtTime(S.report.cutoff)}` : 'אין'], ['מחקר היסטורי ביומן', S.evaluation ? `${S.evaluation.n} זוגות · ${S.evaluation.verdict}` : 'לא הורץ'], ['בדיקת השמטה', S.ablation ? fmtTime(S.ablation.at) : 'לא הורצה'], ['זמן טעינת נתונים', health.loadMs != null ? health.loadMs + ' ms' : 'אין נתון'],
     ]));
     body.append(h3('מגבלות ידועות'));
     const ul = el('ul'); for (const t of [
@@ -82,6 +88,7 @@ const BUILT = {
     const im = el('input'); im.type = 'file'; im.accept = 'application/json'; im.className = 'file';
     const res = el('p'); im.onchange = async () => { const f = im.files[0]; if (!f) return; try { const b = JSON.parse(await f.text()); const v = validateBackup(b); if (v.length) { res.textContent = 'קובץ לא תקין: ' + v.join(', '); return; } const r = await importAll(b); res.textContent = `נכתבו ${r.written} מפתחות ו-${r.dbRecords} רשומות. זהים: ${r.same}. התנגשויות שלא נדרסו: ${r.conflicts.length}.`; await journal.append('backup.import', { written: r.written, dbRecords: r.dbRecords, conflicts: r.conflicts.length }); } catch (e) { res.textContent = 'השחזור נכשל: ' + e.message; } };
     body.append(ex, el('span', null, ' '), im, res);
+    if (c.healthExtra) body.append(c.healthExtra());
     body.append(h3('שגיאות'));
     body.append(health.errors.length ? table(health.errors.slice(-30).reverse().map(e => [fmtTime(e.at), e.where, e.msg]), ['זמן', 'איפה', 'הודעה']) : note('אין שגיאות מאז הטעינה.'));
     body.append(h3('יומן ביקורת'));

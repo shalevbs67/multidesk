@@ -13,6 +13,8 @@ button[aria-pressed="true"] { background: var(--acc); color: #fff; border-color:
 #hud { position: fixed; top: 0; inset-inline: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: max(10px, env(safe-area-inset-top)) 14px 10px; background: linear-gradient(#ffffffe6, #ffffffb8); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); z-index: 5; }
 .brand { display: flex; flex-direction: column; margin-inline-end: auto; }
 .brand b { font-size: 17px; } .brand span { font-size: 12px; color: var(--mute); }
+.focus { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--mute); }
+.focus select { font: inherit; min-height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 4px 8px; background: #fff; color: var(--ink); }
 .views, .tools, .q { display: flex; gap: 6px; align-items: center; }
 .q button { min-width: 42px; justify-content: center; padding: 7px 8px; }
 .help { min-width: 38px; justify-content: center; }

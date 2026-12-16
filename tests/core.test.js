@@ -32,7 +32,7 @@ test('שער האיכות של הקלאסית לא השתנה', () => {
 test('גרף הייבוא של האולם: רק הליבה, כלי ריהוט/חומרים, store ו-Three.js. בלי main.js והסוכנים הישנים', () => {
   const g = importGraph('world/core/boot.js');
   for (const f of g) assert.ok(fs.existsSync(path.join(ROOT, f)), 'ייבוא לקובץ חסר: ' + f);
-  const allowedLegacy = new Set(['world/js/architecture/kit.js', 'world/js/architecture/furniture.js', 'world/js/architecture/trees.js', 'world/js/rendering/palette.js', 'world/js/rendering/renderer.js', 'world/js/store.js']);
+  const allowedLegacy = new Set(['world/js/architecture/kit.js', 'world/js/architecture/furniture.js', 'world/js/architecture/trees.js', 'world/js/rendering/palette.js', 'world/js/rendering/renderer.js', 'world/js/store.js', 'world/js/classic.js']);
   const legacy = g.filter(f => f.startsWith('world/js/') && !allowedLegacy.has(f));
   assert.deepStrictEqual(legacy, [], 'האולם מייבא קוד ישן: ' + legacy.join(', '));
   const html = rd('world/index.html');
@@ -70,7 +70,7 @@ test('האולם עולה בתלת-ממד, לולאה אחת, 9 מקורות, ב
     await page.waitForFunction(() => __core.founderTab === 'overview');
     const tabs = await page.$$eval('#founder nav button', b => b.map(x => x.dataset.tab));
     assert.strictEqual(tabs.length, 12);
-    for (const t of tabs) { await page.click(`#founder nav button[data-tab=${t}]`); await page.waitForFunction(t => __core.founderTab === t, t); }
+    for (const t of tabs) { await page.click(`#founder nav button[data-tab=${t}]`); await page.waitForFunction(t => __core.founderTab === t && __core.tabReady, t, { timeout: 60000 }); }
     await page.keyboard.press('Escape');
     // שינוי איכות לא מוסיף לולאה
     await page.click('[data-q=low]'); await page.click('[data-q=medium]');
@@ -165,6 +165,47 @@ test('גיבוי: ייצוא ושחזור בהקשר נקי, בלי לכתוב �
     assert.strictEqual(r.classic, null, 'השחזור לא כותב לנתוני הקלאסית');
     assert.ok(r.n >= 1); assert.ok(r.v.ok, 'שרשרת היומן תקינה אחרי שחזור');
   } finally { await b.close(); }
+});
+
+test('מחשב המייסד מחובר: דוח אחד לכל המסכים, ידע עם בדיקה עצמאית, אבחון בקריאה בלבד, שחזור עם חשיפה', async () => {
+  const sig = { signals: [{ key: 'a1', asset: 'XAUUSD', t: Date.UTC(2026, 11, 10, 9), tf: 'H1', d: 1, e: 1, sl: 0.9, tp: [1.2], score: 72, st: 'tp', R: 1.2, done: true, src: 'live', parts: { htf: 1 } }, { key: 'a2', asset: 'XAUUSD', t: Date.UTC(2026, 11, 9, 9), tf: 'M15', d: -1, e: 1, sl: 1.1, tp: [0.8], score: 70, st: 'sl', R: -1, done: true, src: 'live', parts: {} }] };
+  const fkb = [{ id: 'k1', title: 'RSI נמוך מחזיר', content: 'כשה-RSI מתחת ל-30 המחיר נוטה לעלות', source: 'ספר', cat: 'מחקר', v: 1, status: 'received', rule: { dir: 'long', h: 4, conds: ['rsiLow'], asset: 'all' }, archived: false, updated: 1 }];
+  const { page, errors, close } = await openApp({ query: 'world/index.html?2d=1', storage: JSON.stringify(sig) });
+  try {
+    await page.evaluate(f => localStorage.setItem('mdw.fkb', JSON.stringify(f)), fkb);
+    await page.reload(); await ready(page);
+    const before = await page.evaluate(() => [localStorage.getItem('multiDeskV31'), localStorage.getItem('mdw.fkb')]);
+    // דוח אחד: המסכים, העמדות והיומן מפנים לאותו מזהה
+    const r = await page.evaluate(async () => { const rows = await __core.journal.list(); return { id: __core.S.report.id, logged: rows.filter(x => x.type === 'report').map(x => x.body.id), stations: __core.S.stations.length, groups: __core.S.report.groups.length }; });
+    assert.ok(r.logged.includes(r.id)); assert.strictEqual(r.stations, 12); assert.ok(r.groups >= 1);
+    // החלפת נכס מעדכנת את הדוח
+    await page.selectOption('#focus', 'BTC');
+    await page.waitForFunction(() => __core.S.report.asset === 'BTC');
+    const open = async t => { await page.evaluate(t => __core.openFounder(t), t); await page.waitForFunction(t => __core.founderTab === t && __core.tabReady, t, { timeout: 60000 }); };
+    // ידע: בדיקה עצמאית משנה סטטוס ביומן, לא במאגר הישן
+    await open('knowledge');
+    page.once('dialog', d => d.accept());
+    await page.click('#founder button:has-text("בדיקה עצמאית")');
+    await page.waitForFunction(async () => (await __core.journal.list()).some(x => x.type === 'kb.test'), null, { timeout: 60000 });
+    const st = await page.evaluate(async () => (await __core.svc.kb())[0]);
+    assert.ok(['נתמך', 'נדחה', 'לא מספיק', 'נבדק'].includes(st.status)); assert.strictEqual(st.understood, true);
+    // אבחון: קורא את הקלאסית, מסמן מה לא מתועד
+    await open('diag');
+    const diag = await page.textContent('#founder .fbody');
+    assert.ok(diag.includes('לא מתועד') && diag.includes('איתותים שנשמרו (עברו את השער): 2'));
+    // שחזור בודד: רישום מראש, ואז חשיפה
+    await open('replay');
+    await page.click('#founder button:has-text("הרץ ורשום מראש")');
+    await page.waitForSelector('#founder button:has-text("חשוף תוצאה")');
+    const n1 = await page.evaluate(async () => (await __core.journal.list()).filter(x => x.type === 'replay.outcome').length);
+    await page.click('#founder button:has-text("חשוף תוצאה")');
+    await page.waitForFunction(n => __core.journal.list().then(r => r.filter(x => x.type === 'replay.outcome').length > n), n1);
+    for (const t of ['history', 'stats', 'agents', 'research', 'lessons', 'health']) await open(t);
+    const after = await page.evaluate(() => [localStorage.getItem('multiDeskV31'), localStorage.getItem('mdw.fkb')]);
+    assert.deepStrictEqual(after, before, 'נתוני הקלאסית ומאגר הידע הישן לא השתנו');
+    assert.ok((await page.evaluate(() => __core.journal.verify())).ok);
+    assert.deepStrictEqual(errors, []);
+  } finally { await close(); }
 });
 
 test.after(shutdown);

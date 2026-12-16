@@ -31,7 +31,9 @@ world/              אולם המחקר (world/index.html, world/core) והמת�
 - `core/boot.js` אתחול, לולאה אחת (`__core.loops`), איכות L/M/HD (DPR 1/1.25/1.75, `mdc.q`), ציור לפי צורך, 2D חלופי (`?2d=1`, כשל WebGL, אובדן הקשר), שחרור ב-pagehide. `window.__core` לבדיקות.
 - `core/scene/` חדר (`room.js`), ניווט מסלולי (`nav.js`, מקשים 1-4 ו-F), טקסטורות מסכים (`screens.js`). `core/ui/` ציור 8 המסכים (`draw.js`, מקור וזמן בכל מסך, "אין נתון" כשאין), תצוגה מוגדלת (`panel.js`), מחשב המייסד 12 לשוניות (`founder.js`, `registerTab`).
 - `core/data/` נרות (`candles.js`: M15 רק מאיגוד נרות 5 דק׳ שלמים, אף פעם לא מ-H1), snapshot לנקודת חיתוך, מקורות (`data/history` שנבנה ב-`scripts/build_history.py` מכל גרסאות `data/market` ב-git). `core/storage/` יומן append-only עם שרשרת hash (מסד `mdc-core`, מקור אמת יחיד לתוצאות מחקר), גיבוי/שחזור מלא (`backup.js`, לא כותב לקלאסית).
-- האולם מייבא מהקוד הישן רק ריהוט/חומרים (`js/architecture/kit|furniture|trees`, `js/rendering/palette|renderer`) ו-`store.js`. הבדיקה `tests/core.test.js` אוכפת את זה.
+- `core/research/` מנוע הראיות (`engine.js`, דוח אחיד `mdc-report/1`, ניקוד יחסי בלי אחוזים), 12 תפקידים (`roles.js`, חישובי/כלל, מצביע/לא), כלים משותפים (`tools.js`, אינדיקטורים אינם קולות), מכונת זמן עם רישום מראש לפני תוצאה (`replay.js`), הערכה 60/20/20 + embargo (`evaluate.js`), השמטה (`ablation.js`), מיפוי 76 הסוכנים (`mapping.js`), בדיקת כללי ידע (`rules.js`), ושירות שמחבר הכול ליומן ולמסכים (`service.js`). `ui/tabs.js` לשוניות המייסד. `storage/migrate.js` העתקת זיכרונות `mdw.*` ליומן עם מקור, בלי מחיקה.
+- הרצת המחקר מחוץ לדפדפן: `node scripts/core_research.mjs --out docs/core-rebuild/D-results.md`. בדיקות Node: `tests/core-research.test.js`.
+- האולם מייבא מהקוד הישן רק ריהוט/חומרים (`js/architecture/kit|furniture|trees`, `js/rendering/palette|renderer`) ו-`store.js`, ואת `classic.js` לקריאה בלבד. הבדיקה `tests/core.test.js` אוכפת את זה.
 
 ## המתחם הישן (world/legacy.html)
 
@@ -91,6 +93,7 @@ npm run serve        # הרצת האתר מקומית
 - `tests/anatomy.test.js`: אנטומיה: עץ מנתוני cmtCore, פירוק עד נתון גולמי, ג׳נגה שמחשבת מחדש, "אין מקור".
 - `tests/committee.test.js`: ועדת 6 התפקידים: מבנה שוק, Time Machine, ניהול עסקה, הרצה בדפדפן.
 - `tests/day-desk.test.js`: השולחן היומי: טווח פתיחה, כניסה, סטופ ויעדים, Time Machine, הרצה מלאה על 6 הנכסים.
+- `tests/core-research.test.js`: נרות, M15, snapshot, אי-תלות בעתיד, שחזור דטרמיניסטי ורישום מראש, embargo, דוח וראיות, מיפוי 76, השמטה, העברת זיכרונות.
 - `tests/core.test.js`: אולם המחקר: גרף ייבוא, לחיצה/מגע על מסך, 2D חלופי, אובדן הקשר, "אין נתון", גיבוי ושחזור, שער האיכות לא השתנה.
 - `tests/world.test.js`: המתחם הישן (legacy.html): עולה בדפדפן, כל סוכן/מסך/לוח נפתח, דיון מלא עד סיכום, לוח המודעות.
 

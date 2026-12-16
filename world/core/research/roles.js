@@ -103,7 +103,7 @@ export const ROLES = [
     run(ctx, role) {
       const rules = (ctx.rules || []).filter(r => r.status === 'נתמך');
       if (!rules.length) return [{ ...ev(ctx, role, { feature: 'none', family: 'knowledge', deps: [], value: 0, text: 'אין כללים מאושרים בבסיס הידע', limitations: ['כללי ידע משפיעים רק אחרי בדיקה עצמאית ואישור'] }), empty: true }];
-      return rules.map(r => ev(ctx, role, { feature: r.id, family: 'knowledge', deps: r.deps || [], value: r.id, direction: r.apply ? r.apply(ctx) : 0, text: r.claim }));
+      return rules.map(r => { const d = r.apply ? r.apply(ctx) : 0; return ev(ctx, role, { feature: r.id, family: 'knowledge', deps: [`${ctx.asset}:H1:ohlc`], value: d, direction: d, h: d ? (d === ctx.T ? { cont: 0.5 } : ctx.T ? { rev: 0.5 } : { brk: 0.3 }) : {}, text: `${r.claim}: ${d ? 'התנאי מתקיים' : 'התנאי לא מתקיים'}`, limitations: ['כלל מבסיס הידע, אושר לשימוש במחקר אחרי בדיקה עצמאית'] }); });
     } },
   { id: 'auditor', name: 'מבקר עצמאי', kind: 'rule', votes: false, v: 'audit/1', what: 'בודק שלמות, סתירות, דליפת מידע עתידי ואי-ודאות. לא מוסיף קול.', run: () => [] },
 ];

@@ -55,12 +55,13 @@ export const DRAW = {
   },
   chart(c, w, h, S) {
     const id = S.focus, s = S.series?.[id]; frame(c, w, h, 'chart', `${assetById(id)?.name || id} · שעה`);
-    const b = s?.series?.H1?.slice(-96); if (!b || b.length < 5) { empty(c, w, h, 'אין נתון', 'אין מספיק נרות שעה שלמים'); footer(c, w, h, s?.quality?.source, s?.last); return; }
+    const hist = S.report?.mode === 'historical' && S.report.asset === id ? S.snapshot?.data?.[id] : null;
+    const b = (hist ? hist.tfs.H1 : s?.series?.H1)?.slice(-96); if (!b || b.length < 5) { empty(c, w, h, 'אין נתון', 'אין מספיק נרות שעה שלמים'); footer(c, w, h, s?.quality?.source, s?.last); return; }
     const lo = Math.min(...b.map(x => x.l)), hi = Math.max(...b.map(x => x.h)), x0 = 90, x1 = w - 24, y0 = 84, y1 = h - 60, Y = v => y1 - (v - lo) / (hi - lo || 1) * (y1 - y0), bw = (x1 - x0) / b.length;
     c.strokeStyle = K.line; c.lineWidth = 1; for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, y = Y(v); c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); txt(c, num(v), 80, y + 5, { size: 14, color: K.mute }); }
     b.forEach((k, i) => { const x = x0 + i * bw + bw / 2, up = k.c >= k.o; c.strokeStyle = c.fillStyle = up ? K.up : K.down; c.beginPath(); c.moveTo(x, Y(k.h)); c.lineTo(x, Y(k.l)); c.stroke(); const t = Y(Math.max(k.o, k.c)), bt = Y(Math.min(k.o, k.c)); c.fillRect(x - bw * 0.35, t, bw * 0.7, Math.max(1, bt - t)); });
     txt(c, `סגירה אחרונה ${num(b[b.length - 1].c)}`, w - 24, 100, { size: 18, color: K.mute });
-    footer(c, w, h, s.quality?.source, s.last, `${b.length} נרות`);
+    footer(c, w, h, s.quality?.source, hist ? hist.lastClose : s.last, `${b.length} נרות${hist ? ' · עד נקודת החיתוך בלבד' : ''}`);
   },
   news(c, w, h, S) {
     frame(c, w, h, 'news'); const N = S.news;
@@ -105,7 +106,7 @@ export const DRAW = {
     txt(c, `מדגם: ${E.n} שחזורים · נמנע: ${E.abstained} · ${E.horizonLabel}`, w - 24, y, { size: 19 }); y += 32;
     for (const [k, r] of Object.entries(E.splits || {})) {
       if (y > h - 70) break;
-      const ci = r.ci ? `${(r.ci.lo * 100).toFixed(0)}-${(r.ci.hi * 100).toFixed(0)}%` : 'אין';
+      const ci = r.ci ? `\u2066${(r.ci.lo * 100).toFixed(0)}%–${(r.ci.hi * 100).toFixed(0)}%\u2069` : 'אין';
       txt(c, `${r.label}: כיוון נכון ${r.hit == null ? 'אין נתון' : (r.hit * 100).toFixed(1) + '%'} מתוך ${r.n} · רווח סמך ${ci} · קו בסיס ${r.base == null ? 'אין' : (r.base * 100).toFixed(1) + '%'}`, w - 24, y, { size: 17, max: w - 48 }); y += 28;
     }
     y += 6; txt(c, E.verdict, w - 24, y, { size: 18, weight: 700, color: E.verdictColor === 'warn' ? K.warn : K.teal, max: w - 48 });
@@ -122,7 +123,8 @@ export const DRAW = {
   },
   liquidity(c, w, h, S) {
     const id = S.focus, s = S.series?.[id]; frame(c, w, h, 'liquidity', `${assetById(id)?.name || id} · 7 ימים`);
-    const b = s?.series?.M5; if (!b || b.length < 50) { empty(c, w, h, 'אין נתון'); footer(c, w, h, s?.quality?.source, s?.last); return; }
+    const hist = S.report?.mode === 'historical' && S.report.asset === id ? S.snapshot?.data?.[id] : null;
+    const b = hist ? hist.tfs.M5 : s?.series?.M5; if (!b || b.length < 50) { empty(c, w, h, 'אין נתון'); footer(c, w, h, s?.quality?.source, s?.last); return; }
     const last = b[b.length - 1], from = last.t - 7 * 24 * 3600000, L = b.filter(x => x.t >= from), lo = Math.min(...L.map(x => x.l)), hi = Math.max(...L.map(x => x.h));
     const N = 36, bins = new Array(N).fill(0); let tot = 0;
     for (const k of L) { const v = k.v || 0, a = Math.floor((k.l - lo) / (hi - lo || 1) * (N - 1)), z = Math.floor((k.h - lo) / (hi - lo || 1) * (N - 1)); for (let i = a; i <= z; i++) bins[i] += v / (z - a + 1); tot += v; }

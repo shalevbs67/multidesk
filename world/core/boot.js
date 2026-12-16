@@ -9,11 +9,15 @@ import { createScreens } from './scene/screens.js';
 import { loadAll, browserFetchJson } from './data/sources.js';
 import { createJournal, idbAdapter, memoryAdapter } from './storage/journal.js';
 import { openPanel, closePanel, panelOpen } from './ui/panel.js';
-import { openFounder, closeFounder, founderOpen } from './ui/founder.js';
+import { openFounder, closeFounder, founderOpen, refreshTab } from './ui/founder.js';
+import { migrationBlock } from './ui/tabs.js';
+import { createService } from './research/service.js';
+import { ENGINE_VERSION as RESEARCH_ENGINE } from './research/engine.js';
+import { ASSETS } from './data/candles.js';
 import { drawScreen, SCREEN_META } from './ui/draw.js';
 import { SCREENS } from './scene/room.js';
 
-export const ENGINE_VERSION = 'core-0.2.0';
+export const ENGINE_VERSION = 'core-0.3.0';
 // איכות: תקרות DPR 1 / 1.25 / 1.75 לפי המפרט
 export const QUALITY = {
   low: { name: 'נמוכה', dpr: 1, shadow: 0 },
@@ -34,7 +38,7 @@ addEventListener('error', e => logErr(e.error || e.message, 'window'));
 addEventListener('unhandledrejection', e => logErr(e.reason, 'promise'));
 
 const journal = createJournal(typeof indexedDB !== 'undefined' && !qs.has('memjournal') ? idbAdapter() : memoryAdapter());
-const core = window.__core = { version: ENGINE_VERSION, S, health, bus: { on, emit }, journal, loops: 0, frames: 0, renders: 0, ready: false, mode: null, quality: null };
+const core = window.__core = { version: ENGINE_VERSION, researchEngine: RESEARCH_ENGINE, S, health, bus: { on, emit }, journal, loops: 0, frames: 0, renders: 0, ready: false, mode: null, quality: null };
 
 function pickQuality() {
   const q = qs.get('q') || localStorage.getItem('mdc.q');
@@ -174,9 +178,12 @@ function contextLost() {
 }
 
 // ---------- עדכון מצב ----------
-function refresh() { if (R) { R.screens.update(S); invalidate(); } if (core.mode === '2d') draw2D(); emit('state', S); }
+function refresh() { if (R) { R.screens.update(S); invalidate(); } if (core.mode === '2d') draw2D(); const fs = $('focus'); if (fs && fs.value !== S.focus) fs.value = S.focus; emit('state', S); }
+const svc = core.svc = createService({ S, journal, refresh: () => refresh(), toast: m => toast(m) });
+// כשעבודה ארוכה מסתיימת, הלשונית הפתוחה מתעדכנת פעם אחת
+let wasBusy = false; on('state', () => { const b = svc.busy(); if (wasBusy && !b && founderOpen() && ['research', 'replay', 'agents', 'stats'].includes(core.founderTab)) setTimeout(refreshTab, 0); wasBusy = b; });
 core.refresh = refresh;
-core.setFocus = id => { if (S.series[id] || id) { S.focus = id; refresh(); } };
+core.setFocus = id => S.series[id] ? svc.report(id) : null;
 
 async function loadData() {
   const t0 = performance.now();
@@ -190,10 +197,11 @@ async function loadData() {
   } catch (e) { S.news = null; logErr(e, 'news'); }
   try { S.journalCount = (await journal.list()).length; } catch (e) { logErr(e, 'journal'); }
   S.loadedAt = Date.now(); health.loadMs = Math.round(performance.now() - t0);
+  try { await svc.loadEvaluation(); if (!S.series[S.focus]) S.focus = Object.keys(S.series)[0] || S.focus; await svc.report(S.focus); } catch (e) { logErr(e, 'report'); }
   refresh();
 }
 
-function ctx() { return { S, health, journal, core, QUALITY, ENGINE_VERSION, refresh, go: v => R && R.nav.go(v) }; }
+function ctx() { return { S, health, journal, core, svc, QUALITY, ENGINE_VERSION, RESEARCH_ENGINE, refresh, healthExtra: () => migrationBlock(journal), go: v => R && R.nav.go(v) }; }
 
 // ---------- ממשק ----------
 let toastT = 0;
@@ -203,6 +211,7 @@ function wireUI() {
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { if (R) R.nav.go(b.dataset.view); });
   document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => applyQuality(b.dataset.q));
   $('founderBtn').onclick = () => openFounder(ctx());
+  const fsel = $('focus'); for (const a of ASSETS) fsel.append(new Option(a.name, a.id)); fsel.value = S.focus; fsel.onchange = () => svc.report(fsel.value);
   addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('input,textarea,select')) return;
     if (e.key === 'Escape') { if (panelOpen()) closePanel(); else if (founderOpen()) closeFounder(); return; }
