@@ -79,7 +79,7 @@ export const DRAW = {
     let y = 96; const groups = R.groups || [];
     for (const g of groups) {
       if (y > h - 70) break;
-      txt(c, `${g.label} · ${g.members.length} ראיות · משקל קבוצה ${g.weight.toFixed(2)}`, w - 24, y, { size: 17, color: K.teal, weight: 700 }); y += 26;
+      txt(c, `${g.label} · ${g.members.length} ראיות · תקרת משקל ${g.weight}`, w - 24, y, { size: 17, color: K.teal, weight: 700 }); y += 26;
       for (const id of g.members) { const e = R.evidence.find(x => x.id === id); if (!e || y > h - 70) continue; const col = e.direction > 0 ? K.up : e.direction < 0 ? K.down : K.mute; txt(c, `${e.roleName}: ${e.text}`, w - 40, y, { size: 16, color: col, max: w - 70 }); y += 24; }
       y += 4;
     }

@@ -147,3 +147,90 @@ test('נתונים אמיתיים (data/history): נקיים, מיושרים, ב
   const a = await makeSnapshot({ XAU: s }, cut, { assets: ['XAU'] }), b = await makeSnapshot({ XAU: buildSeries(evil) }, cut, { assets: ['XAU'] });
   assert.deepStrictEqual(leakCheck(a), []); assert.strictEqual(a.id, b.id);
 });
+
+// ---------- שלב D: מנוע הראיות, השמטה, מיפוי, העברת זיכרונות ----------
+async function realSeries() {
+  const { loadAll } = await imp('data/sources.js');
+  return (await loadAll(async p => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8')), '')).series;
+}
+
+test('דוח: שדות ראיה לפי המפרט, ניקוד יחסי בלי אחוזים, ביקורת, דטרמיניסטי ואי-תלות בעתיד', async () => {
+  const { makeSnapshot } = await imp('data/snapshot.js');
+  const { buildReport, REPORT_SCHEMA } = await imp('research/engine.js');
+  const all = await realSeries(), h1 = all.BTC.series.H1, cut = h1[200].t + H1;
+  const snap = await makeSnapshot(all, cut), r = await buildReport(snap, 'BTC'), r2 = await buildReport(snap, 'BTC');
+  assert.strictEqual(r.schema, REPORT_SCHEMA); assert.strictEqual(r.id, r2.id);
+  const strip = x => JSON.stringify({ ...x, cost: null });
+  assert.strictEqual(strip(r), strip(r2), 'אותו snapshot = אותו דוח');
+  const real = r.evidence.filter(e => !e.empty);
+  assert.ok(real.length >= 5);
+  for (const e of real) for (const k of ['id', 'snapshotId', 'asset', 'timeframe', 'observedAt', 'source', 'featureFamily', 'dependencies', 'methodVersion', 'value', 'limitations']) assert.ok(k in e, `${e.id} חסר ${k}`);
+  for (const e of r.evidence) assert.ok(e.observedAt == null || e.observedAt <= cut, 'אין ראיה מאחרי החיתוך');
+  assert.deepStrictEqual(r.hypotheses.map(h => h.name), ['המשך', 'פריצה', 'דחייה', 'היפוך']);
+  assert.ok(!/prob|הסתברות/i.test(JSON.stringify(r.hypotheses)));
+  assert.ok(r.audit && 'leakFree' in r.audit && Array.isArray(r.audit.uncertainty));
+  assert.ok(r.lead === null ? typeof r.abstainWhy === 'string' : r.direction !== 0);
+  // כל ראיות המחיר של הנכס בקבוצה אחת: לא נספרות כמה פעמים
+  assert.strictEqual(r.groups.filter(g => g.key === 'BTC:price').length, 1);
+  // שינוי העתיד לא משנה את הדוח
+  const evil = JSON.parse(JSON.stringify(all)); for (const k of Object.keys(evil)) for (const tf of Object.keys(evil[k].series)) for (const b of evil[k].series[tf]) if (b.t >= cut) { b.c *= 2; b.h *= 2; }
+  const r3 = await buildReport(await makeSnapshot(evil, cut), 'BTC');
+  assert.strictEqual(strip(r3), strip(r));
+});
+
+test('אינדיקטורים הם כלים משותפים, לא קולות; 12 תחומים לכל היותר; סוג כל תפקיד מוצהר', async () => {
+  const { ROLES } = await imp('research/roles.js');
+  assert.ok(ROLES.length <= 12);
+  for (const bad of ['rsi', 'macd', 'ema', 'atr', 'vwap', 'fib', 'gann']) assert.ok(!ROLES.some(r => r.id === bad));
+  for (const r of ROLES) { assert.ok(['computational', 'rule'].includes(r.kind)); assert.strictEqual(typeof r.votes, 'boolean'); assert.ok(r.what); }
+  assert.strictEqual(ROLES.find(r => r.id === 'auditor').votes, false);
+});
+
+test('מיפוי: כל 76 המזהים הישנים, החלטה תקינה, יעד קיים', async () => {
+  const { MAP } = await imp('research/mapping.js');
+  const { ROLES } = await imp('research/roles.js');
+  const ids = [...fs.readFileSync(path.join(ROOT, 'world/js/roster.js'), 'utf8').matchAll(/^\s*\['([a-z_0-9]+)',/gm)].map(m => m[1]);
+  assert.strictEqual(ids.length, 76);
+  assert.deepStrictEqual(MAP.map(m => m.old).sort(), ids.slice().sort());
+  for (const m of MAP) {
+    assert.ok(['keep', 'merge', 'tool', 'archive'].includes(m.decision), m.old);
+    if (m.decision === 'keep' || m.decision === 'merge') assert.ok(ROLES.some(r => r.id === m.target), `${m.old} → ${m.target}`);
+    assert.ok(m.reason.length > 5);
+  }
+});
+
+test('השמטה: מבחן סימן, דטרמיניזם, רישום מראש, ומדגם קטן = לא הוכרע', async () => {
+  const { signTest, runAblation } = await imp('research/ablation.js');
+  const { collect } = await imp('research/replay.js');
+  const { createJournal, memoryAdapter } = await imp('storage/journal.js');
+  assert.strictEqual(signTest(0, 0), 1); assert.ok(Math.abs(signTest(15, 20) - 0.0414) < 0.001); assert.ok(Math.abs(signTest(10, 20) - 1) < 1e-9);
+  const all = await realSeries(), q = { at: () => 0, pause: async () => {} };
+  const A = memoryAdapter(), B = memoryAdapter();
+  const a = await runAblation({ all, assets: ['XAU'], journal: createJournal(A), ...q }), b = await runAblation({ all, assets: ['XAU'], journal: createJournal(B), ...q });
+  const noCost = rows => rows.filter(r => r.type !== 'ablation.result').map(r => r.hash).concat(rows.filter(r => r.type === 'ablation.result').map(r => JSON.stringify(Object.fromEntries(Object.entries(r.body.roles).map(([k, v]) => [k, { ...v, costMs: null }])))));
+  assert.deepStrictEqual(noCost(A._rows), noCost(B._rows), 'אותה הרצה = אותן רשומות (בלי זמני חישוב)');
+  assert.strictEqual(a.runId, b.runId);
+  for (const r of A._rows.filter(r => r.type === 'ablation.outcome')) { const p = A._rows.find(x => x.seq === r.body.preregSeq); assert.ok(p.type === 'ablation.prereg' && p.seq < r.seq && p.hash === r.body.preregHash); }
+  for (const [id, x] of Object.entries(a.roles)) if (x.decisive < 20) assert.ok(!/^תרומה|מועמד/.test(x.status), `${id}: מדגם קטן לא מכריע`);
+  void collect;
+});
+
+test('העברת זיכרונות: העתקה עם מקור, המקור לא משתנה, אידמפוטנטי, גרסה חדשה כשהערך השתנה', async () => {
+  const { migrateMemories } = await imp('storage/migrate.js');
+  const { createJournal, memoryAdapter } = await imp('storage/journal.js');
+  const store = new Map([['mdw.hist', '{"v":2,"x":1}'], ['mdw.lessons', '[{"t":"לקח"}]'], ['multiDeskV31', '{"signals":[]}']]);
+  const ls = { getItem: k => store.has(k) ? store.get(k) : null, setItem: () => { throw new Error('אסור לכתוב'); }, removeItem: () => { throw new Error('אסור למחוק'); } };
+  const ad = memoryAdapter(), j = createJournal(ad), before = JSON.stringify([...store]);
+  const r1 = await migrateMemories({ ls, journal: j, at: 1 });
+  assert.deepStrictEqual(r1.imported.sort(), ['mdw.hist', 'mdw.lessons']);
+  const r2 = await migrateMemories({ ls, journal: j, at: 2 });
+  assert.deepStrictEqual(r2.imported, []); assert.strictEqual(r2.unchanged.length, 2);
+  store.set('mdw.hist', '{"v":2,"x":2}');
+  const r3 = await migrateMemories({ ls, journal: j, at: 3 });
+  assert.deepStrictEqual(r3.imported, ['mdw.hist']);
+  const recs = ad._rows.filter(r => r.type === 'migration.import' && r.body.key === 'mdw.hist');
+  assert.strictEqual(recs.length, 2); assert.strictEqual(recs[1].supersedes, recs[0].seq);
+  assert.strictEqual(recs[0].provenance.sourceKey, 'mdw.hist'); assert.ok(recs[0].provenance.copiedNotMoved);
+  assert.ok(!ad._rows.some(r => JSON.stringify(r).includes('multiDeskV31')), 'נתוני הקלאסית לא מועברים');
+  store.set('mdw.hist', '{"v":2,"x":1}'); assert.strictEqual(JSON.stringify([...store]), before);
+});
