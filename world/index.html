@@ -2,76 +2,38 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#05070d">
-<title>MultiDesk · המתחם</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e9eef1">
+<title>MultiDesk · אולם המחקר</title>
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../icon-180.png">
-<link rel="stylesheet" href="css/world.css">
+<link rel="stylesheet" href="core/core.css">
 </head>
 <body>
-<canvas id="gl"></canvas>
+<canvas id="gl" aria-label="אולם המחקר בתלת-ממד: גרירה לסיבוב, צביטה או גלגלת לזום, לחיצה על מסך לפתיחה"></canvas>
+<div id="grid2d" hidden></div>
 
-<div id="hud">
-  <header id="top">
-    <div class="brand"><b>MultiDesk</b><span>המתחם</span></div>
-    <div class="room"><b id="roomName">לובי</b><small id="roomSub">מרכז המתחם</small></div>
-    <div id="assets" class="assets"></div>
-    <div class="tools">
-      <button id="talkBtn" class="hb hl">🗣️ דיון</button>
-      <button id="feedBtn" class="hb" title="שיחות חיות מכל המתחם">💬 <span id="feedN">0</span></button>
-      <button id="mapBtn" class="hb" title="מפה">🗺️</button>
-      <button id="cineBtn" class="hb" title="מצלמה קולנועית">🎬</button>
-      <button id="officeQuickBtn" class="hb" title="מעבר ישיר לשולחן במשרד המייסד" aria-label="מעבר ישיר למשרד המייסד">משרד</button>
-      <button id="cmdBtn" class="hb" title="מרכז הפיקוד של המייסד: פעילות, שיחות, ידע, מחקר ופגישות">🏢</button>
-      <button id="specBtn" class="hb" title="מפרט חוזים MT5: כמה שווה כל לוט וכל תנועה">💲</button>
-      <button id="setBtn" class="hb" title="הגדרות: צליל, קול, התראות">⚙️</button>
-      <button id="qBtn" class="hb">איכות</button>
-      <button id="helpBtn" class="hb">?</button>
-      <a class="hb" href="../index.html">המערכת הקלאסית</a>
-    </div>
-  </header>
-  <nav id="rooms"></nav>
-  <div id="joy"><i></i></div>
-  <div id="tip" hidden></div>
-  <canvas id="mini" width="240" height="240" title="מפה: לחץ על חדר כדי ללכת"></canvas>
-  <nav id="ctrl" aria-label="סרגל שליטה">
-    <button id="pauseBtn" class="cb" title="עצור או המשך את השיחות">⏸</button>
-    <button id="injBtn" class="cb" title="הזרק שאלה או תרחיש לחדר או לכל המתחם">❓</button>
-    <button id="chatBtn" class="cb" title="צ׳אט פרטי עם סוכן">👤</button>
-    <button id="councilBtn" class="cb" title="כנס את המועצה על הנכס הנבחר">🏛️</button>
-    <button id="reportBtn" class="cb" title="דוח סוף סבב">📊</button>
-    <button id="sumBtn" class="cb" title="סיכום לפי בקשה">🧾</button>
-    <button id="consBtn" class="cb" title="עמדה רוחבית: הסכמה ומחלוקת">⚖️</button>
-    <button id="corkBtn" class="cb" title="לוח מודעות לסוכנים">📌</button>
-    <button id="searchBtn" class="cb" title="חיפוש סוכן, חדר, נכס או לוח">🔎</button>
-    <button id="navBtn" class="cb" title="ניווט מהיר בין חדרים ונכסים, מקש G">🧭</button>
-    <button id="teleBtn" class="cb" title="טלמטריה חיה: מקורות, תנועה, השערות">📡</button>
+<header id="hud">
+  <div class="brand"><b>MultiDesk</b><span>אולם המחקר · מחקר היסטורי לימודי, לא ייעוץ ולא מסחר</span></div>
+  <nav class="views" aria-label="מבטים">
+    <button data-view="overview">מבט על</button>
+    <button data-view="table">השולחן</button>
+    <button data-view="patio">הרחבה</button>
+    <button id="viewsHelp" class="help" aria-label="קיצורי מקלדת">?</button>
   </nav>
-  <div id="qnav" class="qnav" hidden></div>
-  <button id="lastChg" class="lastchg" hidden></button>
-  <div id="lfeed" class="lfeed"></div>
-  <div id="card" class="acard" hidden></div>
-  <div id="toasts"></div>
-</div>
-
-<aside id="panel" class="panel" hidden>
-  <header><h2 id="ptitle"></h2><button id="pclose" aria-label="סגור">✕</button></header>
-  <div id="pbody"></div>
-</aside>
-
-<div id="lostMsg" hidden><b>המסך הגרפי התאפס</b><span>הדפדפן פינה זיכרון גרפי. משחזר את המתחם…</span></div>
-
-<div id="loading">
-  <div class="ld">
-    <div class="logo"><i></i><i></i><i></i></div>
-    <h1>MultiDesk · המתחם</h1>
-    <p>13 חדרים ו-76 סוכנים שסורקים 9 נכסים, מדברים ביניהם, בודקים את העבר ולומדים זה מזה.</p>
-    <p id="loadMsg" class="muted">בונה את המתחם…</p>
-    <button id="enterBtn" class="hb hl">להיכנס בלי לחכות</button>
+  <label class="focus">נכס <select id="focus" aria-label="הנכס שהמסכים מציגים"></select></label>
+  <div class="tools">
+    <button id="founderBtn" class="primary" title="מחשב המייסד (F)">מחשב המייסד</button>
+    <div class="q" role="group" aria-label="איכות">
+      <button data-q="low">L</button><button data-q="medium">M</button><button data-q="hd">HD</button>
+    </div>
   </div>
-</div>
+</header>
 
-<script type="module" src="js/main.js"></script>
+<div id="panel" hidden></div>
+<div id="founder" hidden></div>
+<div id="toast" role="status" hidden></div>
+<noscript>האולם דורש JavaScript.</noscript>
+<script type="module" src="core/boot.js"></script>
 </body>
 </html>

@@ -1,0 +1,1 @@
+{ "type": "module", "private": true, "description": "world/core is ES modules; this file only tells Node so (the browser ignores it)." }

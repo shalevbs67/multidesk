@@ -14,9 +14,9 @@ async function getBrowser() {
 async function shutdown() { if (shared) { await shared.browser.close(); shared.server.close(); shared = null; } }
 
 // storage: מחרוזת JSON של appData לשתילה ב-localStorage (משתמש חוזר)
-async function openApp({ query = '', storage = null } = {}) {
+async function openApp({ query = '', storage = null, context: ctxOpt = {} } = {}) {
   const { browser, url } = await getBrowser();
-  const context = await browser.newContext({ serviceWorkers: 'block', locale: 'he-IL', timezoneId: 'Asia/Jerusalem', viewport: { width: 1400, height: 900 } });
+  const context = await browser.newContext({ serviceWorkers: 'block', locale: 'he-IL', timezoneId: 'Asia/Jerusalem', viewport: { width: 1400, height: 900 }, ...ctxOpt });
   const blocked = await mockNetwork(context, new URL(url).origin);
   await context.routeWebSocket(/.*/, () => {}); // סוקטים של בינאנס וזירת המסחר: מחוברים ושקטים
   if (storage) await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [STORAGE_KEY, storage]);
