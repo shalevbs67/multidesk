@@ -4,20 +4,20 @@
   {
    "file": "BTC_USD.json",
    "sym": "BTC-USD",
-   "versions": 214,
-   "bars": 6166,
+   "versions": 215,
+   "bars": 6178,
    "first": 1796256000000,
-   "last": 1798105500000,
+   "last": 1798109100000,
    "priceRevised": 243067,
    "maxCloseRevision": 0.004242,
    "volumeRevised": 22398,
    "dropped": 0,
-   "openBars": 178
+   "openBars": 179
   },
   {
    "file": "CL_F.json",
    "sym": "CL=F",
-   "versions": 213,
+   "versions": 214,
    "bars": 4411,
    "first": 1796187600000,
    "last": 1798088100000,
@@ -30,33 +30,33 @@
   {
    "file": "ETH_USD.json",
    "sym": "ETH-USD",
-   "versions": 214,
-   "bars": 6166,
+   "versions": 215,
+   "bars": 6178,
    "first": 1796256000000,
-   "last": 1798105500000,
+   "last": 1798109100000,
    "priceRevised": 248417,
    "maxCloseRevision": 0.003987,
    "volumeRevised": 17244,
    "dropped": 0,
-   "openBars": 177
+   "openBars": 178
   },
   {
    "file": "EURUSD_X.json",
    "sym": "EURUSD=X",
-   "versions": 213,
-   "bars": 4960,
+   "versions": 214,
+   "bars": 4972,
    "first": 1796083200000,
-   "last": 1798105500000,
+   "last": 1798109100000,
    "priceRevised": 142,
    "maxCloseRevision": 0.000215,
    "volumeRevised": 0,
    "dropped": 0,
-   "openBars": 155
+   "openBars": 156
   },
   {
    "file": "GC_F.json",
    "sym": "GC=F",
-   "versions": 214,
+   "versions": 215,
    "bars": 4686,
    "first": 1796101200000,
    "last": 1798088100000,
@@ -69,20 +69,20 @@
   {
    "file": "ILS_X.json",
    "sym": "ILS=X",
-   "versions": 213,
-   "bars": 4689,
+   "versions": 214,
+   "bars": 4701,
    "first": 1796083200000,
-   "last": 1798105500000,
+   "last": 1798109100000,
    "priceRevised": 1079,
    "maxCloseRevision": 0.002196,
    "volumeRevised": 0,
    "dropped": 0,
-   "openBars": 159
+   "openBars": 160
   },
   {
    "file": "SI_F.json",
    "sym": "SI=F",
-   "versions": 214,
+   "versions": 215,
    "bars": 4686,
    "first": 1796101200000,
    "last": 1798088100000,
@@ -95,7 +95,7 @@
   {
    "file": "_GSPC.json",
    "sym": "^GSPC",
-   "versions": 214,
+   "versions": 215,
    "bars": 5278,
    "first": 1789738200000,
    "last": 1798059600000,
@@ -108,7 +108,7 @@
   {
    "file": "_NDX.json",
    "sym": "^NDX",
-   "versions": 214,
+   "versions": 215,
    "bars": 5278,
    "first": 1789738200000,
    "last": 1798059600000,
