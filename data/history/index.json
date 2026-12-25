@@ -4,20 +4,20 @@
   {
    "file": "BTC_USD.json",
    "sym": "BTC-USD",
-   "versions": 237,
-   "bars": 6394,
+   "versions": 238,
+   "bars": 6406,
    "first": 1796256000000,
-   "last": 1798173900000,
+   "last": 1798177500000,
    "priceRevised": 261670,
    "maxCloseRevision": 0.005651,
-   "volumeRevised": 24257,
+   "volumeRevised": 24306,
    "dropped": 0,
-   "openBars": 197
+   "openBars": 198
   },
   {
    "file": "CL_F.json",
    "sym": "CL=F",
-   "versions": 236,
+   "versions": 237,
    "bars": 4454,
    "first": 1796187600000,
    "last": 1798135200000,
@@ -30,33 +30,33 @@
   {
    "file": "ETH_USD.json",
    "sym": "ETH-USD",
-   "versions": 237,
-   "bars": 6394,
+   "versions": 238,
+   "bars": 6406,
    "first": 1796256000000,
-   "last": 1798173900000,
+   "last": 1798177500000,
    "priceRevised": 267847,
    "maxCloseRevision": 0.003987,
-   "volumeRevised": 18593,
+   "volumeRevised": 18643,
    "dropped": 0,
-   "openBars": 195
+   "openBars": 196
   },
   {
    "file": "EURUSD_X.json",
    "sym": "EURUSD=X",
-   "versions": 236,
-   "bars": 5166,
+   "versions": 237,
+   "bars": 5178,
    "first": 1796083200000,
-   "last": 1798173900000,
+   "last": 1798177500000,
    "priceRevised": 143,
    "maxCloseRevision": 0.000215,
    "volumeRevised": 0,
    "dropped": 0,
-   "openBars": 170
+   "openBars": 171
   },
   {
    "file": "GC_F.json",
    "sym": "GC=F",
-   "versions": 237,
+   "versions": 238,
    "bars": 4729,
    "first": 1796101200000,
    "last": 1798135200000,
@@ -69,7 +69,7 @@
   {
    "file": "ILS_X.json",
    "sym": "ILS=X",
-   "versions": 236,
+   "versions": 237,
    "bars": 4836,
    "first": 1796083200000,
    "last": 1798157700000,
@@ -82,7 +82,7 @@
   {
    "file": "SI_F.json",
    "sym": "SI=F",
-   "versions": 237,
+   "versions": 238,
    "bars": 4729,
    "first": 1796101200000,
    "last": 1798135200000,
@@ -95,7 +95,7 @@
   {
    "file": "_GSPC.json",
    "sym": "^GSPC",
-   "versions": 237,
+   "versions": 238,
    "bars": 5321,
    "first": 1789738200000,
    "last": 1798135200000,
@@ -108,7 +108,7 @@
   {
    "file": "_NDX.json",
    "sym": "^NDX",
-   "versions": 237,
+   "versions": 238,
    "bars": 5321,
    "first": 1789738200000,
    "last": 1798135200000,
