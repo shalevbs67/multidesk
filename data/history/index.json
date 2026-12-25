@@ -4,10 +4,10 @@
   {
    "file": "BTC_USD.json",
    "sym": "BTC-USD",
-   "versions": 257,
-   "bars": 6587,
+   "versions": 258,
+   "bars": 6595,
    "first": 1796256000000,
-   "last": 1798231800000,
+   "last": 1798234200000,
    "priceRevised": 278217,
    "maxCloseRevision": 0.005651,
    "volumeRevised": 25866,
@@ -17,7 +17,7 @@
   {
    "file": "CL_F.json",
    "sym": "CL=F",
-   "versions": 256,
+   "versions": 257,
    "bars": 4454,
    "first": 1796187600000,
    "last": 1798135200000,
@@ -30,10 +30,10 @@
   {
    "file": "ETH_USD.json",
    "sym": "ETH-USD",
-   "versions": 257,
-   "bars": 6587,
+   "versions": 258,
+   "bars": 6595,
    "first": 1796256000000,
-   "last": 1798231800000,
+   "last": 1798234200000,
    "priceRevised": 284938,
    "maxCloseRevision": 0.003987,
    "volumeRevised": 19875,
@@ -43,7 +43,7 @@
   {
    "file": "EURUSD_X.json",
    "sym": "EURUSD=X",
-   "versions": 256,
+   "versions": 257,
    "bars": 5182,
    "first": 1796083200000,
    "last": 1798184700000,
@@ -56,7 +56,7 @@
   {
    "file": "GC_F.json",
    "sym": "GC=F",
-   "versions": 257,
+   "versions": 258,
    "bars": 4729,
    "first": 1796101200000,
    "last": 1798135200000,
@@ -69,7 +69,7 @@
   {
    "file": "ILS_X.json",
    "sym": "ILS=X",
-   "versions": 256,
+   "versions": 257,
    "bars": 4842,
    "first": 1796083200000,
    "last": 1798185300000,
@@ -82,7 +82,7 @@
   {
    "file": "SI_F.json",
    "sym": "SI=F",
-   "versions": 257,
+   "versions": 258,
    "bars": 4729,
    "first": 1796101200000,
    "last": 1798135200000,
@@ -95,7 +95,7 @@
   {
    "file": "_GSPC.json",
    "sym": "^GSPC",
-   "versions": 257,
+   "versions": 258,
    "bars": 5321,
    "first": 1789738200000,
    "last": 1798135200000,
@@ -108,7 +108,7 @@
   {
    "file": "_NDX.json",
    "sym": "^NDX",
-   "versions": 257,
+   "versions": 258,
    "bars": 5321,
    "first": 1789738200000,
    "last": 1798135200000,
