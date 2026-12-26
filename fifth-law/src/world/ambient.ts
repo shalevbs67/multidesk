@@ -7,7 +7,7 @@ import { G, MAX_LIGHTS } from '../rendering/globals';
 import { energy, type Particles, Spr } from '../rendering/fx';
 import { damp, rng, V3 } from '../core/math';
 import { buffers, type Pack } from './instances';
-import { FALL, heightAt, ISLES, isleHeight, SPOTS } from './layout';
+import { FALL, VEILS, heightAt, ISLES, isleHeight, SPOTS } from './layout';
 import type { Placed } from './village';
 export interface Light { p: Vector3; r: number; c: number[] }
 const q = new Quaternion(), M = new Matrix(), one = new Vector3(1, 1, 1);
@@ -41,6 +41,7 @@ export class Ambient {
     while (this.acc > 0.05) {
       this.acc -= 0.05;
       if (near(38, 95, 260)) for (let i = 0; i < 2 * k; i++) fx.emit({ p: V3(38 + (r() - .5) * 14, 7.9 + r(), 95 + (r() - .5) * 5), v: V3((r() - .5) * 2.2, 1.6 + r() * 2.2, -1.4 - r() * 1.6), life: 2.6 + r() * 1.4, s0: 1.2, s1: 4.6, c: G.sunCol.asArray().map((c, i) => c * .35 + [G.sky.x, G.sky.y, G.sky.z][i] * .75), a: .24, spr: Spr.Puff, drag: .5, spin: (r() - .5) * .5, fadeIn: .3 });
+      for (const v of VEILS) if (near(v.x, v.base, 170) && r() < .5 * k) fx.emit({ p: V3(v.x + (r() - .5) * v.w * 2.4, 14 + r() * 5, v.base - 5.5), v: V3((r() - .5) * 1.4, .1 + r() * .9, -.8 - r()), life: 3.2, s0: 1, s1: 3.6, c: G.sunCol.asArray().map((c, i) => c * .35 + [G.sky.x, G.sky.y, G.sky.z][i] * .75), a: .2, spr: Spr.Puff, drag: .5, spin: (r() - .5) * .4, fadeIn: .3 });
       if (near(38, 95, 120) && r() < .8 * k) fx.emit({ p: V3(38 + (r() - .5) * 14, 8, 98), v: V3((r() - .5) * 3, 4 + r() * 3, -3 - r() * 2), life: .9, s0: .07, s1: .04, c: [1.1, 1.25, 1.4], g: 9, spr: Spr.Drop, stretch: .12, a: .8 });
       for (const c of S.chimneys) if (near(c.x, c.z, 110) && r() < .16 * k) fx.emit({ p: c.add(V3((r() - .5) * .2, 0, (r() - .5) * .2)), v: V3(.35 + r() * .2, .85 + r() * .3, r() * .2), life: 5, s0: .28, s1: 1.7, c: [G.sky.x * .8 + G.sunCol.x * .32, G.sky.y * .8 + G.sunCol.y * .32, G.sky.z * .8 + G.sunCol.z * .32], a: .3, spr: Spr.Puff, spin: .2, fadeIn: .25 });
       if (near(0, 0, 90)) for (let i = 0; i < 8; i++) if (r() < .55 * k) { const an = i / 8 * 6.28318; fx.emit({ p: V3(Math.sin(an) * 1.75, 12.2, Math.cos(an) * 1.75), v: V3(Math.sin(an) * 1.7, 2.1, Math.cos(an) * 1.7), life: .85, s0: .06, s1: .05, c: [.9, 1.25, 1.5], g: 9.8, spr: Spr.Drop, stretch: .14, a: .85 }); }

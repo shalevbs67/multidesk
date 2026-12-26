@@ -99,7 +99,7 @@ alb=sq(vC.rgb)*vIC.rgb;ao=vC.a;emi=vX.x;met=vX.y;float dk=vX.w;vec3 rn=normalize
 if(clo){float q=flTri(t_detail,vR,rn,1.4).b;alb*=mix(0.72,1.30,q);}
 if(lea){vec3 dt=flTri(t_detail,vR,rn,2.3);alb*=mix(0.70,1.36,dt.r*0.6+dt.g*0.4);}
 if(dk>0.8&&dk<0.94){vec2 p=vec2(abs(rn.x)>0.6?vR.z:vR.x,vR.y)*15.0;vec2 a=abs(fract(p)-0.5);float s=max(smoothstep(0.30,0.36,a.x),smoothstep(0.30,0.36,a.y));alb=mix(alb,alb*vec3(0.74,0.72,0.78),s*0.45);}
-if(dk>0.94){vec2 p=vec2(vR.z*11.0,(vR.y+abs(vR.x)*0.6)*13.0);float r0=floor(p.y);p.x+=mod(r0,2.0)*0.5;vec2 f=fract(p)-vec2(0.5,0.0);float sc=length(vec2(f.x*1.1,f.y*0.92));float e=smoothstep(0.42,0.60,sc)-smoothstep(0.60,0.86,sc)*0.6;alb*=1.10-0.34*e+0.16*(0.5-f.y);alb+=vec3(0.035,0.05,0.10)*smoothstep(0.62,0.50,sc)*smoothstep(0.30,0.48,sc)*0.6;}
+if(dk>0.94){vec2 p=vec2(vR.z*11.0,(vR.y+abs(vR.x)*0.6)*13.0);float r0=floor(p.y);p.x+=mod(r0,2.0)*0.5;vec2 f=fract(p)-vec2(0.5,0.0);float sc=length(vec2(f.x*1.1,f.y*0.92));float e=smoothstep(0.42,0.60,sc)-smoothstep(0.60,0.86,sc)*0.6;alb*=1.06-0.42*e+0.18*(0.5-f.y);alb+=vec3(0.035,0.05,0.10)*smoothstep(0.62,0.50,sc)*smoothstep(0.30,0.48,sc)*0.6;}
 if(hairy){float st=sin(vR.x*520.0+vR.z*430.0+sin(vR.y*60.0)*2.0);alb*=1.0+0.045*st;}
 #elif defined(FL_TERRAIN)
 vec3 p=vPositionW;vec3 g1=sq(texture2D(t_grass,p.xz*0.17).rgb),g2=sq(texture2D(t_grass,p.zx*0.041+0.3).rgb);float ds=length(vEyePosition.xyz-p);vec3 gr=mix(g1,g2,0.35+0.45*smoothstep(20.0,120.0,ds));gr=mix(gr,vec3(dot(gr,vec3(0.33))),0.16)*vec3(0.80+vC.b*0.55,0.86,0.95-vC.b*0.30)*(0.80+0.25*vC.b);
@@ -120,7 +120,7 @@ float nl=dot(N,L);float w=(nl+wrap)/(1.0+wrap);float ramp=smoothstep(-0.02,0.20,
 { // painted illustration look: two clean tones, warm shadows, ink-friendly contrast and a bright edge light
 float t1=smoothstep(0.02,0.13,nl),t2=smoothstep(0.42,0.62,nl);lit=(t1*0.80+t2*0.20)*mix(shd,1.0,0.0);
 float nv=clamp(dot(N,V),0.0,1.0);vec3 as=flAmbS.rgb,ag=flAmbG.rgb;vec3 amb=mix(ag,as,N.y*0.5+0.5);float al=dot(amb,vec3(0.33));amb=mix(amb,vec3(al)*vec3(1.08,1.0,0.98),0.82)*mix(ao,1.0,0.10);
-vec3 key=flSunCol.rgb*lit*mix(1.0,ao,0.5);vec3 c=alb*(amb*(skin?1.42:dk>0.94?1.55:1.25)+key*1.02);if(dk>0.94)c+=alb*vec3(0.05,0.035,0.11)*(1.0-lit);if(clo){float fz=1.0-nv;c+=(alb*1.5+vec3(0.018,0.015,0.024))*(fz*fz*0.55+t2*shd*0.25)*(amb+key*0.5)*ao;}
+vec3 key=flSunCol.rgb*lit*mix(1.0,ao,0.5);vec3 c=alb*(amb*(skin?1.42:dk>0.94?1.30:1.25)+key*1.02);if(dk>0.94)c+=alb*vec3(0.05,0.035,0.11)*(1.0-lit);if(clo){float fz=1.0-nv;c+=(alb*1.5+vec3(0.018,0.015,0.024))*(fz*fz*0.55+t2*shd*0.25)*(amb+key*0.5)*ao;}
 float term=smoothstep(-0.10,0.06,nl)*(1.0-smoothstep(0.08,0.30,nl))*shd;c+=alb*(skin?vec3(0.62,0.16,0.06):vec3(0.22,0.07,0.05))*term*flSunCol.r*0.55;
 if(skin){float sh=1.0-lit;c*=mix(vec3(1.0),vec3(1.06,0.93,0.92),sh);float sp=pow(max(dot(N,normalize(L+V)),0.0),26.0);c+=flSunCol.rgb*sp*0.07*shd;}
 vec3 H=normalize(L+V+vec3(0.0,0.35,0.0));

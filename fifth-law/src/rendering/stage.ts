@@ -18,7 +18,7 @@ import { V3 } from '../core/math';
 import { G } from './globals';
 import { QUALITY, type Quality, type QualityName } from './quality';
 
-export const asset = (p: string) => new URL('assets/' + p, document.baseURI).href;
+export const asset = (p: string) => new URL(__ART__ + 'assets/' + p, document.baseURI).href;
 export class Stage {
   engine: Engine; scene: Scene; camera: FreeCamera; light: DirectionalLight; shadow!: CascadedShadowGenerator; post?: DefaultRenderingPipeline;
   tex: Record<string, Texture> = {}; q: Quality; dyn = 1; private casters: AbstractMesh[] = [];
@@ -41,19 +41,20 @@ export class Stage {
     g.usePercentageCloserFiltering = true; g.filteringQuality = n === 'low' ? 2 : n === 'medium' ? 1 : 0; g.transparencyShadow = false; g.frustumEdgeFalloff = 0.3;
     this.post?.dispose(); const p = this.post = new DefaultRenderingPipeline('post', true, this.scene, [this.camera]); p.samples = q.msaa; p.fxaaEnabled = q.msaa < 2;
     p.bloomEnabled = q.bloom; p.bloomThreshold = 1.02; p.bloomWeight = 0.34; p.bloomKernel = 72; p.bloomScale = 0.5;
-    const i = p.imageProcessing.imageProcessingConfiguration; i.toneMappingEnabled = true; i.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL; i.exposure = 1.0; i.contrast = 1.08; i.vignetteEnabled = true; i.vignetteWeight = 1.1; i.vignetteColor = new Color4(0.05, 0.05, 0.2, 0); i.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
-    i.colorCurvesEnabled = true; void import('@babylonjs/core/Materials/colorCurves').then(({ ColorCurves }) => { const c = new ColorCurves(); c.globalSaturation = 8; c.shadowsHue = 235; c.shadowsDensity = 8; c.highlightsHue = 40; c.highlightsDensity = 12; i.colorCurves = c; });
+    const i = p.imageProcessing.imageProcessingConfiguration; i.toneMappingEnabled = true; i.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL; i.exposure = 1.0; i.contrast = 1.16; i.vignetteEnabled = true; i.vignetteWeight = 1.1; i.vignetteColor = new Color4(0.05, 0.05, 0.2, 0); i.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
+    i.colorCurvesEnabled = true; void import('@babylonjs/core/Materials/colorCurves').then(({ ColorCurves }) => { const c = new ColorCurves(); c.globalSaturation = 18; c.shadowsHue = 235; c.shadowsDensity = 8; c.highlightsHue = 40; c.highlightsDensity = 12; i.colorCurves = c; });
     this.resize();
   }
   cast(...m: AbstractMesh[]) { this.casters.push(...m); }
   uncast(m: AbstractMesh) { this.casters = this.casters.filter(x => x !== m); this.lists.forEach(l => { const i = l.indexOf(m); if (i >= 0) l.splice(i, 1); }); }
   /** Enable a mesh only while its bounds are between a and b metres from the viewer (LOD and distance culling). */
-  range(m: AbstractMesh, a: number, b: number) { this.ranges.push({ m, a, b }); }
-  private ranges: { m: AbstractMesh; a: number; b: number }[] = []; private lists: AbstractMesh[][] = [[], [], [], []]; private tick = 0;
+  /** Show m between a and b metres. A light twin measures from its full mesh (of), so the pair never both hide. */
+  range(m: AbstractMesh, a: number, b: number, of = m) { this.ranges.push({ m, a, b, of }); }
+  private ranges: { m: AbstractMesh; a: number; b: number; of: AbstractMesh }[] = []; private lists: AbstractMesh[][] = [[], [], [], []]; private tick = 0;
   /** Distance culling plus one caster list per cascade, refreshed a few times per second. */
   cull(eye: Vector3, force = false) {
     if (!force && this.tick++ % 8 !== 0) return; const gap = (m: AbstractMesh) => { const s = m.getBoundingInfo().boundingSphere; return Vector3.Distance(s.centerWorld, eye) - s.radiusWorld; }, k = this.qname === 'low' ? 0.6 : this.qname === 'medium' ? 0.8 : 1;
-    for (const r of this.ranges) { const s = r.m.getBoundingInfo().boundingSphere, d = Vector3.Distance(s.centerWorld, eye) - s.radiusWorld * 0.5; r.m.setEnabled(d >= r.a * k && d < r.b * k); }
+    for (const r of this.ranges) { const s = r.of.getBoundingInfo().boundingSphere, d = Math.max(0, Vector3.Distance(s.centerWorld, eye) - s.radiusWorld * 0.5); r.m.setEnabled(d >= r.a * k && d < r.b * k); }
     const n = this.q.cascades, D = this.q.shadowDist, reach = (i: number) => (i === n - 1 ? D : Math.max(14, D * Math.pow((i + 1) / n, 2.1))) + 10; this.lists.forEach(l => (l.length = 0));
     for (const m of this.casters) { if (!m.isEnabled()) continue; const g = gap(m); for (let i = 0; i < n; i++) if (g < reach(i)) this.lists[i].push(m); }
     const map = this.shadow.getShadowMap(); if (map) { map.renderList = this.lists[n - 1]; map.getCustomRenderList = layer => this.lists[layer] ?? null; }

@@ -2,7 +2,7 @@
 import sys,os; sys.path.insert(0,os.path.dirname(__file__))
 from kit import *
 OUT=os.path.join(os.path.dirname(__file__),'../../public/assets/')
-HIDE,HIDE2,LAV,GOLD,BLUE,ICE='#f6ecdc','#cfc4dc','#5058b8','#ecbe5a','#1f8cff','#6fdcff'
+HIDE,HIDE2,LAV,GOLD,BLUE,ICE='#e9dcc8','#cfc4dc','#5058b8','#ecbe5a','#1f8cff','#6fdcff'
 LEATHER,SM=.625,.125
 from kit import _flat
 def build():
@@ -88,7 +88,7 @@ def build():
             ww=w*(np.sin(np.pi*min(u*.86+.14,1.))**.9)*(1-.25*u);b=p+d*ln*u+k*ln*.12*u*u
             for x,z in((-1,0),(0,1),(1,0),(0,-1)): v.append(b+side*ww*x+k*ww*th*3.2*z)
             t_=np.clip((u-.22)/.6,0,1);gl_=rgb(c1);ke=rgb(c0)*(1-t_)+np.clip(gl_*1.0+.12,0,1)*t_;ed=rgb('#f2c878')*(1-t_)+np.clip(gl_*.8+.30,0,1)*t_
-            col+=[ed,ke,ed,ke];em+=[e*t_*.9,e*t_*1.25,e*t_*.9,e*t_*1.25]
+            col+=[ed,ke,ed,ke];em+=[e*t_*.7,e*t_*1.0,e*t_*.7,e*t_*1.0]
         for i in range(n):
             for j in range(4): a=i*4+j;b=i*4+(j+1)%4;f+=[[a,b,b+4],[a,b+4,a+4]]
         m=Mesh(v,f,None,np.array(col));V_=m.v[m.f].reshape(-1,3);fn=norm(np.cross(m.v[m.f[:,1]]-m.v[m.f[:,0]],m.v[m.f[:,2]]-m.v[m.f[:,0]]));

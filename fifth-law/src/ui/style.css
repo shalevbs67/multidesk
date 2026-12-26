@@ -43,3 +43,13 @@ kbd{font-family:Heebo,sans-serif;font-size:.8rem;font-weight:700;min-width:1.6re
 .calm *{animation:none!important;transition:none!important}
 
 #marker, .marker { transition: opacity .3s; } .dim { opacity: .0; }
+
+/* map: title and switch share one row so the picture gets the height */
+.body>h2:has(.maps){display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin-block-end:.7rem}.body>h2 .maps{margin:0;display:flex;gap:.5rem}.body>h2 .maps .btn{font-size:1rem;padding-block:.35rem}
+.mapbox.world{max-width:none;min-width:0;width:min(100%,calc((min(43rem,100dvh) - 13.6rem)*1.68))}
+@media(max-height:480px){.mapbox.world{width:min(100%,calc((100dvh - 8.6rem)*1.68))}.body:has(.world){padding-block:.5rem}}
+/* touch: the descend pad exists only while it does something */
+.touch:not(.dive) .p-down{display:none}
+@media(max-height:480px){.touch .prompt{top:auto;inset-block-end:calc(178px + env(safe-area-inset-bottom))}}
+@media(orientation:portrait) and (max-width:600px){.track{inset-block-start:calc(max(1rem,env(safe-area-inset-top)) + 3.3rem);width:min(19rem,72vw)}.toasts{inset-block-start:24%}}
+.touch .prompt{min-height:44px}

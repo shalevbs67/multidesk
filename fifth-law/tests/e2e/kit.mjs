@@ -6,7 +6,7 @@ export async function open({ w = 480, h = 300, q = 'low', ctx = {}, init } = {})
   const root = fileURLToPath(new URL('../..', import.meta.url)), server = process.env.URL ? null : await createServer({ root, server: { port: 0, hmr: false, watch: null }, logLevel: 'error' }); if (server) await server.listen(); const url = process.env.URL ?? server.resolvedUrls.local[0];
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), context = await browser.newContext({ viewport: { width: w, height: h }, ...ctx }), page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/504|Outdated/.test(m.text())) errors.push(m.text()); }); if (init) await page.addInitScript(init);
-  const boot = async () => { await page.goto(`${url}?q=${q}`); await page.waitForFunction('window.fifthLaw?.mode==="title"', null, { timeout: 90000 }); await page.evaluate(() => {
+  const boot = async () => { await page.goto(`${url}?q=${q}`); await page.waitForFunction('window.fifthLaw?.mode==="title"&&document.querySelector(".title nav .btn")', null, { timeout: 90000 }); await page.evaluate(() => {
     const g = window.fifthLaw; g.stepping = true; const H = g.input.held, K = window.kit = { g, dt: 1 / 30,
       keys(...k) { H.clear(); k.forEach(x => H.add(x)); }, tap(a) { g.input.press(a); },
       /** Step the simulation until fn returns true; fn plays the part of the person holding the controls. */

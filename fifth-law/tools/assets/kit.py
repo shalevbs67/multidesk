@@ -278,8 +278,16 @@ class Rig:
         if w.shape[1]<4: z=4-w.shape[1];w=np.pad(w,((0,0),(0,z)));J=np.pad(J,((0,0),(0,z)))
         w/=w.sum(1,keepdims=True);w[w<.03]=0;w/=w.sum(1,keepdims=True);m.j,m.wt=J,w;return m
 
+def lite(m,tris):
+    """Distant version of a rigged mesh: welded, decimated, attributes taken from the nearest original vertex that faces the same way."""
+    from scipy.spatial import cKDTree
+    P=np.round(m.v,5);_,a0,i0=np.unique(P,axis=0,return_index=True,return_inverse=True);back=np.sum(m.n*m.n[a0[i0.ravel()]],1)<-.5 # two-sided cloth keeps both faces
+    _,first,inv=np.unique(np.column_stack([P,back]),axis=0,return_index=True,return_inverse=True);inv=inv.ravel();f=inv[m.f];f=f[(f[:,0]!=f[:,1])&(f[:,1]!=f[:,2])&(f[:,0]!=f[:,2])];f=f[np.unique(np.sort(f,1),axis=0,return_index=True)[1]]
+    v,f=fs.simplify(m.v[first].astype(np.float32),f.astype(np.int32),1-tris/len(f),agg=5);f=np.asarray(f,int);n=normals(v,f);k=cKDTree(np.hstack([m.v,m.n*.02])).query(np.hstack([v,n*.02]))[1]
+    return Mesh(v,f,norm(n+m.n[k]),m.c[k],m.e[k],m.m[k],m.w[k],m.d[k],m.ao[k],*((m.j[k],m.wt[k]) if m.j is not None else (None,None)))
 def write_glb(path,parts,rig=None,empties=None):
     """parts: {name: Mesh}. empties: {name:(x,y,z)} exported as nodes for sockets and anchors."""
+    if rig: parts={**parts,**{n+'_lo':lite(m,int(np.clip(len(m.f)*.17,8000,20000))) for n,m in parts.items()}}
     buf=bytearray();views=[];acc=[]
     def put(a,ct,ty,norm_=False,target=34962,mm=False):
         while len(buf)%4: buf.append(0)

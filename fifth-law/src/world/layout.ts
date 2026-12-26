@@ -48,7 +48,7 @@ export function groundAtXZ(x: number, z: number): Ground {
   return { path, soil, macro: clamp(0.5 + fbm2(x * 0.018, z * 0.018, 3, 21) * 0.95), wet, edge: islandR(Math.atan2(z, x)) - r };
 }
 /** Grass colour used by both terrain shader (same constants) and blades, so roots melt into the ground. */
-export const grassTint = (b: number): [number, number, number] => { const k = 0.8 + 0.25 * b; return [0.128 * (0.8 + 0.55 * b) * k, 0.386 * 0.86 * k, 0.066 * (0.95 - 0.3 * b) * k]; };
+export const grassTint = (b: number): [number, number, number] => { const k = 0.8 + 0.25 * b; return [0.112 * (0.8 + 0.55 * b) * k, 0.386 * 0.86 * k, 0.066 * (0.95 - 0.3 * b) * k]; };
 export interface Isle { x: number; y: number; z: number; r: number; depth: number; kind: 'castle' | 'temple' | 'wild'; seed: number; fall?: number; land: boolean }
 export const ISLES: Isle[] = [
   { x: 6, y: 152, z: 455, r: 92, depth: 1.05, kind: 'castle', seed: 1, fall: 3, land: true },
@@ -60,3 +60,5 @@ export const ISLES: Isle[] = [
 ];
 /** Local height above an isle's reference plane. */
 export const isleHeight = (I: Isle, x: number, z: number) => { const d = Math.hypot(x - I.x, z - I.z) / I.r; if (d > 1) return -1e4; const flatR = I.kind === 'castle' ? 0.62 : I.kind === 'temple' ? 0.5 : 0.15, e = smooth(flatR, 1, d), n = fbm2((x + I.seed * 90) * 3.2 / I.r, z * 3.2 / I.r, 3, I.seed); return I.y + n * I.r * 0.14 * smooth(flatR * 0.7, flatR * 1.3, d) - e * e * I.r * 0.10; };
+/** Thin veil falls along the northern cliff. They turn to mist above the ground, so they need no pool. */
+export const VEILS = ([[-104, 2.1], [-58, 2.9], [-22, 1.7], [84, 2.6], [126, 1.9]] as const).map(([x, w]) => { let z = cliffLine(x) - 12, base = z; while (z < 190 && heightAt(x, z) < 17) z += 0.5; base = z; while (z < 190 && heightAt(x, z + 1) > heightAt(x, z) + 0.45) z += 0.5; return { x, w, base, z: z + 0.5, top: heightAt(x, z) + 0.3 }; });

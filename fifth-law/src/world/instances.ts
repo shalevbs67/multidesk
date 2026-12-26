@@ -27,7 +27,7 @@ export class Pack {
   stamp(name: string, mat: StandardMaterial, L: Put[], o: { cell?: number; cast?: boolean; receive?: boolean; far?: number; lod?: number } = {}) {
     const G = new Map<string, Put[]>(), c = o.cell ?? 1e9; for (const p of L) { const k = Math.floor(p.x / c) + ',' + Math.floor(p.z / c); (G.get(k) ?? G.set(k, []).get(k)!).push(p); }
     const out: Mesh[] = [];
-    for (const g of G.values()) for (const lo of o.lod ? [false, true] : [false]) { const m = this.clone(lo ? name + '_lo' : name, mat), b = buffers(g); m.thinInstanceSetBuffer('matrix', b.m, 16, true); m.thinInstanceSetBuffer('color', b.c, 4, true); m.thinInstanceRefreshBoundingInfo(false); m.hasVertexAlpha = false; m.receiveShadows = o.receive ?? true; m.freezeWorldMatrix(); if ((o.cast ?? true) && !lo) this.stage.cast(m); if (o.lod || o.far) this.stage.range(m, lo ? o.lod! : 0, o.lod && !lo ? o.lod : o.far ?? 1e9); out.push(m); }
+    for (const g of G.values()) for (const lo of o.lod ? [false, true] : [false]) { const m = this.clone(lo ? name + '_lo' : name, mat), b = buffers(g); m.thinInstanceSetBuffer('matrix', b.m, 16, true); m.thinInstanceSetBuffer('color', b.c, 4, true); m.thinInstanceRefreshBoundingInfo(false); m.hasVertexAlpha = false; m.receiveShadows = o.receive ?? true; m.freezeWorldMatrix(); if ((o.cast ?? true) && !lo) this.stage.cast(m); if (o.lod || o.far) this.stage.range(m, lo ? o.lod! : 0, o.lod && !lo ? o.lod : o.far ?? 1e9, lo ? out[out.length - 1] : m); out.push(m); }
     return out;
   }
 }

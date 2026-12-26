@@ -1,0 +1,32 @@
+name: החוק החמישי
+# בדיקות המשחק. רץ רק כשמשהו ב-fifth-law/ משתנה, ולא נוגע באתר המסחר ובפרסום שלו.
+on:
+  push:
+    paths: ['fifth-law/**', '.github/workflows/fifth-law.yml']
+  pull_request:
+    paths: ['fifth-law/**', '.github/workflows/fifth-law.yml']
+permissions:
+  contents: read
+concurrency:
+  group: fifth-law-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: fifth-law
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: fifth-law/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:pages
+      - run: npm run test:e2e

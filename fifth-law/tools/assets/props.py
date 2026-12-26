@@ -338,7 +338,9 @@ def ground_pack():
     o=[]
     for i in range(9):
         a=i/9*6.283;d=V(np.cos(a),0,np.sin(a));s=V(-d[2],0,d[0]);m=sheet(lambda u,v:d*.62*v+V(0,.55*np.sin(v*2.2),0)+s*(u-.5)*.26*np.sin(np.pi*(v*.92+.06))*(1-.35*(int(v*12)%2)),3,13,'#4a9a3c',True);m.w=np.tile(m.uv[:,1],2)*.8;m.d[:]=1;m.c*=(.7+.6*np.tile(m.uv[:,1:2],(2,1)));o.append(m)
-    P['fern']=join(o);write_glb(OUT+'ground.glb',P)
+    P['fern']=join(o)
+    for k,t in(('flower_daisy',120),('flower_glow',120),('flower_bell',240),('fern',220)): P[k+'_lo']=lite(P[k],t)
+    write_glb(OUT+'ground.glb',P)
 def nature():
     P={}
     for i,r in enumerate(((1.,.72,.9),(1.3,.8,1.),(.8,1.15,.85))): P[f'rock{i}']=bake_ao(rock_(i+1,r,620),24,1.5,.6,-.5)
@@ -362,7 +364,9 @@ def nature():
     # island underside: long inverted rock cone, unit radius
     u=S(lambda p:((np.hypot(p[:,0],p[:,2])-(1.02*np.clip(1+p[:,1]/1.35,0,1)**.72))*.6+.17*fbm(p*np.array([1,.55,1],np.float32),2.3,5,4)).astype(np.float32)).also(S(lambda p:p[:,1]-.0),.02);m=sculpt(u,(-1.35,-1.5,-1.35),(1.35,.06,1.35),.034,7000,'#9a8c94',d=0)
     def pu(v,n,c): st=np.sin(v[:,1:2]*17+fbm(v,2,3,2)[:,None]*3)*.5+.5;a=rgb('#6f6488')*(1-st)+rgb('#c9b49a')*st;return a*(.75+.5*np.clip(1+v[:,1:2],0,1))
-    P['underside']=bake_ao(m.paint(pu),24,.5,.6);write_glb(OUT+'nature.glb',P)
+    P['underside']=bake_ao(m.paint(pu),24,.5,.6)
+    for i in range(3): P[f'cliff{i}_lo']=lite(P[f'cliff{i}'],850)
+    write_glb(OUT+'nature.glb',P)
 def village():
     P={'house_a':house(5,6,2.9,RF,.4,True,1),'house_b':house(4.6,5.2,2.6,BL,.35,True,2),'house_c':house(6.4,5.4,3.3,RF,.5,True,4),'home':home(),'stall_a':stall(['#8a3fb8','#f1e4f6'],['#e8553a','#f2a93a','#7fb83a','#f4d35e'],5),'stall_b':stall(['#e08a2e','#fbf0dc'],['#5fc8ff','#b07bff','#ff8fd0','#9fe88f'],6),'stall_c':stall(['#2f62c4','#eef2fb'],['#c98a4a','#e9d9b0','#b5653a'],7)}
     P.update(fountain=fountain(),gate=gate(),banner=bannerpole(),lamp=lamppost(),bridge=bridge(),fence=fence(),well=well(),brazier=brazier(),windmill=windmill(),sails=sails(),crop_a=crops('#ff9a3a','veg'),crop_b=crops('#5fd6ff','gem'),bench=bench(),barrel=join(barrel((0,0,0))),crate=join(crate((0,0,0))+crate((.75,0,.2),.3,25)))

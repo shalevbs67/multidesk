@@ -5,7 +5,7 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Stage } from '../rendering/stage';
 import type { Collision } from './collision';
 import { buffers, Pack, type Put } from './instances';
-import { cliffLine, grassTint, groundAtXZ, heightAt, islandR, ISLES, isleHeight, riverAt, SPOTS } from './layout';
+import { VEILS, cliffLine, grassTint, groundAtXZ, heightAt, islandR, ISLES, isleHeight, riverAt, SPOTS } from './layout';
 import { clamp, hash, noise2, rng, smooth } from '../core/math';
 type C3 = [number, number, number];
 const GREENS: C3[] = [[.62, .78, .30], [.52, .74, .30], [.70, .82, .32], [.44, .68, .34]], PINKS: C3[] = [[.98, .62, .86], [.92, .52, .84], [1, .74, .90], [.84, .56, .94]], PINES: C3[] = [[.38, .62, .40], [.32, .56, .42], [.46, .66, .38]];
@@ -16,7 +16,7 @@ export const clear: { x: number; z: number; r: number }[] = [];
 const blocked = (x: number, z: number, m = 0) => clear.some(c => Math.hypot(x - c.x, z - c.z) < c.r + m);
 
 export class Vegetation {
-  private cells = new Map<string, { m: Mesh[]; n: number[]; x: number; z: number }>(); private queue: string[] = []; static CELL = 24;
+  private cells = new Map<string, { m: Mesh[]; n: number[]; t: number[]; x: number; z: number }>(); private queue: string[] = []; static CELL = 24;
   constructor(private stage: Stage, private trees: Pack, private ground: Pack, private nature: Pack, private leaf: StandardMaterial, private wood: StandardMaterial, private grass: StandardMaterial, private rock: StandardMaterial, private col: Collision) {}
   /** Forests, blossom groves, cliffs, boulders and crystals: static, placed once. */
   populate() {
@@ -37,7 +37,7 @@ export class Vegetation {
     const N: Record<string, Put[]> = {}, rk = (k: string, p: Put) => (N[k] ??= []).push(p);
     // cliff faces along the northern escarpment, leaving the waterfall notch open
     const ledge = (x: number, y: number, z: number, k = 1) => { for (let i = 0; i < 3; i++) if (r() < k) put('leaves_bush' + (r() < 0.3 ? 2 : r() < 0.5 ? 0 : 1), { x: x + (r() - .5) * 5, y: y + (r() - .5) * 1.5, z: z - 1 - r(), s: 1 + r() * 1.1, sy: 0.7, ry: r() * 6.28, c: r() < 0.25 ? PINKS[(r() * 4) | 0] : GREENS[(r() * 4) | 0] }); };
-    for (let x = -236; x < 240; x += 8.2) { const depth = noise2(x * 0.05, 3, 70) * 3.2; for (let l = 0; l < 4; l++) { const xx = x + r() * 5 - 2.5 + (l & 1) * 4; if (Math.abs(xx - 38) < 13.5) continue; const s = 1.05 + r() * 0.85, zz = cliffLine(xx) + 0.6 + l * 2.5 + depth * (1 - l * 0.25) + r() * 1.8, y = 11 + l * 11.5 + r() * 5, h = heightAt(xx, zz + 5); if (y > h - 4 || r() < 0.16 || islandR(Math.atan2(zz, xx)) - Math.hypot(xx, zz) < 3) continue; rk('cliff' + ((r() * 3) | 0), { x: xx, y, z: zz, s, ry: Math.PI + (r() - 0.5) * 1.1, sy: 1.05 + r() * 0.5, c: (() => { const v = 0.86 + r() * 0.34, w = noise2(xx * 0.03, l * 1.7, 71) * 0.10 + 0.05; return [v * (1.08 + w), v * 1.03, v * (0.92 - w)] as [number, number, number]; })() }); if (r() < 0.75) ledge(xx, y + 5.5 * s, zz - 2.2 * s, 0.6); } }
+    for (let x = -236; x < 240; x += 8.2) { const depth = noise2(x * 0.05, 3, 70) * 3.2; for (let l = 0; l < 4; l++) { const xx = x + r() * 5 - 2.5 + (l & 1) * 4; if (Math.abs(xx - 38) < 13.5 || VEILS.some(v => Math.abs(xx - v.x) < v.w + (l < 3 ? 4.6 : 3.4))) continue; const s = 1.05 + r() * 0.85, zz = cliffLine(xx) + 0.6 + l * 2.5 + depth * (1 - l * 0.25) + r() * 1.8, y = 11 + l * 11.5 + r() * 5, h = heightAt(xx, zz + 5); if (y > h - 4 || r() < 0.16 || islandR(Math.atan2(zz, xx)) - Math.hypot(xx, zz) < 3) continue; rk('cliff' + ((r() * 3) | 0), { x: xx, y, z: zz, s, ry: Math.PI + (r() - 0.5) * 1.1, sy: 1.05 + r() * 0.5, c: (() => { const v = 0.86 + r() * 0.34, w = noise2(xx * 0.03, l * 1.7, 71) * 0.10 + 0.05; return [v * (1.08 + w), v * 1.03, v * (0.92 - w)] as [number, number, number]; })() }); if (r() < 0.75) ledge(xx, y + 5.5 * s, zz - 2.2 * s, 0.6); } }
     for (const s of [-1, 1]) for (let l = 0; l < 5; l++) { const x = 38 + s * (13.6 + r() * 2.2), y = 9 + l * 9.4, z = 103.6 + r() * 2.5 - l * 0.2; rk('cliff' + ((l + (s > 0 ? 1 : 0)) % 3), { x, y, z, s: 1.12 + r() * 0.2, sy: 1.15, ry: Math.PI + s * 0.4 }); rk('cliff' + ((l + 1) % 3), { x: x + s * 8, y: y + 3, z: z + 1, s: 1.2, sy: 1.2, ry: Math.PI + s * 0.1 }); if (l) ledge(x, y + 3, z - 3.4, 0.7); }
     for (const [x, z, s] of [[24.5, 90, 1.5], [51.5, 91, 1.7], [27, 97, 1.9], [49.5, 98, 1.8], [33, 99, 0.9], [44, 98.5, 1.0]] as const) rk('rock' + ((s * 10) % 3 | 0), { x, y: Math.max(heightAt(x, z), 6.8), z, s, ry: x });
     // broken rim
@@ -51,7 +51,7 @@ export class Vegetation {
       for (let i = 0; i < I.r * 0.45; i++) { const a = r() * 6.283, R = I.r * (0.86 + r() * 0.14); rk('rock' + ((r() * 3) | 0), { x: I.x + Math.cos(a) * R, y: isleHeight(I, I.x + Math.cos(a) * R * 0.97, I.z + Math.sin(a) * R * 0.97), z: I.z + Math.sin(a) * R, s: I.r * (0.03 + r() * 0.05), ry: r() * 6 }); }
     }
     for (const [k, L] of Object.entries(T)) { const tr = !/great|bush|pine/.test(k); this.trees.stamp(k, k.startsWith('wood') ? this.wood : this.leaf, L, { cell: 80, lod: tr ? 85 : undefined, far: k.includes('bush') ? 230 : undefined }); }
-    for (const [k, L] of Object.entries(N)) this.nature.stamp(k, this.rock, L, { cell: 140, far: k.startsWith('rock') ? 420 : k.startsWith('crystal') ? 300 : undefined });
+    for (const [k, L] of Object.entries(N)) this.nature.stamp(k, this.rock, L, { cell: 140, lod: k.startsWith('cliff') ? 62 : undefined, far: k.startsWith('rock') ? 420 : k.startsWith('crystal') ? 300 : undefined });
     return pts;
   }
   private make(i: number, j: number) {
@@ -63,8 +63,8 @@ export class Vegetation {
       const fm = noise2(x * 0.045 + 3, z * 0.045, 61) + 0.35 * noise2(x * 0.2, z * 0.2, 62); if (g.path < 0.1 && r() < 0.012 + 0.11 * smooth(0.12, 0.55, fm)) { const k = r() < 0.6 ? 'flower_daisy' : r() < 0.55 ? 'flower_bell' : 'flower_glow', zone = Math.floor((noise2(x * 0.03, z * 0.03, 63) * 0.5 + 0.5) * 5.99); (F[k] ??= []).push({ x, y: y - 0.02, z, ry: r() * 6.28, s: 0.95 + r() * 0.6, c: FLOWERS[r() < 0.7 ? zone : (r() * 6) | 0] }); }
       else if (r() < 0.006 + 0.03 * smooth(0.1, 0.5, noise2(x * 0.07, z * 0.07, 64))) (F.fern ??= []).push({ x, y: y - 0.03, z, ry: r() * 6.28, s: 0.7 + r() * 0.7 });
     }
-    const out: Mesh[] = [], cnt: number[] = [], add = (k: string, L: Put[]) => { if (!L.length) return; for (let q = L.length - 1; q > 0; q--) { const w = (hash(q, i, j) * (q + 1)) | 0;[L[q], L[w]] = [L[w], L[q]]; } const m = this.ground.clone(k, this.grass), bf = buffers(L); m.thinInstanceSetBuffer('matrix', bf.m, 16, true); m.thinInstanceSetBuffer('color', bf.c, 4, true); m.hasVertexAlpha = false; const y = L.map(p => p.y); m.setBoundingInfo(new BoundingInfo(new Vector3(i * S - 1, Math.min(...y), j * S - 1), new Vector3((i + 1) * S + 1, Math.max(...y) + 1.4, (j + 1) * S + 1), Matrix.Identity())); m.doNotSyncBoundingInfo = true; m.freezeWorldMatrix(); out.push(m); cnt.push(L.length); };
-    add('grass0', G[0]); add('grass1', G[1]); for (const [k, L] of Object.entries(F)) add(k, L); return { m: out, n: cnt, x: (i + 0.5) * S, z: (j + 0.5) * S };
+    const out: Mesh[] = [], cnt: number[] = [], lod: number[] = [], add = (k: string, L: Put[], t = 0) => { if (!L.length) return; for (let q = L.length - 1; q > 0; q--) { const w = (hash(q, i, j) * (q + 1)) | 0;[L[q], L[w]] = [L[w], L[q]]; } const m = this.ground.clone(k, this.grass), bf = buffers(L); m.thinInstanceSetBuffer('matrix', bf.m, 16, true); m.thinInstanceSetBuffer('color', bf.c, 4, true); m.hasVertexAlpha = false; const y = L.map(p => p.y); m.setBoundingInfo(new BoundingInfo(new Vector3(i * S - 1, Math.min(...y), j * S - 1), new Vector3((i + 1) * S + 1, Math.max(...y) + 1.4, (j + 1) * S + 1), Matrix.Identity())); m.doNotSyncBoundingInfo = true; m.freezeWorldMatrix(); out.push(m); cnt.push(L.length); lod.push(t); };
+    add('grass0', G[0]); add('grass1', G[1]); for (const [k, L] of Object.entries(F)) { add(k, L, 1); add(k + '_lo', L, 2); } return { m: out, t: lod, n: cnt, x: (i + 0.5) * S, z: (j + 0.5) * S };
   }
   /** Grass follows the player in cells; at most one cell is generated per frame. */
   update(x: number, z: number, y: number, budget = 1) {
@@ -73,7 +73,7 @@ export class Vegetation {
     this.queue.length = 0; if (!high) for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) if (near(i, j) < D && !this.cells.has(i + ',' + j)) this.queue.push(i + ',' + j);
     this.queue.sort((a, b) => { const p = a.split(',').map(Number), q = b.split(',').map(Number); return near(p[0], p[1]) - near(q[0], q[1]); });
     for (const k of this.queue.slice(0, budget)) { const [i, j] = k.split(',').map(Number); this.cells.set(k, this.make(i, j)); }
-    for (const [k, c] of this.cells) { const d = Math.hypot(c.x - x, c.z - z); if (d > D + S * 2.2) { c.m.forEach(m => m.dispose()); this.cells.delete(k); continue; } const f = clamp(1.25 - d / D * 0.85, 0.3, 1); c.m.forEach((m, i) => { m.setEnabled(!high && d < D + S); m.thinInstanceCount = Math.max(1, Math.floor(c.n[i] * (i < 2 ? f : 1))); }); }
+    for (const [k, c] of this.cells) { const d = Math.hypot(c.x - x, c.z - z); if (d > D + S * 2.2) { c.m.forEach(m => m.dispose()); this.cells.delete(k); continue; } const f = clamp(1.25 - d / D * 0.85, 0.3, 1); c.m.forEach((m, i) => { m.setEnabled(!high && d < D + S && (!c.t[i] || (d < 23) === (c.t[i] === 1))); m.thinInstanceCount = Math.max(1, Math.floor(c.n[i] * (i < 2 ? f : 1))); }); }
   }
   reset() { for (const c of this.cells.values()) c.m.forEach(m => m.dispose()); this.cells.clear(); }
   get pending() { return this.queue.length; }

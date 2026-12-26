@@ -4,7 +4,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Stage } from '../rendering/stage';
 import { G, SKY_GLSL } from '../rendering/globals';
 import { clamp, smooth } from '../core/math';
-import { FALL, heightAt, ISLES, isleHeight, RIVER_S, RIVER_TS } from './layout';
+import { FALL, heightAt, ISLES, VEILS, isleHeight, RIVER_S, RIVER_TS } from './layout';
 /** Flowing stylised water. uv = metres along/across the current; color = (depth, shore foam, fall amount, edge fade). */
 export class Water {
   mat: ShaderMaterial; ripples: number[][] = [];
@@ -29,7 +29,7 @@ void main(){vec3 V=normalize(eye-vP);float dist=length(eye-vP);float t=time;
  float al=mix(clamp(0.50+dep*0.32+fr*0.5,0.0,0.96),1.0,max(foam*0.7,fg))*vC.w;gl_FragColor=vec4(c,al);}` }, { attributes: ['position', 'normal', 'uv', 'color'], uniforms: ['world', 'viewProjection', 'time', 'eye', 'hor', 'zen', 'glow', 'sun', 'sunCol', 'amb', 'night', 'rip'], samplers: ['noise'], needAlphaBlending: true });
     this.mat.setTexture('noise', stage.tex.noise); this.mat.backFaceCulling = false; this.mat.disableDepthWrite = false;
     this.ribbon(RIVER_S); this.ribbon(RIVER_TS.filter(p => p[1] > 104));
-    this.fall(FALL.x, 104.6, FALL.top, FALL.bottom - 0.4, FALL.w, 0, -1, 6.5); this.fall(0, -289, 4.5, -170, 9, 0, -1, 9, true);
+    this.fall(FALL.x, 104.6, FALL.top, FALL.bottom - 0.4, FALL.w, 0, -1, 6.5); this.fall(0, -289, 4.5, -170, 9, 0, -1, 9, true); for (const v of VEILS) this.fall(v.x, v.z, v.top, 11, v.w, 0, -1, v.z - v.base + 5.5, 0.72);
     for (const I of ISLES) for (let k = 0; k < (I.fall ?? 0); k++) { const a = I.kind === 'castle' ? [-1.57 - 0.62, -1.57 + 0.62, 0.35][k] : I.seed * 1.7 + k * 2.1, x = I.x + Math.cos(a) * I.r * 0.955, z = I.z + Math.sin(a) * I.r * 0.955; this.fall(x, z, isleHeight(I, I.x + Math.cos(a) * I.r * 0.9, I.z + Math.sin(a) * I.r * 0.9) + 0.4, I.y - I.r * (I.kind === 'castle' ? 1.5 : 1.9), I.r * (I.kind === 'castle' ? 0.075 : 0.085), Math.cos(a), Math.sin(a), I.r * 0.12, true); }
   }
   private build(name: string, P: number[], N: number[], U: number[], C: number[], I: number[]) { const m = new Mesh(name, this.stage.scene), v = new VertexData(); v.positions = P; v.normals = N; v.uvs = U; v.colors = C; v.indices = I; v.applyToMesh(m); m.material = this.mat; m.isPickable = false; m.hasVertexAlpha = false; m.freezeWorldMatrix(); return m; }
@@ -40,9 +40,9 @@ void main(){vec3 V=normalize(eye-vP);float dist=length(eye-vP);float t=time;
     this.build('river', P, N, U, C, I);
   }
   /** Curved sheet: leaves the lip horizontally, then falls. fx,fz = outward direction. */
-  private fall(x: number, z: number, y0: number, y1: number, w: number, fx: number, fz: number, throwD: number, fade = false) {
+  private fall(x: number, z: number, y0: number, y1: number, w: number, fx: number, fz: number, throwD: number, fade: boolean | number = false) {
     const P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [], K = 14, M = 30, H = y0 - y1;
-    for (let layer = 0; layer < 2; layer++) { const o = P.length / 3; for (let j = 0; j <= M; j++) for (let k = 0; k <= K; k++) { const t = j / M, u = k / K * 2 - 1, drop = Math.pow(t, 1.5) * H, out = throwD * (0.15 + Math.pow(t, 0.5) * 0.85) + layer * 0.8, ww = w * (1 + t * 0.16) * (layer ? 0.7 : 1), bulge = (1 - u * u) * 0.9; P.push(x + fx * (out + bulge) - fz * u * ww, y0 - drop + (layer ? -0.1 : 0), z + fz * (out + bulge) + fx * u * ww); N.push(fx, 0.25, fz); U.push(u * ww + layer * 17, drop + t * 4); C.push(smooth(0.82, 1, t) * (fade ? 0 : 1) + (1 - smooth(0, 0.08, t)) * 0.5, Math.abs(u), 1, fade ? 1 - smooth(0.45, 1, t) : 1); } for (let j = 0; j < M; j++) for (let k = 0; k < K; k++) { const a = o + j * (K + 1) + k, b = a + K + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } }
+    for (let layer = 0; layer < 2; layer++) { const o = P.length / 3; for (let j = 0; j <= M; j++) for (let k = 0; k <= K; k++) { const t = j / M, u = k / K * 2 - 1, drop = Math.pow(t, 1.5) * H, out = throwD * (0.15 + Math.pow(t, 0.5) * 0.85) + layer * 0.8, ww = w * (1 + t * 0.16) * (layer ? 0.7 : 1), bulge = (1 - u * u) * 0.9; P.push(x + fx * (out + bulge) - fz * u * ww, y0 - drop + (layer ? -0.1 : 0), z + fz * (out + bulge) + fx * u * ww); N.push(fx, 0.25, fz); U.push(u * ww + layer * 17, drop + t * 4); C.push(smooth(0.82, 1, t) * (fade ? 0 : 1) + (1 - smooth(0, 0.08, t)) * 0.5, Math.abs(u), 1, fade ? 1 - smooth(fade === true ? 0.45 : fade, 1, t) : 1); } for (let j = 0; j < M; j++) for (let k = 0; k < K; k++) { const a = o + j * (K + 1) + k, b = a + K + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } }
     this.build('fall', P, N, U, C, I);
   }
   ripple(x: number, z: number, k = 1) { this.ripples.unshift([x, z, 0.1, k]); this.ripples.length = Math.min(4, this.ripples.length); }
