@@ -1,5 +1,5 @@
 // Offline shell for The Fifth Law. Touches only its own caches: other apps on this origin keep theirs.
-const PREFIX = 'fifth-law-', CACHE = PREFIX + 'v1';
+const PREFIX = 'fifth-law-', CACHE = PREFIX + 'v2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith(PREFIX) && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 // the page reports what it loaded before this worker took control, so one visit is enough to play offline

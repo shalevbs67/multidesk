@@ -17,9 +17,9 @@ const KEYS: K[] = [
   { h: 0, sun: [.34, .46, .95], sky: [.17, .23, .52], gr: [.09, .11, .25], hor: [.10, .16, .42], zen: [.014, .024, .13], glow: [.18, .22, .55] },
   { h: 5, sun: [.36, .44, .85], sky: [.20, .24, .52], gr: [.10, .11, .25], hor: [.28, .24, .50], zen: [.03, .05, .22], glow: [.5, .3, .5] },
   { h: 6.6, sun: [1.9, 1.05, .56], sky: [.40, .43, .70], gr: [.26, .20, .26], hor: [.95, .58, .48], zen: [.12, .24, .62], glow: [1.5, .72, .3] },
-  { h: 9, sun: [2.35, 1.95, 1.42], sky: [.42, .56, .88], gr: [.30, .29, .22], hor: [.50, .72, .95], zen: [.055, .22, .72], glow: [1.0, .82, .52] },
-  { h: 13, sun: [2.5, 2.2, 1.72], sky: [.45, .60, .92], gr: [.32, .33, .24], hor: [.46, .73, .98], zen: [.04, .20, .74], glow: [.9, .85, .66] },
-  { h: 17, sun: [2.45, 1.75, 1.05], sky: [.44, .53, .84], gr: [.32, .27, .24], hor: [.72, .70, .86], zen: [.07, .21, .68], glow: [1.3, .82, .4] },
+  { h: 9, sun: [2.95, 2.28, 1.50], sky: [.440, .520, .760], gr: [.420, .350, .270], hor: [.60, .74, .90], zen: [.050, .20, .64], glow: [1.15, .84, .46] },
+  { h: 13, sun: [3.10, 2.62, 1.92], sky: [.450, .545, .780], gr: [.430, .385, .290], hor: [.52, .74, .94], zen: [.036, .185, .68], glow: [.95, .85, .60] },
+  { h: 17, sun: [3.05, 2.02, 1.10], sky: [.460, .500, .740], gr: [.440, .345, .285], hor: [.82, .72, .80], zen: [.07, .20, .62], glow: [1.45, .85, .38] },
   { h: 18.9, sun: [2.0, .90, .42], sky: [.42, .38, .68], gr: [.26, .18, .26], hor: [1.0, .48, .46], zen: [.12, .15, .52], glow: [1.7, .62, .28] },
   { h: 20.4, sun: [.40, .42, .85], sky: [.22, .25, .55], gr: [.11, .12, .27], hor: [.30, .22, .52], zen: [.03, .05, .24], glow: [.45, .25, .5] },
   { h: 24, sun: [.34, .46, .95], sky: [.17, .23, .52], gr: [.09, .11, .25], hor: [.10, .16, .42], zen: [.014, .024, .13], glow: [.18, .22, .55] },
@@ -30,9 +30,9 @@ export function updateAtmosphere(hour: number) {
   const a = KEYS[i], b = KEYS[i + 1], t = (hour - a.h) / (b.h - a.h), mix = (k: keyof Omit<K, 'h'>, o: Vector3) => o.set(lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t), lerp(a[k][2], b[k][2], t));
   mix('sun', G.sunCol); mix('sky', G.sky); mix('gr', G.ground); mix('hor', G.horizon); mix('zen', G.zenith); mix('glow', G.glow);
   // the light never crosses the horizon: the sun hands over to the moon at dusk with a dip in intensity
-  const day = hour > 5.6 && hour < 19.7, p = day ? (hour - 5.6) / 14.1 : ((hour + (hour < 12 ? 24 : 0)) - 19.7) / 9.9, ang = p * Math.PI, el = 0.22 + 0.78 * Math.sin(ang);
+  const day = hour > 5.6 && hour < 19.7, p = day ? (hour - 5.6) / 14.1 : ((hour + (hour < 12 ? 24 : 0)) - 19.7) / 9.9, ang = p * Math.PI, el = 0.24 + 0.62 * Math.sin(ang);
   const dip = clamp(Math.min(Math.abs(hour - 5.6), Math.abs(hour - 19.7)) / 0.5, 0.05, 1); G.sunCol.scaleInPlace(dip * 0.62);
-  G.sun.set(-Math.cos(ang) * 0.95, el, -0.42 - 0.2 * Math.sin(ang)).normalize();
+  G.sun.set(-Math.cos(ang) * 0.95, el, -0.30 - 0.16 * Math.sin(ang)).normalize();
   G.night = Math.max(1 - smooth(5, 6.8, hour), smooth(18.6, 20.4, hour)); G.fog[3] = 1 + G.night * 0.8;
 }
 /** Shared GLSL: sky colour toward a direction, used by the dome, fog, water and metal reflections. */

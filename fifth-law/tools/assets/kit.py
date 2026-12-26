@@ -4,6 +4,8 @@ Vertex contract used by the game's single uber-material:
   COLOR_0 rgb = linear albedo, a = ambient occlusion
   TEXCOORD_0  = (emissive 0..1, metalness 0..1)
   TEXCOORD_1  = (wind weight 0..1, painted-detail channel: 0 none, .25 stone, .5 wood, .75 cloth, 1 scales)
+                props use the channel as a material family instead: fam(i), see mats.py and shader
+  TEXCOORD_2  = metres on the surface divided by the family's tile size (props only; absent parts are projected)
 Axes: +Y up, +Z forward (glTF). Rest pose joints carry translation only.
 """
 import json, struct, numpy as np
@@ -91,19 +93,28 @@ def fbm(p,scale=1.,oct=4,seed=0):
     for i in range(oct): s=s+a*vnoise(p,scale*2**i,seed+i); a*=.5
     return s
 
+TILE_M=[2.2,2.6,3.2,.95,1.7,1.9,8.,6.,4.,3.,.7,1.6] # metres covered by one tile of each family
+fam=lambda i:(i+1)*16/255
+_uvr=np.random.default_rng(12)
+def facemap(v,n,wood=None):
+    """Per-part projection in the part's own frame; grain (v) follows the long axis `wood`."""
+    a=np.abs(n).argmax(1);o=np.zeros((len(v),2));L=1 if wood is None else wood
+    for k in range(3):
+        r=[i for i in range(3) if i!=k];vv=L if L in r else r[-1];uu=[i for i in r if i!=vv][0];q=a==k;o[q,0]=v[q,uu];o[q,1]=v[q,vv]
+    return o+_uvr.uniform(0,5,2)
 class Mesh:
     def __init__(s,v,f,n=None,c=None,e=0.,m=0.,w=0.,d=0.,ao=None,j=None,wt=None):
         s.v=np.asarray(v,float).reshape(-1,3);s.f=np.asarray(f,int).reshape(-1,3);N=len(s.v)
         s.n=normals(s.v,s.f) if n is None else np.asarray(n,float)
         full=lambda x,k=1:(np.broadcast_to(np.asarray(x,float),(N,k)).copy() if k>1 else np.broadcast_to(np.asarray(x,float),(N,)).copy())
         s.c=full(rgb('#ffffff') if c is None else c,3);s.e=full(e);s.m=full(m);s.w=full(w);s.d=full(d);s.ao=full(1. if ao is None else ao)
-        s.j=j;s.wt=wt
+        s.j=j;s.wt=wt;s.t=np.full((N,2),np.nan)
     def tf(s,t=(0,0,0),R=None,sc=1.):
         sc=np.broadcast_to(np.asarray(sc,float),(3,)); v=s.v*sc; n=s.n/sc; f=s.f
         if np.prod(sc)<0: f=f[:,::-1]
         if R is not None: v=v@R.T;n=n@R.T
         return s._new(v+np.asarray(t,float),f,norm(n))
-    def _new(s,v,f,n): return Mesh(v,f,n,s.c,s.e,s.m,s.w,s.d,s.ao,s.j,s.wt)
+    def _new(s,v,f,n): m=Mesh(v,f,n,s.c,s.e,s.m,s.w,s.d,s.ao,s.j,s.wt);m.t=s.t.copy();return m
     def copy(s): return s._new(s.v.copy(),s.f.copy(),s.n.copy())
     def paint(s,fn): s.c=np.clip(fn(s.v,s.n,s.c),0,1); return s
     def bind(s,j):
@@ -116,7 +127,7 @@ def join(l):
     l=[m for m in l if len(m.v)]; o=0;F=[]
     for m in l: F.append(m.f+o);o+=len(m.v)
     cat=lambda k:np.concatenate([getattr(m,k) for m in l])
-    return Mesh(cat('v'),np.concatenate(F),cat('n'),cat('c'),cat('e'),cat('m'),cat('w'),cat('d'),cat('ao'),cat('j') if l[0].j is not None else None,cat('wt') if l[0].wt is not None else None)
+    m=Mesh(cat('v'),np.concatenate(F),cat('n'),cat('c'),cat('e'),cat('m'),cat('w'),cat('d'),cat('ao'),cat('j') if l[0].j is not None else None,cat('wt') if l[0].wt is not None else None);m.t=cat('t');return m
 
 DETAIL=1. # face budget multiplier; background characters use less than half of the hero's
 def sculpt(sdf,lo,hi,h,tris=None,c='#ffffff',e=0.,m=0.,d=0.,w=0.):
@@ -184,11 +195,11 @@ def box(c,h,b=.02,R=None,col='#ffffff',taper=1.,**k):
         T+=[[q[0],q[i],q[i+1]] for i in range(1,len(q)-1)]
     if taper!=1.:
         s=1+(taper-1)*(V_[:,1:2]/h[1]*.5+.5);V_[:,[0,2]]*=s
-    m=Mesh(V_,T,N,rgb(col) if isinstance(col,str) else col,**k); return m.tf(c,R)
+    m=Mesh(V_,T,N,rgb(col) if isinstance(col,str) else col,**k);m.t=facemap(m.v,m.n,int(h.argmax()));return m.tf(c,R)
 def lbox(c,h,R=None,col='#ffffff',**k):
     """12-triangle block whose normals lean to the corners, so it still reads as softly bevelled."""
     m=_flat([[x*h[0],y*h[1],z*h[2]] for x in(-1,1) for y in(-1,1) for z in(-1,1)],[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)],c=rgb(col) if isinstance(col,str) else col,**k)
-    m.n=norm(m.n+.32*norm(m.v/np.asarray(h,float)));return m.tf(c,R)
+    m.t=facemap(m.v,m.n,int(np.argmax(h)));m.n=norm(m.n+.32*norm(m.v/np.asarray(h,float)));return m.tf(c,R)
 _ico=None
 def blob(c,r,col,sq=(1,1,1),**k):
     """20-triangle smooth ball for leaves, petals and fruit."""
@@ -208,7 +219,7 @@ def lathe(prof,n=24,col='#ffffff',c=(0,0,0),smooth=True,a0=0,a1=360,**k):
     nn=normals(v,f)
     if a1-a0==360: # weld seam normals
         s=norm(nn[:M]+nn[-M:]);nn[:M]=s;nn[-M:]=s
-    return Mesh(v,f,nn,rgb(col) if isinstance(col,str) else col,**k).tf(c)
+    m=Mesh(v,f,nn,rgb(col) if isinstance(col,str) else col,**k);al=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);R_=np.median(P[:,0]);m.t=np.stack([np.repeat(A*R_,M),np.tile(al,n+1)],1);return m.tf(c)
 def tube(pts,rad,n=8,col='#ffffff',closed=False,**k):
     P=np.asarray(pts,float);r=np.broadcast_to(np.asarray(rad,float),(len(P),));T=np.gradient(P,axis=0);T=norm(T)
     if closed: T=norm(np.roll(P,-1,0)-np.roll(P,1,0))
@@ -226,7 +237,7 @@ def tube(pts,rad,n=8,col='#ffffff',closed=False,**k):
             o=len(v);v.append(P[e]);N.append(T[e]*s)
             for j in range(n):
                 a,b=e*n+j,e*n+(j+1)%n; f.append([o,a,b] if s>0 else [o,b,a])
-    return Mesh(v,f,N,rgb(col) if isinstance(col,str) else col,**k)
+    m=Mesh(v,f,N,rgb(col) if isinstance(col,str) else col,**k);al=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);tt=np.stack([np.tile(np.abs(np.arange(n)/n-.5)*2,L)*np.repeat(r,n)*3.1,np.repeat(al,n)],1);m.t=np.vstack([tt,np.zeros((len(v)-len(tt),2))]);return m
 def gem(h,r,n=6,col='#5fd0ff',tip=.35,jit=0.,seed=0,**k):
     """Crystal shard standing on the origin, flat facets."""
     g=np.random.default_rng(seed);A=np.linspace(0,2*np.pi,n,endpoint=False)+g.uniform(-jit,jit,n);R=r*(1+g.uniform(-jit,jit,n))
@@ -243,7 +254,7 @@ def sheet(fn,nu,nv,col='#ffffff',two=True,**k):
     for i in range(nu-1):
         for j in range(nv-1):
             a=i*nv+j;f+=[[a,a+nv,a+nv+1],[a,a+nv+1,a+1]]
-    m=Mesh(v,f,None,rgb(col) if isinstance(col,str) else col,**k)
+    m=Mesh(v,f,None,rgb(col) if isinstance(col,str) else col,**k);G=v.reshape(nu,nv,3);mu=np.linalg.norm(np.diff(G,axis=0),axis=2).sum(0).mean();mv=np.linalg.norm(np.diff(G,axis=1),axis=2).sum(1).mean();m.t=np.stack([U.ravel()*mu,W.ravel()*mv],1)
     if two: b=m.copy();b.f=b.f[:,::-1];b.n=-b.n;m=join([m,b])
     m.uv=np.stack([U.ravel(),W.ravel()],1);return m
 
@@ -306,12 +317,15 @@ def write_glb(path,parts,rig=None,empties=None):
             else: roots.append(i)
     total=0
     for name,m in parts.items():
+        assert np.isfinite(m.v).all(),name+': bad vertex'
         N=len(m.v);total+=len(m.f);n=np.zeros((N,4),np.int8);n[:,:3]=np.round(norm(m.n)*127)
         # sqrt-encoded colour keeps dark tones precise in 8 bits; decoded in the shader
         at={'POSITION':put(m.v.astype(np.float32),5126,'VEC3',mm=True),'NORMAL':put(n,5120,'VEC3',True),
             'COLOR_0':put(u8(np.column_stack([np.sqrt(np.clip(m.c,0,1)),m.ao])),5121,'VEC4',True),
             'TEXCOORD_0':put(np.column_stack([u8(np.column_stack([m.e,m.m])),np.zeros((N,2),np.uint8)]),5121,'VEC2',True),
             'TEXCOORD_1':put(np.column_stack([u8(np.column_stack([m.w,m.d])),np.zeros((N,2),np.uint8)]),5121,'VEC2',True)}
+        if not rig and np.isfinite(m.t).any() and not hasattr(m,'leaf'):
+            li=np.round(m.d*15.9375).astype(int)-1;sz=np.array(TILE_M+[1.]*8)[np.clip(li,0,19)];at['TEXCOORD_2']=put(np.nan_to_num(m.t/sz[:,None],nan=-999.).astype(np.float32),5126,'VEC2')
         if rig:
             w=u8(m.wt).astype(int);w[:,0]+=255-w.sum(1);at['JOINTS_0']=put(m.j.astype(np.uint8),5121,'VEC4');at['WEIGHTS_0']=put(w.astype(np.uint8),5121,'VEC4',True)
         ix=m.f.astype(np.uint16 if N<65536 else np.uint32).ravel();ia=put(ix,5123 if N<65536 else 5125,'SCALAR',target=34963)

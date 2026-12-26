@@ -1,7 +1,7 @@
 :root{--ink:#f4efe2;--dim:#b9c0da;--gold:#e9c06a;--gold2:#a9803a;--deep:#0b1431;--panel:rgba(13,23,54,.88);--line:rgba(233,192,106,.42);--sky:#8fe3ff;--ok:#9be08c;--fs:16px;font-size:var(--fs)}
 html[data-text=m]{--fs:18.5px}html[data-text=l]{--fs:21px}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b1431;color:var(--ink);font-family:Heebo,system-ui,sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}#ui{position:fixed;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:var(--full,100%);display:block;touch-action:none;outline:0}#ui{position:fixed;inset:0 0 auto;height:var(--full,100%);pointer-events:none;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}:focus-visible{outline:2px solid var(--sky);outline-offset:3px;border-radius:6px}
 h1,h2,h3{font-family:'Suez One',Heebo,serif;font-weight:400;margin:0;line-height:1.2}p{margin:0}svg{width:1.5em;height:1.5em;display:block;flex:none}[hidden]{display:none!important}bdi{unicode-bidi:isolate}
 .panel{background:linear-gradient(180deg,rgba(20,34,78,.92),rgba(9,16,40,.94));border:1px solid var(--line);box-shadow:0 0 0 3px rgba(9,16,40,.65),0 14px 40px rgba(2,6,20,.45);border-radius:12px}
@@ -50,6 +50,7 @@ kbd{font-family:Heebo,sans-serif;font-size:.8rem;font-weight:700;min-width:1.6re
 @media(max-height:480px){.mapbox.world{width:min(100%,calc((100dvh - 8.6rem)*1.68))}.body:has(.world){padding-block:.5rem}}
 /* touch: the descend pad exists only while it does something */
 .touch:not(.dive) .p-down{display:none}
+.pads button{transition:transform .12s,background .2s,box-shadow .2s}.pads button:active{transform:scale(.92);background:#31478c}.canact .p-act{background:linear-gradient(180deg,#f3d48a,#c9933d)!important;color:#22170a!important;box-shadow:0 0 18px rgba(243,212,138,.65)}
 @media(max-height:480px){.touch .prompt{top:auto;inset-block-end:calc(178px + env(safe-area-inset-bottom))}}
 @media(orientation:portrait) and (max-width:600px){.track{inset-block-start:calc(max(1rem,env(safe-area-inset-top)) + 3.3rem);width:min(19rem,72vw)}.toasts{inset-block-start:24%}}
 .touch .prompt{min-height:44px}

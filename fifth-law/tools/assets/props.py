@@ -2,6 +2,7 @@
 usage: props.py village|nature|landmarks"""
 import sys,os; sys.path.insert(0,os.path.dirname(__file__))
 from kit import *
+STONE,MASON,PLASTR,WOOD,PLANK,TILE,ROCK,TURF,CLOTH,BARK,CRYSTAL=map(fam,(0,1,2,3,4,5,6,8,10,11,14))
 OUT=os.path.join(os.path.dirname(__file__),'../../public/assets/')
 ST=['#d9cbb0','#cbbb9d','#e3d6bd','#bfae94'];WD=['#7a5232','#6b4529','#8a5f3b'];RF=['#c4603a','#b4502f','#d27448','#a84a30'];BL=['#2f5fb8','#28519f','#3a70cf','#244a94'];GOLD='#e8b142';PLASTER='#f1e4c8'
 g=np.random.default_rng(3);U=g.uniform
@@ -133,18 +134,22 @@ def crate(c,s=.4,a=0):
         for y in(.05,2*s-.05): o+= [box((0,y,x*(s-.02)),(s,.05,.04),.012,col=pick(WD),d=WOOD),box((x*(s-.02),y,0),(.04,.05,s),.012,col=pick(WD),d=WOOD)]
     return [q.tf(c,R) for q in o]
 def crystal_cluster(n,h,r,cols,seed,spread=.5,e=.55):
-    q=np.random.default_rng(seed);o=[gem(h,r,6,cols[0],.32,.12,seed,e=e)]
+    """a grown formation: slim leader, a twinned partner, leaning ring, and a crust of small points at the foot"""
+    q=np.random.default_rng(seed);G_=lambda l,w,c,s,x,z,a,t,y=0:gem(l,w,6,c,q.uniform(.20,.34),.17,s,e=e,d=CRYSTAL).tf((x,y,z),rot('y',a)@rot('x',t))
+    o=[gem(h,r*.86,6,cols[0],.24,.14,seed,e=e,d=CRYSTAL),G_(h*.74,r*.55,cols[0],seed+90,r*.75,r*.25,75,7,-.04*h)]
     for i in range(n):
-        a=i/n*6.283+q.uniform(-.3,.3);l=h*q.uniform(.28,.68);t=q.uniform(14,38);o.append(gem(l,r*q.uniform(.45,.75),6,cols[q.integers(len(cols))],.34,.15,seed+i+1,e=e).tf((np.sin(a)*r*spread*1.8,-.08*h,np.cos(a)*r*spread*1.8),rot('y',np.degrees(a))@rot('x',t)))
+        a=i/n*6.283+q.uniform(-.3,.3);k=q.uniform();l=h*(.24+.40*k*k);o.append(G_(l,r*(.24+.34*k),cols[q.integers(len(cols))],seed+i+1,np.sin(a)*r*spread*(2.5-k),np.cos(a)*r*spread*(2.5-k),np.degrees(a),q.uniform(10,34)-6*k,-.06*h))
+    for i in range(int(n*1.6)):
+        a=q.uniform(0,6.283);R=r*spread*q.uniform(2.6,4.2);o.append(G_(h*q.uniform(.06,.15),r*q.uniform(.12,.22),cols[q.integers(len(cols))],seed+i+200,np.sin(a)*R,np.cos(a)*R,np.degrees(a),q.uniform(15,48),-.02*h))
     return o
 def fountain():
     o=[]
     for r,y,h,n,d_ in((4.6,-.12,.28,34,.5),(4.05,.14,.26,30,.45)): o+=ringstones(r,y,h,n,d_)
     o+=ringstones(3.55,.36,.62,28,.2);o+=ringstones(3.55,.96,.14,28,.32,b=.05);o.append(lathe([(0,.42),(3.4,.42)],36,'#3a7fae'))
     o+= [lathe([(1.5,.4),(1.35,.7),(.9,.95),(.8,1.35),(1.15,1.6),(1.75,1.78),(1.85,1.92),(1.7,1.98),(0,1.9)],28,ST[0],d=STONE),lathe([(1.86,1.86),(1.93,1.9),(1.93,1.97),(1.84,2.0)],28,GOLD,m=.9)]
-    o+= [q.tf((0,1.85,0)) for q in crystal_cluster(9,5.4,.62,['#4fc4ff','#7ab8ff','#8f7bff'],5,.55,.62)]
+    o+= [q.tf((0,1.85,0)) for q in crystal_cluster(13,4.9,.50,['#36bff0','#5b9dff','#8f7bff','#5fe0e6'],5,.60,.55)]
     for i in range(8):
-        a=i/8*6.283+.39;o+= [stone((np.sin(a)*3.55,.8,np.cos(a)*3.55),(.24,.5,.24),.05,rot('y',np.degrees(a))),ball_((np.sin(a)*3.55,1.46,np.cos(a)*3.55),.17,GOLD,m=.9)]
+        a=i/8*6.283+.39;o+= [stone((np.sin(a)*3.55,.8,np.cos(a)*3.55),(.24,.5,.24),.05,rot('y',np.degrees(a))),lathe([(.17,0),(.18,.04),(.07,.08),(.10,.14),(.12,.20),(.10,.27),(.04,.32),(0,.38)],14,GOLD,(np.sin(a)*3.55,1.28,np.cos(a)*3.55),m=.9)]
     return join(o)
 def gate():
     """arched portal; the swirling surface itself is a shader plane in the engine"""
@@ -255,7 +260,7 @@ def rock_(seed,r=(1.,.8,.9),tris=900,flat=.5,moss=True,h=.05):
     q=np.random.default_rng(seed);pl=norm(q.normal(size=(15,3))+[0,.25,0]);ds=q.uniform(.72,1.,15)
     def f(p):
         s=p/np.array(r,np.float32);d=(s@pl.T.astype(np.float32)-ds.astype(np.float32));k=.12;m=d.max(1);return (m+k*.0)*min(r)+(.10*fbm(p,1.6/max(r),4,seed)*max(r)).astype(np.float32)*.55
-    m=sculpt(S(f),(-1.35*r[0],-1.35*r[1],-1.35*r[2]),(1.35*r[0],1.35*r[1],1.35*r[2]),max(r)*h,tris,'#a99a8c',d=STONE)
+    m=sculpt(S(f),(-1.35*r[0],-1.35*r[1],-1.35*r[2]),(1.35*r[0],1.35*r[1],1.35*r[2]),max(r)*h,tris,'#a99a8c',d=ROCK)
     def pnt(v,n,c):
         nz=fbm(v,.9/max(r),3,seed)[:,None];a=rgb('#8f8494')*(1-np.clip(.5+nz,0,1))+rgb('#d3c1a4')*np.clip(.5+nz,0,1);a*=(.72+.38*np.clip(n[:,1:2]*.5+.6,0,1))
         if moss: k=np.clip((n[:,1:2]-.55+nz*.35)*5,0,1);a=a*(1-k)+rgb('#6fae3f')*k*(.9+.3*nz)
@@ -271,7 +276,7 @@ def branchy(seed,h,r0,lean=.1,forks=5,spread=1.,col='#6d4b34',roots=5,low=False)
         t0=.48+.5*i/forks;a=i*2.4+q.uniform(-.4,.4);d=V(np.sin(a),0,np.cos(a));L_=h*spread*q.uniform(.34,.5)*(1.25-.5*t0);b=tr(t0);e=b+d*L_+V(0,L_*q.uniform(.35,.75),0);m=b+d*L_*.55+V(0,L_*.16,0);rr=r0*(.62-.32*t0);T.append(([b,m,e],[rr,rr*.62,rr*.25]));an.append((*e,L_*.72))
         for s in(1,-1): d2=rot('y',s*q.uniform(35,60))@d;e2=m+d2*L_*.5+V(0,L_*.35,0);T.append(([m,(m+e2)/2+V(0,L_*.02,0),e2],[rr*.5,rr*.33,rr*.14]));an.append((*e2,L_*.5))
     an.append((*(tr(1)+V(0,h*.08,0)),h*spread*.30));sd=union([chain(p,r_,r0*.35) for p,r_ in T],r0*.45)
-    sd=sd.disp(lambda p:(r0*.07*np.sin(np.arctan2(p[:,0],p[:,2])*7+p[:,1]*(1.2/r0*.3)+vnoise(p,1.2/r0)*2.)).astype(np.float32));P_=np.vstack([p for p,_ in T]);m=sculpt(sd,P_.min(0)-r0*1.8,P_.max(0)+r0*1.5,max(r0*.22,.035),(2200 if r0<1 else 7000) if not low else 260,col,d=WOOD)
+    sd=sd.disp(lambda p:(r0*.07*np.sin(np.arctan2(p[:,0],p[:,2])*7+p[:,1]*(1.2/r0*.3)+vnoise(p,1.2/r0)*2.)).astype(np.float32));P_=np.vstack([p for p,_ in T]);m=sculpt(sd,P_.min(0)-r0*1.8,P_.max(0)+r0*1.5,max(r0*.22,.035),(2200 if r0<1 else 7000) if not low else 260,col,d=BARK)
     m.paint(lambda v,n,c:c*(.82+.4*np.clip(n[:,1:2],0,1))+rgb('#5f8f3a')*np.clip(n[:,1:2]-.55,0,1)*np.clip(1-v[:,1:2]/h*1.6,0,1)*.9);bake_ao(m,24,r0*3,.7,0.);return m,np.array(an)
 def leafcards(an,tile,n_per,size,seed,sq=.78,droop=0.):
     """Fluffy canopy: leaf-cluster cards on blob shells, normals taken from the blob so it shades as one volume."""
@@ -289,7 +294,7 @@ def foliage_pack():
     sp={'oak':(11,6.2,.42,.10,6,.95,0,30,1.15),'oak2':(12,7.4,.5,.12,7,.9,3,30,1.3),'blossom':(21,4.8,.36,.16,6,1.05,1,30,.98),'blossom2':(23,5.8,.42,.2,7,1.,1,30,1.1),'pine':(31,0,0,0,0,0,2,0,0),'great':(41,17.,1.75,.10,11,1.02,3,44,2.5)}
     for k,(sd,h,r0,ln,fk,spr,tile,np_,sz) in sp.items():
         if k=='pine':
-            tk=sculpt(cap((0,-.3,0),(0,8.6,0),.30,.05).disp(lambda p:(.03*np.sin(np.arctan2(p[:,0],p[:,2])*6+p[:,1]*2)).astype(np.float32)),(-.7,-.6,-.7),(.7,9,.7),.07,700,'#5d4132',d=WOOD);q=np.random.default_rng(5);an=[]
+            tk=sculpt(cap((0,-.3,0),(0,8.6,0),.30,.05).disp(lambda p:(.03*np.sin(np.arctan2(p[:,0],p[:,2])*6+p[:,1]*2)).astype(np.float32)),(-.7,-.6,-.7),(.7,9,.7),.07,700,'#5d4132',d=BARK);q=np.random.default_rng(5);an=[]
             v=[];f=[];n=[];uv=[];uv2=[];col=[]
             for L_ in range(9):
                 y=1.7+L_*.83;R0=2.5*(1-L_/9.6)**.85;k_=max(6,int(15*R0/2.5))
@@ -343,35 +348,42 @@ def ground_pack():
     write_glb(OUT+'ground.glb',P)
 def nature():
     P={}
-    for i,r in enumerate(((1.,.72,.9),(1.3,.8,1.),(.8,1.15,.85))): P[f'rock{i}']=bake_ao(rock_(i+1,r,620),24,1.5,.6,-.5)
-    def cliff(seed,r):
-        base=rock_(seed,r,10,moss=False);q=np.random.default_rng(seed);cs=[(V(q.uniform(-.75,.75)*r[0],q.uniform(-.55,.7)*r[1],q.uniform(-.2,.35)*r[2]),V(q.uniform(.16,.34)*r[0],q.uniform(.38,.85)*r[1],q.uniform(.45,.85)*r[2]),q.uniform(-30,30)) for _ in range(13)]
-        s=union([rbox(c,h,.25,rot('y',a)@rot('z',a*.25)) for c,h,a in cs],.18).disp(lambda p:(.55*fbm(p*np.array([1.3,.8,1.3],np.float32),.42,4,seed)+.07*np.sin(p[:,1]*2.1+vnoise(p,.5)*4)).astype(np.float32))
-        m=sculpt(s,-np.array(r)*1.4,np.array(r)*1.4,.20,3000,'#a99a8c',d=STONE)
-        def pn(v,n,c):
-            st=np.sin(v[:,1:2]*2.1+fbm(v,.3,3,2)[:,None]*2.4)*.5+.5;a=rgb('#80809c')*(1-st)+rgb('#cfc4b8')*st;a*=.66+.46*np.clip(n[:,1:2]*.5+.6,0,1);k=np.clip((n[:,1:2]-.6+fbm(v,.8,3,5)[:,None]*.4)*6,0,1);return a*(1-k)+rgb('#76b544')*k
-        return bake_ao(m.paint(pn),28,4,.8)
-    P['cliff0']=cliff(3,(5,6,3.));P['cliff1']=cliff(8,(6.5,4.5,3.4));P['cliff2']=cliff(14,(3.8,7.5,3.2))
+    def carved(k,scale,low=False):
+        """paint a Blender sculpt (tools/blender/rocks.py): strata, cool cavities, moss on ledges"""
+        z=np.load(os.path.join(os.path.dirname(__file__),'sculpts',k+'.npz'));v=z['v'].astype(float);f=z['f'];n=normals(v,f);fn=norm(np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]))
+        # split hard creases so chiselled planes stay crisp
+        key={};V_=[];N_=[];F_=np.zeros_like(f)
+        for i,t in enumerate(f):
+            for c,j in enumerate(t):
+                L=key.setdefault(j,[]);hit=next((q for q in L if N0[q]@fn[i]>.80),None) if L else None
+                if hit is None: hit=len(V_);V_.append(v[j]);N0[hit]=fn[i];N_.append(np.zeros(3));L.append(hit)
+                N_[hit]+=fn[i];F_[i,c]=hit
+        m=Mesh(np.array(V_),F_,norm(np.array(N_)),rgb('#ffffff'),d=ROCK);v,n=m.v,m.n;st=np.sin(v[:,1:2]*scale+fbm(v,.35/ (1 if scale<3 else .4),3,2)[:,None]*2.6)*.5+.5
+        a=rgb('#7f7a88')*(1-st)+rgb('#d0b793')*st;a=a*(.80+.30*np.clip(n[:,1:2]*.5+.6,0,1))+.03*fbm(v,.5*scale**.3,3,7)[:,None];k_=np.clip((n[:,1:2]-.66+fbm(v,.8*scale**.3,3,5)[:,None]*.30)*7,0,1);m.c=np.clip(a*(1-k_)+rgb('#5f9a3c')*(.85+.3*st)*k_,0,1);return m
+    from collections import defaultdict
+    global N0;N0={}
+    for i in range(3): N0.clear();P[f'rock{i}']=bake_ao(carved(f'rock{i}',3.4),24,1.2,.7,-.5)
+    for i in range(4): N0.clear();P[f'cliff{i}']=bake_ao(carved(f'cliff{i}',1.1),30,4.5,.9)
     def pillar(seed): # stepping stone raised by the earth spell: flat mossy top at y=0, broken strata below
         q=np.random.default_rng(seed);cs=[(V(np.cos(a)*q.uniform(.2,.5),-3.6+q.uniform(-.25,.0),np.sin(a)*q.uniform(.2,.5)),V(q.uniform(.42,.6),3.6,q.uniform(.42,.6)),np.degrees(a)) for a in np.linspace(0,6.28,6,endpoint=False)]
         s=union([rbox(c,h,.07,rot('y',a)) for c,h,a in cs]+[rbox((0,-3.62,0),(.62,3.6,.62),.08,rot('y',20))],.06).disp(lambda p:(.10*fbm(p*np.array([1.4,1.1,1.4],np.float32),1.5,4,seed)*np.clip(-p[:,1]*3,0,1)+.05*np.sin(p[:,1]*5.2+vnoise(p,1.2)*3)*np.clip(-p[:,1]*2,0,1)).astype(np.float32))
-        m=sculpt(s,(-1.5,-7.6,-1.5),(1.5,.3,1.5),.05,2200,'#a99a8c',d=STONE)
+        m=sculpt(s,(-1.5,-7.6,-1.5),(1.5,.3,1.5),.05,2200,'#a99a8c',d=ROCK)
         def pn(v,n,c):
-            st=np.sin(v[:,1:2]*5.2+fbm(v,.8,3,2)[:,None]*2.4)*.5+.5;a=rgb('#7d7488')*(1-st)+rgb('#c4b4a8')*st;k=np.clip((n[:,1:2]-.62+fbm(v,2.5,3,5)[:,None]*.35)*6,0,1)*(v[:,1:2]>-.6);return a*(1-k)+rgb('#76b544')*k
+            st=np.sin(v[:,1:2]*5.2+fbm(v,.8,3,2)[:,None]*2.4)*.5+.5;a=rgb('#7d7488')*(1-st)+rgb('#c4b4a8')*st;k=np.clip((n[:,1:2]-.62+fbm(v,2.5,3,5)[:,None]*.35)*6,0,1)*(v[:,1:2]>-.6);return a*(1-k)+rgb('#5f9a3c')*k
         return bake_ao(m.paint(pn),24,2,.6)
     P['pillar0']=pillar(4);P['pillar1']=pillar(11)
     P['crystal_blue']=join(crystal_cluster(8,2.3,.30,['#45bdff','#79d8ff','#6a8bff'],3,.7));P['crystal_violet']=join(crystal_cluster(9,2.0,.28,['#b06bff','#8f5bff','#e08bff'],9,.75));P['crystal_pink']=join(crystal_cluster(7,1.5,.22,['#ff8fd8','#c98bff','#ffb3e6'],17,.8))
     # island underside: long inverted rock cone, unit radius
-    u=S(lambda p:((np.hypot(p[:,0],p[:,2])-(1.02*np.clip(1+p[:,1]/1.35,0,1)**.72))*.6+.17*fbm(p*np.array([1,.55,1],np.float32),2.3,5,4)).astype(np.float32)).also(S(lambda p:p[:,1]-.0),.02);m=sculpt(u,(-1.35,-1.5,-1.35),(1.35,.06,1.35),.034,7000,'#9a8c94',d=0)
-    def pu(v,n,c): st=np.sin(v[:,1:2]*17+fbm(v,2,3,2)[:,None]*3)*.5+.5;a=rgb('#6f6488')*(1-st)+rgb('#c9b49a')*st;return a*(.75+.5*np.clip(1+v[:,1:2],0,1))
+    u=S(lambda p:((np.hypot(p[:,0],p[:,2])-(1.02*np.clip(1+p[:,1]/1.35,0,1)**.72))*.6+.17*fbm(p*np.array([1,.55,1],np.float32),2.3,5,4)).astype(np.float32)).also(S(lambda p:p[:,1]-.0),.02);m=sculpt(u,(-1.35,-1.5,-1.35),(1.35,.06,1.35),.030,9000,'#9a8c94',d=ROCK)
+    def pu(v,n,c): st=np.clip(.5+.9*fbm(v*np.array([1,.45,1]),3.2,4,2)[:,None]+.18*np.sin(v[:,1:2]*30+fbm(v,2,3,2)[:,None]*5),0,1);a=rgb('#7d7384')*(1-st)+rgb('#cdb594')*st;return a*(.75+.5*np.clip(1+v[:,1:2],0,1))
     P['underside']=bake_ao(m.paint(pu),24,.5,.6)
-    for i in range(3): P[f'cliff{i}_lo']=lite(P[f'cliff{i}'],850)
+    for i in range(4): P[f'cliff{i}_lo']=lite(P[f'cliff{i}'],1100)
     write_glb(OUT+'nature.glb',P)
 def village():
     P={'house_a':house(5,6,2.9,RF,.4,True,1),'house_b':house(4.6,5.2,2.6,BL,.35,True,2),'house_c':house(6.4,5.4,3.3,RF,.5,True,4),'home':home(),'stall_a':stall(['#8a3fb8','#f1e4f6'],['#e8553a','#f2a93a','#7fb83a','#f4d35e'],5),'stall_b':stall(['#e08a2e','#fbf0dc'],['#5fc8ff','#b07bff','#ff8fd0','#9fe88f'],6),'stall_c':stall(['#2f62c4','#eef2fb'],['#c98a4a','#e9d9b0','#b5653a'],7)}
     P.update(fountain=fountain(),gate=gate(),banner=bannerpole(),lamp=lamppost(),bridge=bridge(),fence=fence(),well=well(),brazier=brazier(),windmill=windmill(),sails=sails(),crop_a=crops('#ff9a3a','veg'),crop_b=crops('#5fd6ff','gem'),bench=bench(),barrel=join(barrel((0,0,0))),crate=join(crate((0,0,0))+crate((.75,0,.2),.3,25)))
     for k,m in P.items(): bake_ao(m,26,1.6 if k not in('sails',) else .8,.9,-.02 if k not in('sails','gate','fountain','bridge') else None)
-    write_glb(OUT+'village.glb',P)
+    write_glb(OUT+'village.glb',{k:m for k,m in P.items() if not k.startswith('house') and k!='gate'})
 def tower(r,h,pal=BL,y0=0,win=True,k=1.):
     o=[lathe([(r*1.12,y0),(r*1.1,y0+.05*h),(r,y0+.1*h),(r*.94,y0+.86*h),(r*1.16,y0+.92*h),(r*1.18,y0+h),(r*.9,y0+h)],20,'#efe3cc',d=STONE),lathe([(r*1.2,y0+h*.985),(r*1.24,y0+h),(r*1.2,y0+h+.05*r)],20,GOLD,m=.9)]
     n=8;m=9

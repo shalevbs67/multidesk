@@ -12,22 +12,25 @@ export const RIVER_S = spline(RIVER), RIVER_TS = spline(RIVER_TOP);
 const segd = (x: number, z: number, L: number[][]) => { let bd = 1e9, bw = 0, bh = 0; for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), w = a.length > 3 ? lerp(a[3], b[3], t) : a[2] ?? 0; if (d - w < bd - bw) { bd = d; bw = w; bh = a.length > 3 ? lerp(a[2], b[2], t) : 0; } } return [bd, bw, bh]; };
 export const riverAt = (x: number, z: number) => segd(x, z, z > 104 ? RIVER_TS : RIVER_S);
 export const ROADS: { w: number; p: P2[] }[] = [
-  { w: 2.6, p: [[0, 14], [1, 30], [-1, 46], [0, 66], [-6, 80], [-14, 92]] }, // to the gate and the cliff
+  { w: 2.6, p: [[0, 14], [0, 30], [0, 46], [0, 72], [-6, 80], [-14, 92]] }, // to the gate and the cliff
   { w: 2.2, p: [[-14, 0], [-34, -4], [-54, 0], [-74, -8], [-90, -5]] }, // home
   { w: 2.3, p: [[14, 4], [30, 11], [44, 15], [60, 15], [78, 22], [98, 30], [116, 34]] }, // bridge and the dragon perch
   { w: 2.0, p: [[-6, -14], [-16, -34], [-34, -52], [-52, -62]] }, // farm
   { w: 1.7, p: [[-34, -52], [-52, -92], [-60, -120], [-58, -140]] }, // lake shore
 ];
 export const PLAZA = 17;
-export const SPOTS = { village: [0, 0, 10], home: [-97, -6, 14.5], perch: [122, 36, 21], farm: [-62, -66, 9.2], gate: [0, 60, 11], garden: [-38, 22, 10.2], stones: [78, -42, 9.4] } as const;
+export const SPOTS = { village: [0, 0, 10], home: [-97, -6, 14.5], perch: [122, 36, 21], farm: [-62, -66, 9.2], gate: [0, 60, 17], garden: [-38, 22, 10.2], stones: [78, -42, 9.4] } as const;
 const flat = (h: number, x: number, z: number, s: readonly number[], r0: number, r1: number) => lerp(s[2], h, smooth(r0, r1, Math.hypot(x - s[0], z - s[1])));
 export const cliffLine = (x: number) => 104 + 9 * noise2(x * 0.021, 2.2, 7) + 4 * noise2(x * 0.07, 5, 8) - smooth(90, 220, Math.abs(x)) * 26;
+/** The academy terrace: a level court 7 m above the plaza, cut off by a retaining wall on the town side. */
+export const TERRACE = { x0: -34, x1: 25, z: 43.6, h: 17 } as const;
+const terrace = (h: number, x: number, z: number) => { const T = TERRACE, side = 1 - smooth(0, 13, Math.max(T.x0 - x, x - T.x1)), back = 1 - smooth(74, 92, z), front = smooth(T.z - 0.9 - 9 * (1 - side), T.z + 0.9, z); return lerp(h, T.h, side * back * front); };
 export function heightAt(x: number, z: number): number {
   const r = Math.hypot(x, z), edge = islandR(Math.atan2(z, x)) - r;
   if (edge < -24) return -400;
   let h = 10.5 + fbm2(x * 0.0075, z * 0.0075, 3, 1) * 13 + fbm2(x * 0.035, z * 0.035, 3, 2) * 1.8;
   h += smooth(150, 250, Math.abs(x)) * 12 * smooth(-160, 40, z);
-  h = flat(h, x, z, SPOTS.village, 36, 66); h = flat(h, x, z, SPOTS.home, 17, 34); h = flat(h, x, z, SPOTS.farm, 18, 32); h = flat(h, x, z, SPOTS.garden, 9, 18); h = flat(h, x, z, SPOTS.stones, 12, 26); h = flat(h, x, z, SPOTS.gate, 12, 26);
+  h = flat(h, x, z, SPOTS.village, 36, 66); h = flat(h, x, z, SPOTS.home, 17, 34); h = flat(h, x, z, SPOTS.farm, 18, 32); h = flat(h, x, z, SPOTS.garden, 9, 18); h = flat(h, x, z, SPOTS.stones, 12, 26); h = terrace(h, x, z);
   { const d = Math.hypot(x - 122, z - 36), k = 1 - smooth(13, 27, d + noise2(x * 0.15, z * 0.15, 5) * 3), ramp = 1 - smooth(4, 9, Math.abs((z - 28) - (x - 98) * 0.25)); h = lerp(h, 21 + noise2(x * 0.2, z * 0.2, 6) * 0.25, Math.max(k, ramp * smooth(84, 112, x) * (1 - smooth(118, 126, x)))); }
   const cl = cliffLine(x), up = smooth(0, 13, z - cl); // the northern plateau
   if (up > 0) { const hi = 52 + fbm2(x * 0.011, z * 0.011, 4, 9) * 15 + smooth(175, 285, z) * 26 * (0.6 + 0.6 * noise2(x * 0.02, 4, 10)) + smooth(110, 230, Math.abs(x)) * 14; const pass = Math.exp(-(((x + 1) / 25) ** 2)); /* a low pass behind the gate keeps the sky castle in view from the plaza */ h = lerp(h, lerp(hi, 25 + 0.02 * (z - 104) + 3 * noise2(x * 0.05, z * 0.05, 14), pass), Math.pow(up, 0.8)); }
@@ -43,12 +46,13 @@ export interface Ground { path: number; soil: number; macro: number; wet: number
 export function groundAtXZ(x: number, z: number): Ground {
   const r = Math.hypot(x, z); let path = 1 - smooth(PLAZA - 1.5, PLAZA + 1.2, r);
   for (const R of ROADS) { const L = R.p; for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) + noise2(x * 0.25, z * 0.25, 20) * 0.5; path = Math.max(path, 1 - smooth(R.w - 0.9, R.w + 0.7, d)); } }
+  path = Math.max(path, (1 - smooth(13, 15, Math.hypot(x, (z - 52) * 1.5) + noise2(x * .3, z * .3, 22) * .6)) * smooth(43, 44, z)); // the academy court
   const [d, w] = riverAt(x, z), wet = 1 - smooth(w - 1, w + 1.8, d);
   let soil = Math.max(wet, 0.72 * (1 - smooth(9.5, 11.5, Math.max(Math.abs(x + 62), Math.abs(z + 70) * 1.15)))); soil = Math.max(soil, 0.75 * (1 - smooth(5.5, 7.5, Math.hypot(x + 38, z - 22))));
   return { path, soil, macro: clamp(0.5 + fbm2(x * 0.018, z * 0.018, 3, 21) * 0.95), wet, edge: islandR(Math.atan2(z, x)) - r };
 }
 /** Grass colour used by both terrain shader (same constants) and blades, so roots melt into the ground. */
-export const grassTint = (b: number): [number, number, number] => { const k = 0.8 + 0.25 * b; return [0.112 * (0.8 + 0.55 * b) * k, 0.386 * 0.86 * k, 0.066 * (0.95 - 0.3 * b) * k]; };
+export const grassTint = (b: number): [number, number, number] => { const k = 0.8 + 0.25 * b; return [0.118 * (0.8 + 0.55 * b) * k, 0.298 * k, 0.072 * (0.95 - 0.3 * b) * k]; };
 export interface Isle { x: number; y: number; z: number; r: number; depth: number; kind: 'castle' | 'temple' | 'wild'; seed: number; fall?: number; land: boolean }
 export const ISLES: Isle[] = [
   { x: 6, y: 152, z: 455, r: 92, depth: 1.05, kind: 'castle', seed: 1, fall: 3, land: true },

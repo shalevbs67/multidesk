@@ -17,7 +17,7 @@ export class Particles {
     const m = new ShaderMaterial('particles', stage.scene, { vertexSource: `precision highp float;attribute vec3 position;attribute vec4 world0,world1,world2,world3;uniform mat4 view,projection,viewProjection;varying vec2 u;varying vec4 c;varying float ad;varying float dz;
 void main(){vec3 p=world0.xyz;float s=world0.w;c=world1;float rot=world3.x;ad=world3.z;float cs=cos(rot),sn=sin(rot);vec2 q=mat2(cs,sn,-sn,cs)*position.xy;vec4 vp=view*vec4(p,1.0);
  if(world3.w>0.5){vec3 w=p+vec3(q.x,0.03,q.y)*s;gl_Position=viewProjection*vec4(w,1.0);}
- else{vec2 vv=(view*vec4(world2.xyz,0.0)).xy;float l=length(vv);if(world2.w>0.0&&l>0.001){vec2 dr=vv/l;q=dr*position.y*(1.0+min(l*world2.w,7.0))+vec2(-dr.y,dr.x)*position.x;}vp.xy+=q*s;gl_Position=projection*vp;}
+ else{vec2 vv=(view*vec4(world2.xyz,0.0)).xy;float l=length(vv);if(world2.w>0.0&&l>0.001){vec2 dr=vv/l;q=dr*position.y*(1.0+min(l*world2.w,7.0))+vec2(-dr.y,dr.x)*position.x;}vp.xy+=q*s*smoothstep(0.5,2.4,abs(vp.z));gl_Position=projection*vp;}
  float i=world3.y;u=(position.xy*vec2(0.5,-0.5)*0.96+0.5+vec2(mod(i,4.0),floor(i/4.0)))*vec2(0.25,0.5);dz=-vp.z;}`,
       fragmentSource: `precision highp float;varying vec2 u;varying vec4 c;varying float ad;varying float dz;uniform sampler2D sprites;void main(){vec4 t=texture2D(sprites,u);float a=t.a*c.a*smoothstep(0.15,0.9,dz);if(a<0.004)discard;gl_FragColor=vec4(t.rgb*c.rgb*a,a*(1.0-ad));}` },
       { attributes: ['position', 'world0', 'world1', 'world2', 'world3'], uniforms: ['view', 'projection', 'viewProjection'], samplers: ['sprites'], needAlphaBlending: true });
@@ -62,14 +62,21 @@ A=color.a;
 gl_Position=viewProjection*w;}`,
     fragmentSource: `precision highp float;varying vec2 u;varying vec3 P,N;varying float A,S;uniform float time,k;uniform vec3 eye,sun,sunCol,amb;uniform sampler2D noise;void main(){vec3 V=normalize(eye-P);float t=time;float nv=abs(dot(normalize(N),V));vec4 o=vec4(0.0);
 #if MODE==0||MODE==6
- vec2 q=vec2(u.x*0.55+S,u.y*0.42-t*0.62);float a=texture2D(noise,q).r*0.62+texture2D(noise,q*vec2(2.1,1.7)+vec2(0.0,-t*0.45)).r*0.38;float x=abs(u.x*2.0-1.0);
+ vec2 w0=texture2D(noise,vec2(u.x*0.6+S,u.y*0.55-t*0.5)).rg-0.5;
 #if MODE==6
- float yy=0.35;float f=(1.0-x*x)*1.05-0.12+(a-0.5)*1.7-(1.0-k*A)*1.3;
+ vec2 q=vec2(u.x*0.62+S,u.y*0.95-t*1.55)+w0*0.34;
 #else
- float yy=u.y;float xt=x/max(1.02-0.78*u.y,0.08);float f=(1.0-xt*xt)*0.95-u.y*0.34+(a-0.5)*(1.5+1.3*u.y)-(1.0-k)*1.3;
+ vec2 q=vec2(u.x*0.62+S,u.y*0.50-t*0.72)+w0*0.22;
 #endif
- float al=smoothstep(0.02,0.16,f)*smoothstep(0.0,0.2,A);float core=smoothstep(0.42,0.80,f);
- vec3 c=mix(vec3(0.62,0.045,0.01),vec3(1.0,0.20,0.012),smoothstep(0.10,0.34,f));c=mix(c,vec3(1.35,0.72,0.06),core);c=mix(c,vec3(0.45,0.03,0.06),smoothstep(0.75,1.2,yy)*0.5);o=vec4(c*al,al*0.90);
+ float a=texture2D(noise,q).r*0.46+texture2D(noise,q*vec2(2.3,1.6)+vec2(0.0,-t*0.55)).r*0.33+texture2D(noise,q*vec2(4.9,3.1)+vec2(0.3,-t*0.9)).g*0.21;float x=abs(u.x*2.0-1.0);
+#if MODE==6
+ float yy=0.35;float f=(1.0-x*x)*1.02-0.16+(a-0.5)*2.3-(1.0-k*A)*1.3;
+#else
+ float yy=u.y;float xt=x/max(1.02-0.78*u.y,0.08);float f=(1.0-xt*xt)*0.95-u.y*0.34+(a-0.5)*(1.8+1.5*u.y)-(1.0-k)*1.3;
+#endif
+ // licking tongues: smoky red skirt, orange body, gold heart, near-white filaments
+ float al=smoothstep(0.0,0.30,f)*smoothstep(0.0,0.2,A);float core=smoothstep(0.46,0.86,f),fil=smoothstep(0.80,1.15,f)*smoothstep(0.45,0.62,a);
+ vec3 c=mix(vec3(0.40,0.02,0.012),vec3(1.05,0.17,0.012),smoothstep(0.04,0.36,f));c=mix(c,vec3(1.35,0.58,0.05),core);c+=vec3(0.9,0.75,0.35)*fil;c=mix(c,vec3(0.45,0.03,0.06),smoothstep(0.75,1.2,yy)*0.5);o=vec4(c*al,al*mix(0.62,0.92,core));
 #elif MODE==1
  vec2 q=vec2(u.x*0.9,u.y*0.16-t*0.85);float a=texture2D(noise,q).b*0.55+texture2D(noise,q*1.9+0.3).r*0.45;float g=texture2D(noise,q*vec2(1.0,2.2)+vec2(0.1,-t*0.3)).g;float fr=pow(1.0-nv,2.0);vec3 L=amb*0.75+sunCol*0.55;vec3 c=mix(vec3(0.02,0.24,0.52),vec3(0.18,0.68,0.86),a)*L;c+=vec3(0.75,0.95,1.05)*L*(smoothstep(0.56,0.72,a)*0.8+fr*0.9);vec3 R=reflect(-V,normalize(N+vec3(a-0.5,g-0.5,0.0)*0.7));c+=sunCol*smoothstep(0.90,0.98,dot(R,sun))*1.8;float al=clamp(0.60+fr*0.4+smoothstep(0.5,0.7,a)*0.4,0.0,1.0);al*=smoothstep(0.0,0.12,A*k*1.25+(a-0.62)*0.9*(1.0-A*k));o=vec4(c*al,al*0.94);
 #elif MODE==2

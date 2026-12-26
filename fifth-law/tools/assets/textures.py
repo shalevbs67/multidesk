@@ -71,23 +71,30 @@ def leaves(n=512):
         T.append(np.dstack([cc,a]))
     save(np.vstack([np.hstack(T[:2]),np.hstack(T[2:])]),'leaves',88)
 def clouds(n=512):
-    """Ray-marched cumulus sprites: R direct light, G ambient, A coverage."""
-    T=[];m=176
+    """Ray-marched cumulus sprites: R direct light, G ambient, A coverage. Billows grow billows: each puff carries smaller ones on its sunward shell."""
+    from kit import fbm
+    T=[];m=200;D=64
     for sd in range(4):
-        g=np.random.default_rng(60+sd);y,x,z=np.meshgrid(np.linspace(1,-1,m),np.linspace(-1,1,m),np.linspace(-1,1,72),indexing='ij');d=np.full(x.shape,9.)
-        for i in range(34):
-            px=g.normal()*.36;hgt=.52*np.exp(-(px/.42)**2);py=-.42+g.uniform(0,1)**.8*hgt*1.45;r=g.uniform(.13,.27)*(1-.35*abs(px));pz=g.uniform(-.35,.35);d=np.minimum(d,np.sqrt((x-px)**2+((y-py)*1.05)**2+(z-pz)**2)-r)
-        from kit import fbm
-        P=np.stack([x.ravel()+sd*5,y.ravel(),z.ravel()],1);f=fbm(P,3.2,5,sd).reshape(x.shape);bil=np.abs(f);den=np.clip((-d+.10*f-.02+.07*bil)*16,0,1)*np.clip((y+.60+.06*f)*9,0,1);den*=np.clip((1-np.abs(x))*8,0,1)*np.clip((1-np.abs(y))*8,0,1)
-        den=gaussian_filter(den,.6);sh=np.zeros_like(den);acc=np.zeros_like(den);L=np.array([-.62,.5,0.6]);# y axis is flipped (row 0 is top)
-        for s in range(1,13):
-            q=gaussian_filter(den,.0+.12*s);acc+=np.roll(np.roll(np.roll(q,int(round(s*L[1]*4)),0),int(round(-s*L[0]*4)),1),int(round(-s*L[2]*2)),2)*.5
-        lit=np.exp(-acc*.55);amb=np.clip(.35+.65*(y+.6)/1.3,0,1)*np.exp(-gaussian_filter(den,5)*.7+.35)
+        g=np.random.default_rng(160+sd);y,x,z=np.meshgrid(np.linspace(1,-1,m),np.linspace(-1,1,m),np.linspace(-.7,.7,D),indexing='ij');B=[]
+        for i in range(15):
+            px=np.clip(g.normal()*.34,-.66,.66);h=(.62+.2*g.uniform())*np.exp(-(px/.40)**2);r=g.uniform(.12,.20)*(1.05-.55*abs(px));B.append((px,-.46+g.uniform()**.75*h,g.uniform(-.22,.22),r))
+        for px,py,pz,r in list(B):
+            for j in range(9):
+                v=g.normal(size=3);v[1]=abs(v[1])*.9-.15;v/=np.linalg.norm(v);k=g.uniform(.30,.55);B.append((px+v[0]*r*.92,py+v[1]*r*.92,pz+v[2]*r*.9,r*k))
+        d=np.full(x.shape,9.,np.float32)
+        for px,py,pz,r in B:
+            i0,i1=np.searchsorted(-np.linspace(1,-1,m),[-(py+r+.25),-(py-r-.25)]);j0,j1=np.searchsorted(np.linspace(-1,1,m),[px-r-.25,px+r+.25]);S_=np.s_[i0:i1,j0:j1];q=np.sqrt((x[S_]-px)**2+(y[S_]-py)**2+(z[S_]-pz)**2)-r;h=np.clip(.5+.5*(d[S_]-q)/.03,0,1);d[S_]=d[S_]*(1-h)+q*h-.03*h*(1-h)
+        P=np.stack([x.ravel()+sd*5,y.ravel(),z.ravel()],1);f=fbm(P,4.5,5,sd).reshape(x.shape);w=np.clip((-.18-y)*2.2,0,1)
+        den=np.clip((-d+.045*f-.05*np.abs(f)+.01)*(22-14*w),0,1)*np.clip((y+.56+.10*f)*6,0,1);den*=np.clip((1-np.abs(x))*7,0,1)*np.clip((1-np.abs(y))*7,0,1)
+        den=gaussian_filter(den,.5);acc=np.zeros_like(den);L=np.array([-.55,.72,.45])
+        for s_ in range(1,17):
+            q=gaussian_filter(den,.10*s_) if s_%2 else q;acc+=np.roll(np.roll(np.roll(q,int(round(s_*L[1]*3.2)),0),int(round(-s_*L[0]*3.2)),1),int(round(-s_*L[2]*1.6)),2)*.32
+        lit=np.exp(-acc*.62)*.86+np.exp(-acc*.16)*.14;amb=np.clip(.30+.7*(y+.55)/1.2,0,1)*np.exp(-gaussian_filter(den,4)*.75+.35)
         T_=np.ones((m,m));R=np.zeros((m,m));G=np.zeros((m,m))
-        for k in range(71,-1,-1): a=1-np.exp(-den[:,:,k]*.55);R+=T_*a*lit[:,:,k];G+=T_*a*amb[:,:,k];T_*=1-a
+        for k in range(D-1,-1,-1): a=1-np.exp(-den[:,:,k]*.75);R+=T_*a*lit[:,:,k];G+=T_*a*amb[:,:,k];T_*=1-a
         A=1-T_;R/=np.maximum(A,1e-3);G/=np.maximum(A,1e-3);im=np.dstack([R,G,R*0,A]);im[...,:2]=np.where(A[...,None]>.03,im[...,:2],.7)
-        z_=np.stack([np.asarray(Image.fromarray(im[...,c].astype(np.float32)).resize((n,n),Image.BICUBIC)) for c in range(4)],-1);T.append(z_)
-    save(np.vstack([np.hstack(T[:2]),np.hstack(T[2:])]),'clouds',86)
+        T.append(np.stack([np.asarray(Image.fromarray(im[...,c].astype(np.float32)).resize((n,n),Image.BICUBIC)) for c in range(4)],-1))
+    save(np.vstack([np.hstack(T[:2]),np.hstack(T[2:])]),'clouds',88)
 def noisetex(n=256):
     a=noise(n,4,6,71);d,_=worley(n,8,72);d2,_=worley(n,5,74);y,x=np.meshgrid(np.arange(n)/n,np.arange(n)/n,indexing='ij')
     g=np.random.default_rng(73);st=gaussian_filter(g.normal(size=(n,n)),(26,1.3),mode='wrap');st/=st.std()

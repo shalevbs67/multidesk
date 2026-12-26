@@ -31,8 +31,8 @@ export class SaveStore {
   async list() { const o = {} as Record<Slot, SaveData | null | 'bad'>; for (const s of ['auto', 'manual', 'backup'] as const) try { o[s] = await this.read(s); } catch { o[s] = 'bad'; } return o; }
 }
 export const parseFile = (text: string): SaveData => { let j; try { j = JSON.parse(text); } catch { throw new SaveError('bad'); } return unpack(j); };
-export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra' | ''; adaptive: boolean; sens: number; invert: boolean; master: number; ambient: number; effects: number; vfx: number; shake: number; reduced: boolean; diag: boolean; text: 's' | 'm' | 'l'; day: number }
-export const DEFAULTS: Settings = { quality: '', adaptive: true, sens: 1, invert: false, master: 0.8, ambient: 0.8, effects: 0.9, vfx: 1, shake: 1, reduced: false, diag: false, text: 's', day: 1 };
+export interface Settings { quality: 'low' | 'medium' | 'high' | 'ultra' | ''; adaptive: boolean; sens: number; invert: boolean; master: number; ambient: number; effects: number; vfx: number; shake: number; reduced: boolean; diag: boolean; text: 's' | 'm' | 'l'; day: number; /** generation of the automatic quality choice */ qv: number }
+export const DEFAULTS: Settings = { quality: '', adaptive: true, sens: 1, invert: false, master: 0.8, ambient: 0.8, effects: 0.9, vfx: 1, shake: 1, reduced: false, diag: false, text: 's', day: 1, qv: 0 };
 const KEY = 'fifth-law.settings';
 export const loadSettings = (): Settings => { const s: any = { ...DEFAULTS, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { const j = JSON.parse(localStorage.getItem(KEY) ?? '{}'); for (const k in DEFAULTS) if (typeof j[k] === typeof (DEFAULTS as any)[k] && (typeof j[k] !== 'number' || Number.isFinite(j[k]))) s[k] = j[k]; } catch { /* unreadable settings fall back to defaults */ } if (!['', 'low', 'medium', 'high', 'ultra'].includes(s.quality)) s.quality = ''; if (!['s', 'm', 'l'].includes(s.text)) s.text = 's'; return s; };
 export const storeSettings = (s: Settings) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage full or blocked: settings last for this session */ } };

@@ -3,6 +3,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Stage } from '../rendering/stage';
 import { G, SKY_GLSL } from '../rendering/globals';
+import { POOLS } from './village';
 import { clamp, smooth } from '../core/math';
 import { FALL, heightAt, ISLES, VEILS, isleHeight, RIVER_S, RIVER_TS } from './layout';
 /** Flowing stylised water. uv = metres along/across the current; color = (depth, shore foam, fall amount, edge fade). */
@@ -30,6 +31,7 @@ void main(){vec3 V=normalize(eye-vP);float dist=length(eye-vP);float t=time;
     this.mat.setTexture('noise', stage.tex.noise); this.mat.backFaceCulling = false; this.mat.disableDepthWrite = false;
     this.ribbon(RIVER_S); this.ribbon(RIVER_TS.filter(p => p[1] > 104));
     this.fall(FALL.x, 104.6, FALL.top, FALL.bottom - 0.4, FALL.w, 0, -1, 6.5); this.fall(0, -289, 4.5, -170, 9, 0, -1, 9, true); for (const v of VEILS) this.fall(v.x, v.z, v.top, 11, v.w, 0, -1, v.z - v.base + 5.5, 0.72);
+    for (const x of POOLS) this.fall(x, 43.1, 16.9, 10.35, 0.95, 0, -1, 1.9);
     for (const I of ISLES) for (let k = 0; k < (I.fall ?? 0); k++) { const a = I.kind === 'castle' ? [-1.57 - 0.62, -1.57 + 0.62, 0.35][k] : I.seed * 1.7 + k * 2.1, x = I.x + Math.cos(a) * I.r * 0.955, z = I.z + Math.sin(a) * I.r * 0.955; this.fall(x, z, isleHeight(I, I.x + Math.cos(a) * I.r * 0.9, I.z + Math.sin(a) * I.r * 0.9) + 0.4, I.y - I.r * (I.kind === 'castle' ? 1.5 : 1.9), I.r * (I.kind === 'castle' ? 0.075 : 0.085), Math.cos(a), Math.sin(a), I.r * 0.12, true); }
   }
   private build(name: string, P: number[], N: number[], U: number[], C: number[], I: number[]) { const m = new Mesh(name, this.stage.scene), v = new VertexData(); v.positions = P; v.normals = N; v.uvs = U; v.colors = C; v.indices = I; v.applyToMesh(m); m.material = this.mat; m.isPickable = false; m.hasVertexAlpha = false; m.freezeWorldMatrix(); return m; }

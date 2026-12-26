@@ -18,7 +18,10 @@ import { V3 } from '../core/math';
 import { G } from './globals';
 import { QUALITY, type Quality, type QualityName } from './quality';
 
+import { surfaces } from './surfaces';
 export const asset = (p: string) => new URL(__ART__ + 'assets/' + p, document.baseURI).href;
+/** An installed iPad or iPhone app can report a viewport that is short by the status bar, which leaves a bare strip at the bottom. Use the real screen there. */
+const fillScreen = () => { const own = (navigator as any).standalone === true, wide = innerWidth > innerHeight, L = Math.max(screen.width, screen.height), Q = Math.min(screen.width, screen.height), full = wide ? Q : L, gap = full - innerHeight; document.documentElement.style.setProperty('--full', own && innerWidth === (wide ? L : Q) && gap > 0 && gap < 80 ? full + 'px' : '100%'); };
 export class Stage {
   engine: Engine; scene: Scene; camera: FreeCamera; light: DirectionalLight; shadow!: CascadedShadowGenerator; post?: DefaultRenderingPipeline;
   tex: Record<string, Texture> = {}; q: Quality; dyn = 1; private casters: AbstractMesh[] = [];
@@ -29,10 +32,11 @@ export class Stage {
     const s = this.scene = new Scene(this.engine); s.useRightHandedSystem = true; s.clearColor = new Color4(0.4, 0.6, 0.9, 1); s.ambientColor = new Color3(0, 0, 0); s.autoClear = false; s.skipPointerMovePicking = true; s.fogEnabled = false;
     this.camera = new FreeCamera('cam', V3(0, 20, -30), s); this.camera.fov = 0.95; this.camera.minZ = 0.12; this.camera.maxZ = 4200; this.camera.inputs.clear();
     this.light = new DirectionalLight('sun', V3(0, -1, 0), s); this.light.specular = Color3.Black();
-    for (const n of ['grass', 'rock', 'path', 'soil', 'detail', 'leaves', 'clouds', 'noise', 'sprites']) {
-      const t = this.tex[n] = new Texture(asset(`tex/${n}.webp`), s, false, false, Texture.TRILINEAR_SAMPLINGMODE); t.anisotropicFilteringLevel = n === 'path' || n === 'rock' ? 8 : 4; if (n === 'leaves' || n === 'clouds' || n === 'sprites') { t.hasAlpha = true; t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; }
+    for (const n of ['grass', 'soil', 'detail', 'leaves', 'clouds', 'noise', 'sprites']) {
+      const t = this.tex[n] = new Texture(asset(`tex/${n}.webp`), s, false, false, Texture.TRILINEAR_SAMPLINGMODE); t.anisotropicFilteringLevel = 4; if (n === 'leaves' || n === 'clouds' || n === 'sprites') { t.hasAlpha = true; t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; }
     }
-    this.applyQuality(qname); addEventListener('resize', () => this.resize());
+    this.tex.mats = surfaces(s) as unknown as Texture;
+    this.applyQuality(qname); addEventListener('resize', () => { fillScreen(); this.resize(); }); fillScreen();
   }
   resize() { const r = Math.min(devicePixelRatio || 1, 2) * this.q.scale * this.dyn; this.engine.setHardwareScalingLevel(1 / Math.max(0.4, r)); this.engine.resize(); }
   applyQuality(n: QualityName) {
@@ -42,7 +46,7 @@ export class Stage {
     this.post?.dispose(); const p = this.post = new DefaultRenderingPipeline('post', true, this.scene, [this.camera]); p.samples = q.msaa; p.fxaaEnabled = q.msaa < 2;
     p.bloomEnabled = q.bloom; p.bloomThreshold = 1.02; p.bloomWeight = 0.34; p.bloomKernel = 72; p.bloomScale = 0.5;
     const i = p.imageProcessing.imageProcessingConfiguration; i.toneMappingEnabled = true; i.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL; i.exposure = 1.0; i.contrast = 1.16; i.vignetteEnabled = true; i.vignetteWeight = 1.1; i.vignetteColor = new Color4(0.05, 0.05, 0.2, 0); i.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
-    i.colorCurvesEnabled = true; void import('@babylonjs/core/Materials/colorCurves').then(({ ColorCurves }) => { const c = new ColorCurves(); c.globalSaturation = 18; c.shadowsHue = 235; c.shadowsDensity = 8; c.highlightsHue = 40; c.highlightsDensity = 12; i.colorCurves = c; });
+    i.colorCurvesEnabled = true; void import('@babylonjs/core/Materials/colorCurves').then(({ ColorCurves }) => { const c = new ColorCurves(); c.globalSaturation = 6; c.shadowsHue = 232; c.shadowsDensity = 14; c.highlightsHue = 38; c.highlightsDensity = 16; i.colorCurves = c; });
     this.resize();
   }
   cast(...m: AbstractMesh[]) { this.casters.push(...m); }

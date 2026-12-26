@@ -16,14 +16,14 @@ import { buildIsles } from './isles';
 import { Ambient } from './ambient';
 /** Composition root of the environment. Gameplay talks to it through collision, fx, water and ambient. */
 export class World {
-  sky!: Sky; terrain!: Terrain; veg!: Vegetation; water!: Water; col = new Collision(); placed!: Placed; ambient!: Ambient; fx!: Particles; mats!: Record<'prop' | 'wave' | 'skin' | 'ink' | 'terrain' | 'leaf' | 'grass' | 'bird', StandardMaterial>; packs!: Record<'village' | 'landmarks' | 'nature' | 'trees' | 'ground', Pack>;
+  sky!: Sky; terrain!: Terrain; veg!: Vegetation; water!: Water; col = new Collision(); placed!: Placed; ambient!: Ambient; fx!: Particles; mats!: Record<'prop' | 'wave' | 'skin' | 'ink' | 'terrain' | 'leaf' | 'grass' | 'bird', StandardMaterial>; packs!: Record<'village' | 'town' | 'landmarks' | 'nature' | 'trees' | 'ground', Pack>;
   constructor(public stage: Stage) {}
   async load(progress: (k: number) => void) {
     const st = this.stage, t = st.tex, s = st.scene, mk = (n: string, k: 'prop' | 'char' | 'ink' | 'terrain' | 'leaf' | 'grass', o = {}) => makeMaterial(s, n, k, t, o);
     this.mats = { prop: mk('prop', 'prop'), skin: mk('skin', 'char'), ink: mk('ink', 'ink'), wave: mk('wave', 'prop', { wave: true }), bird: mk('bird', 'prop', { wave: true, twoSided: true }), terrain: mk('terrain', 'terrain'), leaf: mk('leaf', 'leaf', { twoSided: true }), grass: mk('grass', 'grass', { twoSided: true }) };
-    this.fx = new Particles(st); this.sky = new Sky(st); let done = 0; const names = ['village', 'landmarks', 'nature', 'trees', 'ground'] as const;
-    const models = await Promise.all(names.map(async n => { const m = await loadModel(st, n + '.glb', null); progress(++done / 6); return m; })); this.packs = Object.fromEntries(names.map((n, i) => [n, new Pack(st, models[i])])) as World['packs'];
-    this.terrain = new Terrain(st, this.mats.terrain); this.water = new Water(st); this.placed = buildSettlement(this.packs.village, this.packs.landmarks, this.mats.prop, this.mats.wave, this.col); buildIsles(st, this.packs.nature, this.mats.terrain, this.mats.prop);
+    this.fx = new Particles(st); this.sky = new Sky(st); let done = 0; const names = ['village', 'town', 'landmarks', 'nature', 'trees', 'ground'] as const;
+    const models = await Promise.all(names.map(async n => { const m = await loadModel(st, n + '.glb', null); progress(++done / 7); return m; })); this.packs = Object.fromEntries(names.map((n, i) => [n, new Pack(st, models[i])])) as World['packs'];
+    this.terrain = new Terrain(st, this.mats.terrain); this.water = new Water(st); this.placed = buildSettlement(this.packs.village, this.packs.town, this.packs.landmarks, this.mats.prop, this.mats.wave, this.col); buildIsles(st, this.packs.nature, this.mats.terrain, this.mats.prop);
     this.veg = new Vegetation(st, this.packs.trees, this.packs.ground, this.packs.nature, this.mats.leaf, this.mats.prop, this.mats.grass, this.mats.prop, this.col); this.veg.populate(); this.ambient = new Ambient(st, this.placed, this.packs.landmarks, this.mats.prop, this.mats.bird, this.fx); progress(1);
   }
   update(dt: number, player: Vector3) {
