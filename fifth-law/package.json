@@ -1,0 +1,26 @@
+{
+  "name": "fifth-law",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.40.0",
+    "@babylonjs/loaders": "^9.40.0",
+    "@fontsource/cinzel": "^6.0.0",
+    "@fontsource/frank-ruhl-libre": "^6.0.0",
+    "@fontsource/heebo": "^6.0.0",
+    "@fontsource/suez-one": "^6.0.0"
+  }
+}

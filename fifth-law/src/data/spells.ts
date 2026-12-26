@@ -1,0 +1,32 @@
+import type { Pose } from '../animation/rig';
+import { pose } from '../characters/humanoid';
+/** The approved nine families. Only the four founding elements are playable in phase 1. */
+export type Family = 'fire' | 'water' | 'air' | 'earth' | 'electricity' | 'ice' | 'light' | 'nature' | 'gravity';
+export type Tier = 'basic' | 'advanced' | 'expert' | 'combined' | 'legendary';
+/** Eight mandatory beats of every spell. */
+export type Phase = 'anticipation' | 'gather' | 'move' | 'manifest' | 'action' | 'response' | 'dissipate' | 'return';
+export interface SpellDef { id: string; family: Family; tier: Tier; key: 1 | 2 | 3 | 4; cost: number; cooldown: number; color: string; phases: [Phase, number, Pose | null, number][]; root: number; range: number; tags: string[]; upgrades: { id: string; need: string; mod: Record<string, number> }[] }
+export const SPELLS: SpellDef[] = [
+  { id: 'ember_coil', family: 'fire', tier: 'basic', key: 1, cost: 16, cooldown: 0.5, color: '#ff8a3c', range: 13, root: 0.75, tags: ['ignite', 'light'], upgrades: [{ id: 'long_coil', need: 'temple_heart', mod: { range: 1.35 } }], phases: [
+    ['anticipation', 0.22, pose({ hy: -0.06, sy: 0.35, hry: 0.15, sx: 0.05, aRsw: -0.5, aRab: 0.55, aRel: 1.5, aLsw: 0.5, aLab: 0.3, aLel: 0.9, fLz: 0.16, fRz: -0.16, brow: -1, cR: 1.2 }), 14],
+    ['gather', 0.42, pose({ hy: -0.13, sy: 0.62, hry: 0.28, sx: 0.08, hz: -0.05, aRsw: -0.75, aRab: 0.75, aRel: 1.75, aRtw: -0.4, aLsw: 1.05, aLab: 0.2, aLel: 0.5, fLz: 0.24, fRz: -0.24, brow: -1, cR: 0.7 }), 10],
+    ['move', 0.16, pose({ hy: -0.10, sy: -0.30, hry: -0.22, sx: 0.14, hz: 0.10, aRsw: 1.15, aRab: 0.35, aRel: 0.7, aLsw: -0.35, aLab: 0.5, aLel: 1.1, fLz: 0.32, fRz: -0.26, fRp: 0.5, brow: -1, cR: 0 }), 26],
+    ['manifest', 0.14, pose({ hy: -0.10, sy: -0.48, hry: -0.30, sx: 0.16, hz: 0.12, aRsw: 1.55, aRab: 0.12, aRel: 0.12, wR: 0.9, aLsw: -0.45, aLab: 0.5, aLel: 1.2, fLz: 0.34, fRz: -0.28, fRp: 0.6, brow: -1, cR: -0.1 }), 26],
+    ['action', 0.72, pose({ hy: -0.11, sy: -0.42, hry: -0.26, sx: 0.12, hz: 0.10, aRsw: 1.50, aRab: 0.16, aRel: 0.22, wR: 0.9, aLsw: -0.35, aLab: 0.55, aLel: 1.1, fLz: 0.34, fRz: -0.28, fRp: 0.6, brow: -0.8, cR: -0.1 }), 10], ['response', 0.45, pose({ hy: -0.05, sy: -0.15, aRsw: 0.9, aRab: 0.35, aRel: 0.8, fLz: 0.24, fRz: -0.2 }), 7], ['dissipate', 0.4, null, 6], ['return', 0.25, null, 6]] },
+  { id: 'living_stream', family: 'water', tier: 'basic', key: 2, cost: 16, cooldown: 0.5, color: '#46b9ff', range: 12, root: 0.75, tags: ['douse', 'grow'], upgrades: [{ id: 'wide_rain', need: 'temple_heart', mod: { radius: 1.4 } }], phases: [
+    ['anticipation', 0.26, pose({ hy: -0.12, sx: 0.28, aRsw: 0.35, aRab: 0.45, aRel: 0.35, aLsw: 0.35, aLab: 0.45, aLel: 0.35, cR: 0, cL: 0, nx: 0.2 }), 11],
+    ['gather', 0.62, pose({ hy: -0.03, sx: -0.10, sy: -0.35, aRsw: 1.25, aRab: 0.85, aRel: 0.7, wR: 0.5, aLsw: 0.2, aLab: 0.95, aLel: 0.8, wL: 0.4, cR: 0, cL: 0, nx: -0.12, fLz: 0.08, fRz: -0.1 }), 7],
+    ['move', 0.30, pose({ hy: -0.06, sx: -0.06, sy: 0.5, hry: 0.2, aRsw: 0.4, aRab: 1.15, aRel: 0.9, aLsw: 1.6, aLab: 0.35, aLel: 0.7, cR: 0, cL: 0, fLz: -0.05, fRz: 0.12 }), 9],
+    ['manifest', 0.18, pose({ hy: -0.09, sx: 0.12, sy: -0.1, hz: 0.09, aRsw: 1.45, aRab: 0.22, aRel: 0.30, wR: 0.7, aLsw: 1.45, aLab: 0.22, aLel: 0.30, wL: 0.7, cR: 0, cL: 0, fLz: 0.28, fRz: -0.2 }), 17],
+    ['action', 0.95, pose({ hy: -0.08, sx: 0.08, sy: 0.05, hz: 0.07, aRsw: 1.35, aRab: 0.35, aRel: 0.35, wR: 0.5, aLsw: 1.35, aLab: 0.35, aLel: 0.35, wL: 0.5, cR: 0, cL: 0, fLz: 0.28, fRz: -0.2 }), 6], ['response', 0.55, pose({ aRsw: 0.6, aRab: 0.75, aRel: 0.5, aLsw: 0.6, aLab: 0.75, aLel: 0.5, cR: 0, cL: 0, nx: -0.08 }), 5], ['dissipate', 0.5, null, 5], ['return', 0.3, null, 5]] },
+  { id: 'wind_lift', family: 'air', tier: 'basic', key: 3, cost: 18, cooldown: 0.8, color: '#aef5ea', range: 7, root: 0.9, tags: ['lift', 'gust'], upgrades: [{ id: 'high_wind', need: 'temple_heart', mod: { lift: 1.18 } }], phases: [
+    ['anticipation', 0.20, pose({ hy: -0.12, sx: 0.12, aRsw: -0.25, aRab: 0.65, aRel: 0.5, aLsw: -0.25, aLab: 0.65, aLel: 0.5, cR: 0, cL: 0 }), 13], ['gather', 0.42, pose({ hy: -0.27, sx: 0.32, nx: -0.25, aRsw: -0.65, aRab: 0.75, aRel: 0.35, aLsw: -0.65, aLab: 0.75, aLel: 0.35, cR: 0, cL: 0, fLx: 0.08, fRx: 0.08, brow: -0.5 }), 10],
+    ['move', 0.10, pose({ hy: 0.03, sx: -0.12, aRsw: 0.4, aRab: 1.75, aRel: 0.15, aLsw: 0.4, aLab: 1.75, aLel: 0.15, cR: 0, cL: 0, fLp: 0.5, fRp: 0.5 }), 26], ['manifest', 0.12, pose({ hy: 0.03, sx: -0.18, nx: -0.25, aRsw: 0.3, aRab: 2.35, aRel: 0.12, aLsw: 0.3, aLab: 2.35, aLel: 0.12, cR: 0, cL: 0, fLp: 0.6, fRp: 0.6 }), 22],
+    ['action', 0.42, pose({ sx: -0.14, nx: -0.2, aRsw: 0.2, aRab: 2.1, aRel: 0.2, aLsw: 0.2, aLab: 2.1, aLel: 0.2, cR: 0, cL: 0 }), 8], ['response', 0.4, null, 6], ['dissipate', 0.6, null, 5], ['return', 0.2, null, 5]] },
+  { id: 'stone_steps', family: 'earth', tier: 'basic', key: 4, cost: 22, cooldown: 1.0, color: '#e0b06a', range: 11, root: 1, tags: ['raise', 'build'], upgrades: [{ id: 'fifth_step', need: 'temple_heart', mod: { count: 1 } }], phases: [
+    ['anticipation', 0.34, pose({ hy: -0.03, sx: -0.12, aRsw: 1.7, aRab: 0.35, aRel: 1.2, aLsw: 1.7, aLab: 0.35, aLel: 1.2, cR: 1.6, cL: 1.6, fRy: 0.26, fRz: 0.18, fRp: 0.1, brow: -1 }), 9], ['gather', 0.30, pose({ hy: 0.0, sx: -0.18, nx: -0.1, aRsw: 2.3, aRab: 0.3, aRel: 1.0, aLsw: 2.3, aLab: 0.3, aLel: 1.0, cR: 1.6, cL: 1.6, fRy: 0.34, fRz: 0.24, brow: -1 }), 9],
+    ['move', 0.12, pose({ hy: -0.30, sx: 0.55, nx: -0.35, aRsw: 0.75, aRab: 0.30, aRel: 0.35, aLsw: 0.75, aLab: 0.30, aLel: 0.35, cR: 1.6, cL: 1.6, fRz: 0.30, fLz: -0.24, fLp: 0.4, fRx: 0.08, brow: -1 }), 30], ['manifest', 0.22, pose({ hy: -0.34, sx: 0.62, nx: -0.45, aRsw: 0.70, aRab: 0.30, aRel: 0.25, aLsw: 0.70, aLab: 0.30, aLel: 0.25, cR: 1.6, cL: 1.6, fRz: 0.30, fLz: -0.24, fLp: 0.4, fRx: 0.08, brow: -1 }), 20],
+    ['action', 0.95, pose({ hy: -0.16, sx: 0.05, aRsw: 1.05, aRab: 0.45, aRel: 1.15, wR: 0, aLsw: 1.05, aLab: 0.45, aLel: 1.15, cR: 0.3, cL: 0.3, fRz: 0.28, fLz: -0.22, fRx: 0.08, brow: -0.8 }), 3.4], ['response', 0.4, null, 5], ['dissipate', 0.35, null, 5], ['return', 0.2, null, 5]] },
+];
+/** Data-driven combination rules, reserved for phase 5. Kept here so the registry stays the single source. */
+export const COMBOS = [['water', 'nature', 'restore_grove'], ['earth', 'fire', 'molten_crystal'], ['air', 'water', 'cloud_stream'], ['ice', 'light', 'prism'], ['nature', 'light', 'renewal'], ['earth', 'gravity', 'floating_terrace']] as const;
