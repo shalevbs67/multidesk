@@ -17,20 +17,20 @@
 | engineer.glb | 1736 | 69,599 | 2 | 26 | `humanoid.py` |
 | extras.glb | 1212 | 36,688 | 20 | אין | `extras.py` |
 | fox.glb | 1191 | 47,871 | 2 | 13 | `fox.py` |
-| frontier.glb | 4139 | 137,288 | 74 | אין | `humanoid.py` |
+| frontier.glb | 4139 | 137,288 | 74 | אין | `frontier.py` |
 | gear.glb | 1486 | 53,009 | 26 | אין | `gear.py` |
 | ground.glb | 114 | 3,722 | 10 | אין | `props.py` |
 | hero.glb | 3049 | 123,433 | 2 | 26 | `humanoid.py` |
-| horse.glb | 1148 | 45,398 | 4 | 30 | `humanoid.py` |
+| horse.glb | 1148 | 45,398 | 4 | 30 | `beasts.py` |
 | landmarks.glb | 2033 | 73,690 | 5 | אין | `props.py` |
 | manager.glb | 2273 | 91,146 | 2 | 26 | `humanoid.py` |
 | merchant.glb | 1952 | 78,798 | 2 | 26 | `humanoid.py` |
 | nature.glb | 981 | 35,702 | 17 | אין | `props.py` |
-| rabbit.glb | 296 | 11,441 | 2 | 30 | `humanoid.py` |
+| rabbit.glb | 296 | 11,441 | 2 | 30 | `beasts.py` |
 | realm.glb | 4376 | 118,305 | 13 | אין | `extras.py` |
 | researcher.glb | 2208 | 88,327 | 2 | 26 | `humanoid.py` |
-| ship.glb | 1024 | 36,106 | 2 | אין | `humanoid.py` |
-| stag.glb | 732 | 28,483 | 2 | 30 | `humanoid.py` |
+| ship.glb | 1024 | 36,106 | 2 | אין | `frontier.py` |
+| stag.glb | 732 | 28,483 | 2 | 30 | `beasts.py` |
 | tailor.glb | 1670 | 66,761 | 2 | 26 | `humanoid.py` |
 | tamer.glb | 2297 | 91,641 | 2 | 26 | `humanoid.py` |
 | town.glb | 7341 | 231,240 | 13 | אין | `humanoid.py` |
@@ -39,7 +39,7 @@
 | village.glb | 4101 | 114,156 | 18 | אין | `props.py` |
 | villager_a.glb | 1360 | 55,228 | 2 | 26 | `humanoid.py` |
 | villager_b.glb | 1769 | 70,987 | 2 | 26 | `humanoid.py` |
-| wolf.glb | 948 | 36,053 | 2 | 30 | `humanoid.py` |
+| wolf.glb | 948 | 36,053 | 2 | 30 | `beasts.py` |
 
 סך הכול 1,961,609 משולשים בקבצים, לפני שכפול מופעים בעולם.
 

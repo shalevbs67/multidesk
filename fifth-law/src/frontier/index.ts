@@ -64,6 +64,8 @@ export class Frontier {
   private today(k: string) { return this.s.met[k] !== this.s.day; }
   // ---------------------------------------------------------------- calls, prompts
   /** The call button when more than a dragon answers. False: let the dragon come. */
+  /** Someone besides the dragon could answer a call. */
+  get choice() { return this.on && (this.s.horses.length > 0 || this.ship.owned); }
   async call(dragon: boolean) { const g = this.g, H = this.s.horses, near = this.horses; if (!this.on || g.player.state !== 'foot' || this.away() || (!H.length && !this.ship.owned)) return false; if (this.fish.phase) return true; const L: Row[] = []; if (dragon) L.push({ id: 'dragon', icon: 'dragon', name: t(g.adv.j.s.rider === 'aquaris' ? 'aqua.name' : 'creature.name'), desc: t('call.dragon') }); H.forEach((h, i) => L.push({ id: 'h' + i, icon: 'horse', name: near.name(h), desc: t('call.horse') })); if (this.ship.owned) L.push({ id: 'ship', icon: 'ship', name: t('ship.name'), desc: t('call.ship') }); const id = L.length === 1 ? L[0].id : await g.ui.choose(t('call.title'), t('call.sub'), L); if (!id) return true; if (id === 'dragon') return false; g.whistle(); if (id === 'ship') this.ship.come(); else if (!near.call(+id[1])) g.ui.toast(t('call.noRoom')); return true; }
   whistleHorse() { const H = this.s.horses; if (!H.length) { this.g.ui.toast(t('horse.none')); return; } if (this.horses.ride || this.away() || this.g.player.state !== 'foot') return; this.g.whistle(); if (!this.horses.call(Math.min(this.s.mount, H.length - 1))) this.g.ui.toast(t('call.noRoom')); }
   /** Offers while something other than a dragon carries the founder, or while the rod is out. null: nothing special going on. */

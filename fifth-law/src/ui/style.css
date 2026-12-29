@@ -76,4 +76,5 @@ kbd{font-family:Heebo,sans-serif;font-size:.8rem;font-weight:700;min-width:1.6re
 .mk{position:absolute;transform:translate(50%,-50%);width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:rgba(13,23,54,.82);color:#ffe3a0;border:1px solid var(--line);pointer-events:none}.mk svg{width:17px;height:17px}
 .p-weave{display:none!important}.touch.loom .p-weave{display:grid!important;right:calc(236px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:50px!important;height:50px!important}
 @media(orientation:portrait) and (max-width:600px){.touch.loom .p-weave{right:calc(24px + env(safe-area-inset-right));bottom:calc(240px + env(safe-area-inset-bottom))}.meters{width:74vw!important;inset-block-end:42%}}
-.mounted .spells,.mounted .energy{visibility:hidden}
+.mounted .spells,.mounted .energy,.mounted .p-weave{visibility:hidden}
+@media(max-height:480px) and (orientation:landscape){.touch.loom .p-weave{bottom:calc(94px + env(safe-area-inset-bottom))}.touch .meters{inset-block-end:calc(4.6rem + env(safe-area-inset-bottom));left:42%}}
