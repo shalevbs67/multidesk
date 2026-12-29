@@ -58,7 +58,7 @@ export class Stage {
   /** Distance culling plus one caster list per cascade, refreshed a few times per second. */
   cull(eye: Vector3, force = false) {
     if (!force && this.tick++ % 8 !== 0) return; const gap = (m: AbstractMesh) => { const s = m.getBoundingInfo().boundingSphere; return Vector3.Distance(s.centerWorld, eye) - s.radiusWorld; }, k = this.qname === 'low' ? 0.6 : this.qname === 'medium' ? 0.8 : 1;
-    for (const r of this.ranges) { const s = r.of.getBoundingInfo().boundingSphere, d = Math.max(0, Vector3.Distance(s.centerWorld, eye) - s.radiusWorld * 0.5); const on = r.on, w = on === undefined ? 0 : on ? 2.5 : -2.5; /* a small dead zone, so meshes at the limit do not blink */ r.m.setEnabled(r.on = d >= r.a * k - (r.a ? w : 0) && d < r.b * k + w); }
+    for (const r of this.ranges) { if (r.on === false) r.of.computeWorldMatrix(); /* hidden things may have been moved */ const s = r.of.getBoundingInfo().boundingSphere, d = Math.max(0, Vector3.Distance(s.centerWorld, eye) - s.radiusWorld * 0.5); const on = r.on, w = on === undefined ? 0 : on ? 2.5 : -2.5; /* a small dead zone, so meshes at the limit do not blink */ r.m.setEnabled(r.on = d >= r.a * k - (r.a ? w : 0) && d < r.b * k + w); }
     const n = this.q.cascades, D = this.q.shadowDist, reach = (i: number) => (i === n - 1 ? D : Math.max(14, D * Math.pow((i + 1) / n, 2.1))) + 10; this.lists.forEach(l => (l.length = 0));
     for (const m of this.casters) { if (!m.isEnabled()) continue; const g = gap(m); for (let i = 0; i < n; i++) if (g < reach(i)) this.lists[i].push(m); }
     const map = this.shadow.getShadowMap(); if (map) { map.renderList = this.lists[n - 1]; map.getCustomRenderList = layer => this.lists[layer] ?? null; }

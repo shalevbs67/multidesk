@@ -14,23 +14,28 @@
 |---|---:|---:|---:|---:|---|
 | aetherion.glb | 3719 | 96,241 | 2 | 53 | `dragon.py` |
 | aquaris.glb | 2362 | 93,640 | 4 | 53 | `dragon.py` |
+| beaver.glb | 432 | 17,274 | 2 | 30 | `beasts.py` |
+| bird.glb | 580 | 18,838 | 2 | 16 | `birds.py` |
 | engineer.glb | 1736 | 69,599 | 2 | 26 | `humanoid.py` |
 | extras.glb | 1212 | 36,688 | 20 | אין | `extras.py` |
 | fox.glb | 1191 | 47,871 | 2 | 13 | `fox.py` |
 | frontier.glb | 4139 | 137,288 | 74 | אין | `frontier.py` |
 | gear.glb | 1946 | 68,856 | 32 | אין | `gear.py` |
+| giant.glb | 968 | 37,308 | 2 | 30 | `beasts.py` |
 | ground.glb | 114 | 3,722 | 10 | אין | `props.py` |
 | hero.glb | 3049 | 123,433 | 2 | 26 | `humanoid.py` |
 | horse.glb | 1148 | 45,398 | 4 | 30 | `beasts.py` |
 | landmarks.glb | 2033 | 73,690 | 5 | אין | `props.py` |
+| life.glb | 2993 | 109,763 | 31 | אין | `life.py` |
 | manager.glb | 2273 | 91,146 | 2 | 26 | `humanoid.py` |
 | merchant.glb | 1952 | 78,798 | 2 | 26 | `humanoid.py` |
 | mine.glb | 1398 | 30,636 | 4 | אין | `humanoid.py` |
 | nature.glb | 981 | 35,702 | 17 | אין | `props.py` |
+| otter.glb | 298 | 11,822 | 2 | 30 | `beasts.py` |
 | rabbit.glb | 296 | 11,441 | 2 | 30 | `beasts.py` |
 | realm.glb | 4376 | 118,305 | 13 | אין | `extras.py` |
 | researcher.glb | 2208 | 88,327 | 2 | 26 | `humanoid.py` |
-| settle.glb | 5539 | 188,078 | 31 | אין | `humanoid.py` |
+| settle.glb | 5539 | 188,078 | 31 | אין | `settle.py` |
 | ship.glb | 1024 | 36,106 | 2 | אין | `frontier.py` |
 | stag.glb | 732 | 28,483 | 2 | 30 | `beasts.py` |
 | tailor.glb | 1670 | 66,761 | 2 | 26 | `humanoid.py` |
@@ -43,7 +48,7 @@
 | villager_b.glb | 1769 | 70,987 | 2 | 26 | `humanoid.py` |
 | wolf.glb | 948 | 36,053 | 2 | 30 | `beasts.py` |
 
-סך הכול 2,196,170 משולשים בקבצים, לפני שכפול מופעים בעולם.
+סך הכול 2,391,175 משולשים בקבצים, לפני שכפול מופעים בעולם.
 
 ## תמונות
 

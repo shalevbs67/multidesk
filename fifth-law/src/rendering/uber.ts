@@ -18,7 +18,7 @@ class FLDefines extends MaterialDefines { FL_PROP = false; FL_CHAR = false; FL_I
  *  Rides on StandardMaterial so skinning, instancing and cascaded shadows come from the engine. */
 export class FLPlugin extends MaterialPluginBase {
   constructor(mat: StandardMaterial, public kind: Kind, private tex: BaseTexture[], private wave: boolean, decal: FLPlugin['decal'] = null) { super(mat, 'FL', 90, new FLDefines() as any, false, false); this.decal = decal; this._pluginManager._addPlugin(this); this._enable(true); }
-  /** a painted sign on a dragon: 16 by 12 cells laid over the resting body */ decal: { tex: BaseTexture; c: number[]; sides: boolean } | null = null;
+  /** a painted sign on a dragon: 16 by 12 cells laid over the resting body */ decal: { tex: BaseTexture; c: number[] } | null = null;
   getClassName() { return 'FLPlugin'; }
   isCompatible(l: ShaderLanguage) { return l === ShaderLanguage.GLSL; }
   prepareDefinesBeforeAttributes(d: any) { d._needUVs = true; d.FL_PROP = this.kind === 'prop'; d.FL_CHAR = this.kind === 'char'; d.FL_INK = this.kind === 'ink'; d.FL_TERRAIN = this.kind === 'terrain'; d.FL_LEAF = this.kind === 'leaf'; d.FL_GRASS = this.kind === 'grass'; d.FL_WAVE = this.wave; d.FL_DECAL = !!this.decal; }
@@ -33,7 +33,7 @@ export class FLPlugin extends MaterialPluginBase {
     const v = (n: string, a: { x: number; y: number; z: number }, w = 0) => u.updateFloat4(n, a.x, a.y, a.z, w), q = (n: string, a: number[]) => u.updateFloat4(n, a[0], a[1], a[2], a[3]);
     v('flSun', G.sun, G.time); v('flSunCol', G.sunCol, G.night); v('flAmbS', G.sky); v('flAmbG', G.ground); v('flHor', G.horizon); v('flZen', G.zenith); v('flGlow', G.glow);
     q('flFog', G.fog); q('flWind', G.wind); q('flGust', G.gust); q('flPl', G.player); q('flRun', G.run); u.updateArray('flLP', G.lp as any); u.updateArray('flLC', G.lc as any);
-    TEX[this.kind].forEach((n, i) => u.setTexture('t_' + n, this.tex[i])); if (this.decal) { u.setTexture('t_decal', this.decal.tex); u.updateFloat4('flDecal', this.decal.c[0], this.decal.c[1], this.decal.c[2], this.decal.sides ? 1 : 0); }
+    TEX[this.kind].forEach((n, i) => u.setTexture('t_' + n, this.tex[i])); if (this.decal) { u.setTexture('t_decal', this.decal.tex); u.updateFloat4('flDecal', this.decal.c[0], this.decal.c[1], this.decal.c[2], 0); }
   }
   getCustomCode(type: string): Record<string, string> {
     if (type === 'vertex') return {
@@ -112,8 +112,8 @@ if(met<0.1&&emi<0.1){float g1=texture2D(t_soil,vPositionW.xz*0.043+vPositionW.y*
 #elif defined(FL_CHAR)
 alb=sq(vC.rgb)*vIC.rgb;ao=vC.a;emi=vX.x;met=vX.y;float dk=vX.w,scl=0.0;vec3 rn=normalize(vRN);bool skin=dk>0.08&&dk<0.2,hairy=dk>0.3&&dk<0.45,lea=dk>0.55&&dk<0.7,clo=dk>0.7&&dk<0.94;
 #ifdef FL_DECAL
-{vec2 q;float on=0.0;if(flDecal.w<0.5){q=vec2((abs(vR.x)-0.95)/4.55,(0.82-vR.z)/3.3);on=step(vX.y,0.5)*step(vX.w,0.5);}else{q=vec2((vR.z+0.98)/1.80,(2.42-vR.y)/1.35);on=smoothstep(0.25,0.45,abs(rn.x))*step(abs(vR.x),0.95)*step(vX.y,0.5)*(1.0-step(0.7,dk)*step(dk,0.8));}
-q.x=flDecal.w<0.5?q.x:1.0-q.x;on*=step(0.0,q.x)*step(q.x,1.0)*step(0.0,q.y)*step(q.y,1.0);float s=texture2D(t_decal,q).r;float aa=max(fwidth(s),0.02);on*=smoothstep(0.5-aa,0.5+aa,s);vec3 pc=sq(flDecal.rgb)*(0.80+0.35*dot(alb,vec3(0.5)));alb=mix(alb,pc,on*0.94);emi=mix(emi,max(emi*0.35,0.12),on);}
+{vec2 q;float on=0.0;{vec2 e=vec2(abs(vR.x)-1.86,vR.z+0.30);q=vec2(0.5+(e.x*0.966+e.y*0.259)/1.80,0.5-(e.y*0.966-e.x*0.259)/1.35);on=step(vX.y,0.5)*step(vX.w,0.5);}
+on*=step(0.0,q.x)*step(q.x,1.0)*step(0.0,q.y)*step(q.y,1.0);float s=texture2D(t_decal,q).r;float aa=max(fwidth(s),0.02);alb*=1.0-0.62*on*smoothstep(0.20-aa,0.20+aa,s);on*=smoothstep(0.5-aa,0.5+aa,s);vec3 pc=sq(flDecal.rgb)*(0.80+0.35*dot(alb,vec3(0.5)));alb=mix(alb,pc,on*0.94);emi=mix(emi,max(emi*0.35,0.12),on);}
 #endif
 if(clo){float q=flTri(t_detail,vR,rn,1.4).b;alb*=mix(0.72,1.30,q);}
 if(lea){vec3 dt=flTri(t_detail,vR,rn,2.3);alb*=mix(0.70,1.36,dt.r*0.6+dt.g*0.4);}
