@@ -16,6 +16,8 @@
 | aquaris.glb | 2362 | 93,640 | 4 | 53 | `dragon.py` |
 | beaver.glb | 432 | 17,274 | 2 | 30 | `beasts.py` |
 | bird.glb | 580 | 18,838 | 2 | 16 | `birds.py` |
+| crew.glb | 5400 | 192,079 | 49 | אין | `humanoid.py` |
+| deep.glb | 2179 | 54,560 | 11 | אין | `humanoid.py` |
 | engineer.glb | 1736 | 69,599 | 2 | 26 | `humanoid.py` |
 | extras.glb | 1212 | 36,688 | 20 | אין | `extras.py` |
 | fox.glb | 1191 | 47,871 | 2 | 13 | `fox.py` |
@@ -33,7 +35,7 @@
 | longneck.glb | 931 | 34,531 | 2 | 30 | `humanoid.py` |
 | manager.glb | 2273 | 91,146 | 2 | 26 | `humanoid.py` |
 | merchant.glb | 1952 | 78,798 | 2 | 26 | `humanoid.py` |
-| mine.glb | 1398 | 30,636 | 4 | אין | `humanoid.py` |
+| mine.glb | 1406 | 30,948 | 4 | אין | `humanoid.py` |
 | more.glb | 6398 | 216,854 | 45 | אין | `humanoid.py` |
 | nature.glb | 981 | 35,702 | 17 | אין | `props.py` |
 | otter.glb | 298 | 11,822 | 2 | 30 | `beasts.py` |
@@ -54,9 +56,10 @@
 | village.glb | 4101 | 114,156 | 18 | אין | `props.py` |
 | villager_a.glb | 1360 | 55,228 | 2 | 26 | `humanoid.py` |
 | villager_b.glb | 1769 | 70,987 | 2 | 26 | `humanoid.py` |
+| wares.glb | 1965 | 71,798 | 30 | אין | `humanoid.py` |
 | wolf.glb | 948 | 36,053 | 2 | 30 | `beasts.py` |
 
-סך הכול 3,118,829 משולשים בקבצים, לפני שכפול מופעים בעולם.
+סך הכול 3,437,578 משולשים בקבצים, לפני שכפול מופעים בעולם.
 
 ## תמונות
 

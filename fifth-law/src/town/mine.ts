@@ -15,7 +15,7 @@ import { clamp, damp, V3 } from '../core/math';
 import { t } from '../localization/he';
 import type { Row } from '../ui/ui';
 import { ACT } from './folk';
-const R = Math.random, GLOW = [[.9, .8, .65], [1.7, .75, .3], [.7, 1.2, 2.4], [2.1, .95, .4], [2.4, 1.35, .25], [1.1, 1.2, 2.3]], NAMES = ['v_stone', 'v_iron', 'v_star', 'v_copper', 'v_amber', 'v_moon'], ICONS = ['earth', 'act', 'gem', 'fire', 'nectar', 'wind'], UP_ICON: Record<Up, string> = { town: 'tower', home: 'home', ship: 'ship', sword: 'strike' };
+const R = Math.random, GLOW = [[.9, .8, .65], [1.7, .75, .3], [.7, 1.2, 2.4], [2.1, .95, .4], [2.4, 1.35, .25], [1.1, 1.2, 2.3]], NAMES = ['v_stone', 'v_iron', 'v_star', 'v_copper', 'v_amber', 'v_moon'], ICONS = ['earth', 'act', 'gem', 'fire', 'nectar', 'air'], UP_ICON: Record<Up, string> = { town: 'tower', home: 'home', ship: 'ship', sword: 'strike' };
 /** Lights of the deep hall: distance along it, side, height, strength and colour. */
 const LAMPS: [number, number, number, number, number[]][] = [[-34, 0, 3.4, 12, [1.4, .85, .42]], [-45.5, -4.5, 5, 17, [1.5, .8, .42]], [-50, 6, 5, 17, [1.4, .75, .4]], [-56, 0, 6, 15, [.9, .75, .7]], [-64.5, 5, 5, 17, [1.5, .95, .35]], [-71, -6, 4, 16, [.55, 1, 1.3]], [-77, 0, 6, 15, [1, .8, .6]], [-83.6, -5, 5, 18, [.75, .85, 1.6]], [-88.5, 4, 5, 17, [.95, .8, 1.6]]], SIDE = 14.6;
 const PRO: [boolean, [number, number, number]][] = [[false, [1.1, .85, .6]], [true, [.7, 1.05, 1.35]], [false, [1.35, .7, .45]], [true, [1.3, 1.1, .5]], [false, [.65, .75, 1.2]], [true, [1.2, .65, .8]], [false, [.7, 1.1, .6]], [true, [.8, .75, 1.3]], [false, [1.3, 1.2, .8]]];

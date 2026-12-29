@@ -4,6 +4,7 @@ import { begin, berthFor, choose, dawn, drop, give, hands, lay, LEADS, move, new
 import { DEEP, deepAt, GATES, GOALS, ORES, PROS_MAX, VEINS } from '../../src/data/settle';
 import { advance, deepen, newSettle, pass as mine, prosAt, prosNow, validSettle, widen } from '../../src/quests/settle';
 import { ITEMS } from '../../src/data/content';
+import { ICON } from '../../src/ui/icons';
 import { HE } from '../../src/localization/he';
 const FOLK = ['potter', 'v_verdania0', 'x1', 'x2'], hand = (day: number, stone = 60): Hand => ({ folk: FOLK, stone, craft: 1, day, ok: () => true });
 /** Days go by without a word from the founder. */
@@ -11,6 +12,7 @@ const live = (c: Crews, days: number, from = 0) => { const seen: string[] = []; 
 describe('teams of the village', () => {
   it('gives everybody one useful part', () => { const c = newCrews(); for (const id of [...LEADS, ...FOLK]) expect(TEAMS.some(t => t.id === teamOf(c, id))).toBe(true); setTeam(c, 'potter', 'bees'); expect(teamOf(c, 'potter')).toBe('bees'); expect(suggest(c, 'x1', FOLK)).toHaveLength(3); });
   it('has words for every team, way and project', () => { for (const t of TEAMS) { expect((HE.crew.team as any)[t.id]).toBeTruthy(); for (const w of t.ways) expect((HE.crew.way as any)[t.id][w.id]).toBeTruthy(); } for (const p of PROJECTS) { expect((HE.crew.project as any)[p.id]).toBeTruthy(); expect((HE.crew.projectDo as any)[p.id]).toBeTruthy(); } });
+  it('has a picture for every row of every menu', () => { for (const k of [...TEAMS, ...GOALS].map(x => x.icon)) expect(ICON[k], k).toBeTruthy(); });
   it('goes on alone, never with more than one question a day', () => { const c = newCrews(); const news = live(c, 60); expect(Object.keys(c.built).length).toBeGreaterThan(5); expect(news.filter(k => k === 'ideas').length).toBeLessThanOrEqual(60); expect(c.trees.length).toBeGreaterThan(0); expect(validCrews(JSON.parse(JSON.stringify(c)))).toBe(true); });
   it('waits for the founder when told to', () => { const c = newCrews(); c.auto = false; live(c, 20); expect(c.built).toEqual({}); expect(c.ideas).toHaveLength(3); });
   it('lets the founder choose, stop, move and take down', () => {

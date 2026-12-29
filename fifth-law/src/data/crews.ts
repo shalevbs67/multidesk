@@ -21,7 +21,7 @@ export const TEAMS: Team[] = [
   T('bees', 'nectar', [['honey', { food: 3 }], ['nectar', { nectar: 1 }], ['wax', { shards: 3 }]], { at: 'hives', fit: ['farmer', 'v_verdania1'] }),
   T('forest', 'leaf', [['pine', { wood: 4 }], ['oak', { wood: 3 }], ['blossom', { wood: 2, cloth: 1 }]], { at: 'nursery', fit: ['gardens', 'v_verdania0'] }),
   T('fish', 'fish', [['shore', { food: 4 }], ['deep', { food: 2, lure: 1 }], ['pearls', { shards: 4 }]], { at: 'fishhut', fit: ['v_aquarion1'] }),
-  T('herbs', 'nature', [['dyes', { cloth: 3 }], ['tea', { nectar: 1 }], ['spice', { food: 2 }]], { lead: 'gardener', at: 'herbhut', fit: ['healer'] }),
+  T('herbs', 'leaf', [['dyes', { cloth: 3 }], ['tea', { nectar: 1 }], ['spice', { food: 2 }]], { lead: 'gardener', at: 'herbhut', fit: ['healer'] }),
   T('train', 'horse', [['speed'], ['turn'], ['jump']], { at: 'salon', fit: ['v_solmara0'] }),
   T('drake', 'dragon', [['wash', { nectar: 1 }], ['feed', { nectar: 1 }], ['play', { shards: 2 }]], { lead: 'tamer', at: 'drakepad', fit: ['birds', 'v_drakoria1'] }),
   T('groom', 'horse', [['flowers'], ['ribbon'], ['bells']], { at: 'salon' }),
@@ -34,7 +34,7 @@ export const TEAMS: Team[] = [
   T('welcome', 'medal', [['skill'], ['need'], ['heart']], { lead: 'student' }),
   T('peace', 'quest', [['talk', { shards: 1 }], ['work', { wood: 1 }], ['laugh', { shards: 1 }]], { lead: 'storyteller', at: 'arbor', fit: ['potter'] }),
   T('feast', 'flag', [['lights'], ['food'], ['games']], { at: 'store', lead: undefined, fit: ['v_solmara1'] }),
-  T('explore', 'wind', [['north'], ['east'], ['west']], { lead: 'researcher', at: 'camp', fit: ['v_aetheria1'] }),
+  T('explore', 'air', [['north'], ['east'], ['west']], { lead: 'researcher', at: 'camp', fit: ['v_aetheria1'] }),
   T('mine', 'gem', [['stone'], ['iron'], ['deep']], { fit: ['miner'] })];
 export const team = (id: string) => TEAMS.find(t => t.id === id)!;
 // ---------------------------------------------------------------- what may be built

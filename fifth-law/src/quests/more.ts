@@ -31,7 +31,7 @@ export const send = (m: More, cargo: string, horse: number, r: () => number = Ma
 /** Share of the round trip, 0 to 1; the far end is at one half. */
 export const along = (r: Run) => Math.min(1, r.t / r.all);
 /** Waiting at the side of the road for a word. */
-export const asks = (r: Run | null) => !!r && r.answer === null && along(r) >= r.at;
+export const asks = (r: Run | null) => !!r && r.answer === null && along(r) >= r.at - 1e-9;
 export const answer = (m: More, id: string) => { const r = m.run; if (!r || !asks(r)) return null; const a = ANSWERS[r.event].find(x => x.id === id); if (!a) return null; r.answer = id; const k = along(r); r.all += a.hours; r.t = k * r.all; r.share = a.pay; return a; };
 /** Hours pass on the road. 'there' when the load reaches the forest, 'home' when the cart is back. A cart that asked and heard nothing for a day decides by itself: carefully. */
 export const roll = (m: More, h: number): 'there' | 'home' | null => { const r = m.run; if (!r) return null; let left = h * (1 + .15 * m.cart); if (r.answer === null) { const stop = r.at * r.all - r.t; if (left <= stop) { r.t += left; return null; } left -= Math.max(0, stop); r.t = r.at * r.all; const more = 24 - (r.idle ?? 0); if (left < more) { r.idle = (r.idle ?? 0) + left; return null; } left -= more; r.idle = 0; answer(m, ANSWERS[r.event][0].id); } r.t += left; if (!r.unloaded && along(r) >= .5) { r.unloaded = true; m.goods++; m.runs++; if (along(r) < 1) return 'there'; } if (along(r) >= 1) return 'home'; return null; };
