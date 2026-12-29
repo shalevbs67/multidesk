@@ -23,6 +23,13 @@ export const ROADS: { w: number; p: P2[] }[] = [
 ];
 export const PLAZA = 17;
 export const SPOTS = { village: [0, 0, 10], home: [-97, -6, 14.5], perch: [122, 36, 21], farm: [-62, -66, 9.2], gate: [0, 60, 17], garden: [-38, 22, 10.2], stones: [78, -42, 9.4] } as const;
+/** The beavers' hollow west of the meadow and the brook that runs from it into the lake. The hollow stays dry until a dam closes it. */
+export const POND = { x: -133, z: -100, r: 13, bed: 6.75, full: 8.42, low: 7.25, dam: [-121.4, -104.2, 1.24] } as const;
+export const BROOK: number[][] = [[-122, -104, 7.2, 1.3], [-108, -108, 6.95, 1.3], [-92, -105, 6.6, 1.4], [-76, -107, 6.2, 1.5], [-62, -105, 5.7, 1.6], [-50, -108, 5.2, 1.8], [-40, -114, 4.95, 2.2]];
+const BROOK_S = spline(BROOK, 5);
+export const brookAt = (x: number, z: number) => (x < -140 || x > -30 || z < -124 || z > -94 ? [1e9, 0, 0] : segd(x, z, BROOK_S)), brookLine = () => BROOK_S;
+/** Off only while the forest is being planted: every tree beside the new water keeps the place it always had. */
+export const shape = { carve: true };
 const flat = (h: number, x: number, z: number, s: readonly number[], r0: number, r1: number) => lerp(s[2], h, smooth(r0, r1, Math.hypot(x - s[0], z - s[1])));
 export const cliffLine = (x: number) => 104 + 9 * noise2(x * 0.021, 2.2, 7) + 4 * noise2(x * 0.07, 5, 8) - smooth(90, 220, Math.abs(x)) * 26;
 /** The academy terrace: a level court 7 m above the plaza, cut off by a retaining wall on the town side. */
@@ -42,6 +49,10 @@ export function heightAt(x: number, z: number): number {
     const bank = Math.max(h, lvl + 0.55), depth = 1.3 + Math.min(w, 20) * 0.07 + (w > 20 ? 2.2 * (1 - smooth(0, w, d)) + 5.5 * (1 - smooth(8, 30, Math.hypot(x - LAKE[0], z - LAKE[1]))) : 0), k = smooth(w * 0.5, w + (up > 0.2 ? 3 : 7), d);
     h = lerp(lvl - depth, d > w ? bank : Math.min(bank, lvl + 0.9), k);
   }
+  if (shape.carve && x < -28 && x > -152 && z < -82 && z > -126) { // hollow and brook
+    const r1 = Math.hypot(x - POND.x, z - POND.z) + noise2(x * .16, z * .16, 61) * 1.5; if (r1 < POND.r + 4) { const rim = Math.max(h, POND.full + .28), bowl = POND.bed + 1.95 * smooth(3, POND.r - 1.2, r1); h = r1 < POND.r - 1.2 ? Math.min(rim, bowl) : lerp(Math.min(rim, bowl), r1 < POND.r + 1.5 ? rim : lerp(rim, h, smooth(POND.r + 1.5, POND.r + 4, r1)), smooth(POND.r - 1.2, POND.r + .6, r1)); }
+    const [bd, bw, bl] = brookAt(x, z); if (bd < bw + 4.5) h = Math.min(h, lerp(bl - .5 * (1 - smooth(0, bw, bd)), Math.max(h, bl), smooth(bw * .7, bw + 4.5, bd)));
+  }
   if (edge < 15) h = lerp(h - 46, h, smooth(-9, 7, edge + noise2(x * 0.09, z * 0.09, 12) * 3.2)) - (1 - smooth(-24, -9, edge)) * 60; // rim breaks off into the clouds
   return h;
 }
@@ -52,6 +63,7 @@ export function groundAtXZ(x: number, z: number): Ground {
   path = Math.max(path, (1 - smooth(13, 15, Math.hypot(x, (z - 52) * 1.5) + noise2(x * .3, z * .3, 22) * .6)) * smooth(43, 44, z)); // the academy court
   const [d, w] = riverAt(x, z), wet = 1 - smooth(w - 1, w + 1.8, d);
   let soil = Math.max(wet, 0.72 * (1 - smooth(9.5, 11.5, Math.max(Math.abs(x + 62), Math.abs(z + 70) * 1.15)))); soil = Math.max(soil, 0.75 * (1 - smooth(5.5, 7.5, Math.hypot(x + 38, z - 22))));
+  if (shape.carve && x < -28 && x > -152 && z < -82 && z > -126) { const [bd, bw] = brookAt(x, z); soil = Math.max(soil, .85 * (1 - smooth(bw, bw + 1.5, bd)), .8 * (1 - smooth(POND.r - 2.4, POND.r - .6, Math.hypot(x - POND.x, z - POND.z)))); }
   return { path, soil, macro: clamp(0.5 + fbm2(x * 0.018, z * 0.018, 3, 21) * 0.95), wet, edge: islandR(Math.atan2(z, x)) - r };
 }
 /** Grass colour used by both terrain shader (same constants) and blades, so roots melt into the ground. */

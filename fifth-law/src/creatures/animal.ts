@@ -30,7 +30,7 @@ const tack = (m: Model, on: boolean) => [...m.meshes, ...m.lows, ...m.inks].forE
 export class Animal {
   pos = V3(); yaw = 0; v = 0; vy = 0; aloft = false; on = false; private want = 0; private pitch = 0; private turn = 0; private dodge = 0; private rot = new Quaternion(); wet = 0; saddled = true;
   constructor(public w: World, public model: Model, public kind: Kind, public scale: number, public body = new BeastBody(model, kind, scale)) { model.root.rotationQuaternion = new Quaternion(); }
-  get size() { return this.scale * ({ horse: 1.42, stag: 1.12, wolf: .8, rabbit: .235 })[this.kind]; }
+  get size() { return this.scale * ({ horse: 1.42, stag: 1.12, wolf: .8, rabbit: .235, otter: .30, beaver: .34, giant: 2.3 })[this.kind]; }
   gear(on: boolean) { if (on !== this.saddled) { this.saddled = on; tack(this.model, on); } }
   place(x: number, z: number, yaw = this.yaw, y = 200) { this.pos.set(x, y === 200 ? this.w.col.ground(x, z, 60, 0) : this.w.col.ground(x, z, y), z); this.yaw = yaw; this.v = this.vy = 0; this.aloft = false; }
   leap(v: number) { if (this.aloft) return; this.vy = v; this.aloft = true; this.pos.y += .05; }

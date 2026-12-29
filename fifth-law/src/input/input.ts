@@ -1,7 +1,7 @@
 import { clamp } from '../core/math';
-export type Action = 'jump' | 'interact' | 'summon' | 'spell1' | 'spell2' | 'spell3' | 'spell4' | 'map' | 'menu' | 'camera' | 'diag' | 'journal' | 'creature' | 'photo' | 'strike' | 'guide' | 'items' | 'weave' | 'horse';
+export type Action = 'jump' | 'interact' | 'summon' | 'spell1' | 'spell2' | 'spell3' | 'spell4' | 'map' | 'menu' | 'camera' | 'diag' | 'journal' | 'creature' | 'photo' | 'strike' | 'guide' | 'items' | 'weave' | 'horse' | 'home';
 // physical key codes: identical on Hebrew and English layouts
-const KEYS: Record<string, Action> = { Space: 'jump', KeyE: 'interact', KeyR: 'summon', Digit1: 'spell1', Digit2: 'spell2', Digit3: 'spell3', Digit4: 'spell4', KeyM: 'map', Escape: 'menu', KeyV: 'camera', F3: 'diag', KeyJ: 'journal', KeyK: 'creature', KeyP: 'photo', KeyF: 'strike', KeyG: 'guide', KeyI: 'items', KeyT: 'weave', KeyH: 'horse' };
+const KEYS: Record<string, Action> = { Space: 'jump', KeyE: 'interact', KeyR: 'summon', Digit1: 'spell1', Digit2: 'spell2', Digit3: 'spell3', Digit4: 'spell4', KeyM: 'map', Escape: 'menu', KeyV: 'camera', F3: 'diag', KeyJ: 'journal', KeyK: 'creature', KeyP: 'photo', KeyF: 'strike', KeyG: 'guide', KeyI: 'items', KeyT: 'weave', KeyH: 'horse', KeyB: 'home' };
 export class Input {
   mx = 0; my = 0; lookX = 0; lookY = 0; zoom = 0; sprint = false; jump = false; down = false; enabled = false; touch = false; sens = 1; invert = false; private held = new Set<string>(); private q: Action[] = []; private stick: { id: number; x: number; y: number } | null = null; private look: { id: number; x: number; y: number } | null = null; private tj = false; private td = false; private pinch = 0; onTouch: (() => void) | null = null; private ts = { x: 0, y: 0 };
   constructor(canvas: HTMLElement) {

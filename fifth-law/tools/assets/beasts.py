@@ -1,5 +1,5 @@
-"""Four-legged animals from one builder: horse, stag, wolf and rabbit. Every one shares joint names, so one motion system drives them all.
-usage: beasts.py [horse|stag|wolf|rabbit]"""
+"""Four-legged animals from one builder: horse, stag, wolf and rabbit, otter, beaver and the great wanderer. Every one shares joint names, so one motion system drives them all.
+usage: beasts.py [horse|stag|wolf|rabbit|otter|beaver|giant]"""
 import sys,os; sys.path.insert(0,os.path.dirname(__file__))
 from kit import *
 OUT=os.path.join(os.path.dirname(__file__),'../../public/assets/')
@@ -56,7 +56,31 @@ KIND=dict(
   head=(0,.225,.160),muz=(0,.210,.212),hr=(.060,.040),jaw=.030,
   fore=[(.038,.115,.09),(.040,.080,.080),(.038,.048,.095),(.038,.018,.090),(.038,.0,.115)],fr=[.026,.019,.015,.014,.018],
   hind=[(.052,.135,-.09),(.066,.085,-.025),(.060,.045,-.110),(.060,.018,-.080),(.060,.0,-.015)],hrd=[.066,.046,.020,.018,.022],
-  tail=(0,.150,-.205),ear=(.026,.275,.140),earL=.150,tris=(2400,2000)))
+  tail=(0,.150,-.205),ear=(.026,.275,.140),earL=.150,tris=(2400,2000)),
+ otter=dict(coat='#6b4f3e',belly='#f0dcc0',dark='#4a2f20',mane='#8a6244',mane2='#f0dcc0',eye='#1a0f0a',
+  spine=[(0,.30,-.24),(0,.31,-.12),(0,.29,.02),(0,.29,.14),(0,.30,.21)],
+  body=[((0,.190,-.215),.092),((0,.195,-.10),.100),((0,.185,.03),.090),((0,.190,.14),.088),((0,.205,.20),.076)],
+  neck=[((0,.225,.21),.074),((0,.275,.275),.066)],
+  head=(0,.300,.325),muz=(0,.278,.408),hr=(.070,.042),jaw=.032,
+  fore=[(.056,.165,.165),(.064,.115,.150),(.060,.065,.170),(.060,.024,.160),(.060,.0,.195)],fr=[.040,.031,.024,.021,.027],
+  hind=[(.058,.170,-.195),(.072,.110,-.130),(.066,.062,-.205),(.066,.022,-.180),(.066,.0,-.125)],hrd=[.060,.044,.027,.023,.034],
+  tail=(0,.185,-.285),tlen=.50,tdir=(.18,1.),ear=(.056,.345,.300),earL=.032,tris=(3000,2400)),
+ beaver=dict(coat='#765540',belly='#b99470',dark='#3a2418',mane='#a06c40',mane2='#d8ab74',eye='#160c08',
+  spine=[(0,.36,-.22),(0,.40,-.12),(0,.38,.02),(0,.34,.13),(0,.33,.20)],
+  body=[((0,.195,-.17),.150),((0,.215,-.07),.160),((0,.200,.05),.138),((0,.190,.14),.112),((0,.205,.19),.092)],
+  neck=[((0,.225,.19),.092),((0,.262,.255),.084)],
+  head=(0,.285,.300),muz=(0,.262,.395),hr=(.084,.050),jaw=.040,
+  fore=[(.070,.165,.150),(.080,.112,.135),(.074,.062,.155),(.074,.023,.145),(.074,.0,.180)],fr=[.044,.034,.026,.022,.028],
+  hind=[(.080,.175,-.150),(.100,.110,-.080),(.092,.060,-.155),(.092,.024,-.130),(.092,.0,-.060)],hrd=[.082,.056,.032,.027,.042],
+  tail=(0,.120,-.285),tlen=.36,tdir=(.16,1.),ear=(.066,.345,.270),earL=.036,tris=(3200,2600)),
+ giant=dict(coat='#66493c',belly='#96705a',dark='#3b2119',mane='#96603c',mane2='#e0ae72',eye='#1c0f0a',
+  spine=[(0,2.02,-1.02),(0,2.10,-.62),(0,2.30,-.05),(0,2.62,.52),(0,2.46,.92)],
+  body=[((0,1.52,-.92),.46),((0,1.46,-.48),.56),((0,1.50,.02),.66),((0,1.72,.52),.72),((0,1.74,.90),.52)],
+  neck=[((0,1.86,.84),.50),((0,1.92,1.16),.38),((0,1.94,1.38),.32)],
+  head=(0,1.92,1.46),muz=(0,1.42,2.00),hr=(.255,.145),jaw=.20,
+  fore=[(.36,1.36,.66),(.37,1.00,.58),(.36,.58,.63),(.36,.19,.60),(.36,.0,.68)],fr=[.27,.185,.135,.115,.150],
+  hind=[(.32,1.42,-.86),(.36,1.02,-.64),(.34,.64,-.96),(.33,.20,-.88),(.33,.0,-.80)],hrd=[.33,.215,.130,.110,.145],
+  tail=(0,1.80,-1.36),tlen=.85,ear=(.215,2.06,1.36),earL=.24,tris=(6000,3400)))
 def build(name):
     C=KIND[name];r=Rig();A=r.add;P=lambda q:V(*q);h=P(C['head']);mz=P(C['muz']);sp=[P(q) for q in C['spine']];big=name=='horse';sc=h[1]/1.90
     A('root',(0,0,0));hip=V(0,C['hind'][0][1],C['hind'][0][2]);ch=V(0,C['fore'][0][1],C['fore'][0][2]);mid=(hip+ch)/2;A('hips',hip,'root',mid);A('chest',mid,'hips',ch);n0=P(C['neck'][0][0]);n1=P(C['neck'][len(C['neck'])//2][0]);A('neck',n0,'chest',n1);A('neck2',n1,'neck',h);A('head',h,'neck2',mz)
@@ -67,8 +91,9 @@ def build(name):
             for i in range(4): p=P(L_[i])*V(s,1,1);A(pre+nm[i]+k,p,last,P(L_[i+1])*V(s,1,1));last=pre+nm[i]+k
         e=P(C['ear'])*V(s,1,1);A('ear'+k,e,'head',e+V(s*.02*sc,C['earL'],0))
         ey=h*.70+mz*.30+V(s*C['hr'][0]*.86,C['hr'][0]*.34,0);A('eye'+k,ey,'head',ey+V(s*.03,0,.02))
-    t0=P(C['tail']);TL=dict(horse=.95,stag=.18,wolf=.52,rabbit=.05)[name]
-    for i in range(3): A(f'tail{i}',t0+V(0,-TL*.33*i*(.96 if name!='rabbit' else 0),-TL*.33*i*(.30 if big else .55)),'hips' if i==0 else f'tail{i-1}',t0+V(0,-TL*.33*(i+1),-TL*.33*(i+1)*.35))
+    t0=P(C['tail']);TL=C.get('tlen') or dict(horse=.95,stag=.18,wolf=.52,rabbit=.05)[name];td=C.get('tdir')
+    for i in range(3 if td else 0): A(f'tail{i}',t0+V(0,-TL*.33*i*td[0],-TL*.33*i*td[1]),'hips' if i==0 else f'tail{i-1}',t0+V(0,-TL*.33*(i+1)*td[0],-TL*.33*(i+1)*td[1]))
+    for i in range(0 if td else 3): A(f'tail{i}',t0+V(0,-TL*.33*i*(.96 if name!='rabbit' else 0),-TL*.33*i*(.30 if big else .55)),'hips' if i==0 else f'tail{i-1}',t0+V(0,-TL*.33*(i+1),-TL*.33*(i+1)*.35))
     L=[];g=np.random.default_rng(len(name)*11);coat,belly,dark=rgb(C['coat']),rgb(C['belly']),rgb(C['dark']);top=np.interp
     # ---- body, neck and legs as one skin ----
     B=C['body'];N=C['neck'];parts=[chain([p for p,_ in B],[q for _,q in B],.06*sc),chain([p for p,_ in N],[q for _,q in N],.05*sc)]
@@ -77,13 +102,13 @@ def build(name):
         parts+= [chain([P(q)*m_ for q in F[:4]],fr[:4],.035*sc),chain([P(q)*m_ for q in H[:4]],hr[:4],.035*sc),ell(P(H[0])*m_+V(s*.02*sc,-.04*sc,.02*sc),(hr[0]*.80,hr[0]*1.25,hr[0]*1.15)),ell(P(F[0])*m_+V(0,-.02*sc,.0),(fr[0]*.80,fr[0]*1.5,fr[0]*1.12))]
         # knees, hocks and calves give the leg its drawing
         parts+= [ball(P(F[2])*m_,fr[2]*1.10),ell(P(H[2])*m_+V(0,.012*sc,-.018*sc),(hr[2]*.92,hr[2]*1.25,hr[2]*1.05))]
-        if name in('wolf','rabbit'): parts+= [ell(P(q[4])*m_+V(0,z*.62,-z*.2),(z*.95,z*.66,z*1.55)) for q,z in((F,fr[4]),(H,hr[4]*(1. if name=='wolf' else 1.5)))]
+        if name in('wolf','rabbit','otter','beaver'): parts+= [ell(P(q[4])*m_+V(0,z*.62,-z*.2),(z*.95,z*.66,z*1.55)) for q,z in((F,fr[4]),(H,hr[4]*(1. if name=='wolf' else 1.5)))]
         else: parts+= [chain([P(q[3])*m_,P(q[4])*m_+V(0,.075*sc,-.012*sc)],[z[3],z[3]*1.12],.02*sc) for q,z in((F,fr),(H,hr))]
     body=union(parts,.050*sc);lo=V(-.36,-.01,-1.0)*V(1,1,1)*max(sc,.16);hi=V(.36,1.62,1.25)*max(sc,.16)
     ex=max(q for _,q in B)+C['hrd'][0]*.6+.03;zz=[p[2]-q for p,q in B]+[P(C['hind'][i])[2]-C['hrd'][i]*1.6 for i in range(5)];yy=max([p[1]+q for p,q in B+N]);lo=V(-ex,-.01,min(zz)-.03);hi=V(ex,yy+.03,max([p[2]+q for p,q in B+N]+[C['fore'][4][2]+C['fr'][4]*1.6])+.03);m=sculpt(body,lo,hi,.0165*sc,C['tris'][0],C['coat'],d=SM);mb=C['body'][1][0][1]
     def skin(v,n,c):
         k=np.clip(-n[:,1]*.9+.10,0,1)*np.clip((v[:,1]-C['fore'][1][1]*.80)/(.16*sc),0,1);k=k[:,None];q=c*(1-k)+belly*k
-        lo_=np.clip((C['fore'][2][1]*1.02-v[:,1])/(.16*sc),0,1)[:,None]*dict(horse=0.,stag=.35,wolf=.0,rabbit=0.)[name];q=q*(1-lo_)+dark*lo_
+        lo_=np.clip((C['fore'][2][1]*1.02-v[:,1])/(.16*sc),0,1)[:,None]*dict(stag=.35,giant=.75,beaver=.8,otter=.35).get(name,0.);q=q*(1-lo_)+dark*lo_
         if name=='horse': w=np.clip((C['fore'][3][1]*1.75-v[:,1])/(.05),0,1)[:,None];q=q*(1-w)+rgb('#fff4df')*w;a=.55*np.clip((C['fore'][2][1]*1.05-v[:,1])/.22,0,1)[:,None]*(1-w);q=q*(1-a)+dark*a
         if name=='wolf': b=np.clip((v[:,1]-(np.interp(v[:,2],[-.5,0,.4,.7],[.735,.72,.80,.98])))/.06,0,1)[:,None]*.75;q=q*(1-b)+dark*b;w=np.clip((C['fore'][1][1]-v[:,1])/.2,0,1)[:,None]*.6;q=q*(1-w)+belly*w
         if name=='stag': # pale rump and dapples
@@ -96,12 +121,12 @@ def build(name):
     legs=[a+b+k for a in('f','h') for b in('up','lo','can','toe') for k in 'LR'];r.bind(m,['hips','chest','neck','neck2','head']+legs,4.)
     for pre,Q,to in(('f',C['fore'],'chest'),('h',C['hind'],'hips')):
         y0,y1=Q[0][1],Q[1][1];k=np.clip((m.v[:,1]-(y1+.10*(y0-y1)))/((y0-y1)*.95),0,1);k=k*k*(3-2*k);ups=[r.i(pre+'up'+x) for x in 'LR'];mv=np.where(np.isin(m.j,ups),m.wt*k[:,None],0);m.wt=m.wt-mv;i=np.argmin(m.wt,1);q=np.arange(len(i));has=(m.j==r.i(to));hi_ex=has.any(1);col=np.where(hi_ex,has.argmax(1),i);tot=mv.sum(1);keep=np.where(hi_ex,m.wt[q,col],0);m.wt[q,col]=keep+tot;m.j[q,col]=np.where(tot+keep>0,r.i(to),m.j[q,col])
-    m.wt=m.wt/m.wt.sum(1,keepdims=True);L.append(relax(m,len(r.names),dict(horse=14,stag=12,wolf=12,rabbit=16)[name]))
+    m.wt=m.wt/m.wt.sum(1,keepdims=True);L.append(relax(m,len(r.names),dict(horse=14,stag=12,wolf=12,rabbit=16,giant=14).get(name,14)))
     # ---- hooves ----
-    if name in('horse','stag'):
+    if name in('horse','stag','giant'):
         for s,k in((1,'L'),(-1,'R')):
             for pre,Q,z in(('f',C['fore'],C['fr'][4]),('h',C['hind'],C['hrd'][4])):
-                t=P(Q[4])*V(s,1,1);hf=lathe([(0,.0),(z*1.10,.0),(z*1.16,.012*sc),(z*.86,.085*sc),(z*.60,.098*sc),(0,.098*sc)],16,'#3b2c2a' if big else '#2c211e');hf.v[:,2]*=1.12;hf.v[:,2]+=(.098*sc-hf.v[:,1])*.28;L.append(hf.tf(t).bind(r.i(pre+'toe'+k)))
+                t=P(Q[4])*V(s,1,1);hf=lathe([(0,.0),(z*1.10,.0),(z*1.16,.012*sc),(z*.86,.085*sc),(z*.60,.098*sc),(0,.098*sc)],16,'#3b2c2a' if big or name=='giant' else '#2c211e');hf.v[:,2]*=1.12;hf.v[:,2]+=(.098*sc-hf.v[:,1])*.28;L.append(hf.tf(t).bind(r.i(pre+'toe'+k)))
                 if big: # feathered fetlock
                     f=P(Q[3])*V(s,1,1)
                     for a in np.linspace(0,2*np.pi,11,endpoint=False): d=V(np.sin(a),0,np.cos(a));L.append(lockk([f+d*.030+V(0,.02,0),f+d*.062+V(0,-.045,0),f+d*(.080+.015*g.random())+V(0,-.115,.02)],.020,.010,'#fff4df','#e9d3ae',f,6).bind(r.i(pre+'toe'+k)))
@@ -109,16 +134,21 @@ def build(name):
     a,b=C['hr'];ax=norm(mz-h);J=C['jaw'];jp=h*.80+mz*.20+V(0,-J*.52,0);bump=[]
     if name=='wolf': bump=[ell(h+V(s*.062,-.030,.03),(.055,.060,.075)) for s in(1,-1)]
     if name=='rabbit': bump=[ell(h+V(s*.026,-.016,.03),(.026,.024,.030)) for s in(1,-1)]
+    if name in('otter','beaver'): bump=[ell(mz+V(s*b*.62,-b*.16,-b*.35),(b*.78,b*.66,b*.86)) for s in(1,-1)]+([ell(h+V(s*.040,-.026,.022),(.036,.034,.044)) for s in(1,-1)] if name=='beaver' else [])
+    if name=='giant': bump=[ell(h+V(0,.16,.02),(.21,.15,.19)),ell(mz+V(0,.0,-.04),(.17,.13,.15))]
     if big: bump=[ell(jp+V(s*.030,.0,-.02),(.052,.098,.105)) for s in(1,-1)]
     if name=='stag': bump=[ell(jp+V(s*.018,.004,-.01),(.034,.050,.060)) for s in(1,-1)]
     snout=chain([h+V(0,.012*sc,0),h*.62+mz*.38+V(0,.006*sc,0),h*.25+mz*.75,mz],[a,a*.80,b*1.18,b*1.10 if big else b],.045*sc);pits=[ell(P(r.pos[r.i('eye'+k)])+V(s*.004*sc,0,0),V(.026,.026,.036)*(a/.112)*(1.25 if name!='horse' else 1.)) for s,k in((1,'L'),(-1,'R'))]
-    hd=union([snout]+bump+([ell(mz+V(0,-.012,-.02),(.056,.050,.062))] if big else []),.040*sc).cut(union(pits,0),.016*sc).cut(union([ell(mz+ax*b*.62+V(s*b*.55,b*.30,0),(b*.17,b*.30,b*.30)) for s in(1,-1)],0) if name in('horse','stag') else ball((0,-9,0),.1),.010*sc)
+    hd=union([snout]+bump+([ell(mz+V(0,-.012,-.02),(.056,.050,.062))] if big else []),.040*sc).cut(union(pits,0),.016*sc).cut(union([ell(mz+ax*b*.62+V(s*b*.55,b*.30,0),(b*.17,b*.30,b*.30)) for s in(1,-1)],0) if name in('horse','stag','giant') else ball((0,-9,0),.1),.010*sc)
     w_=a*1.9;m=sculpt(hd,np.minimum(h,mz)-w_,np.maximum(h,mz)+w_,.0085*sc*(1.2 if name=='rabbit' else 1),C['tris'][1],C['coat'],d=SM)
     def face(v,n,c):
         u=((v-h)@ax)/np.linalg.norm(mz-h);
         if name=='horse': b_=np.clip(1-np.abs(v[:,0])/(.030-.008*np.sin(u*6)),0,1)**.4*np.clip(n[:,2]*2+n[:,1]*1.2,0,1)*(u>.05)*(u<1.02);k=np.clip((u-.86)/.22,0,1)
         elif name=='stag': b_=np.clip((u-.45)/.2,0,1)*np.clip(-n[:,1]+.2,0,1);k=np.clip((u-.98)/.10,0,1)
         elif name=='wolf': b_=np.clip(np.abs(v[:,0])/.07-.45+(-n[:,1])*.9,0,1)*np.clip(1-(v[:,1]-h[1]+.035)/.045,0,1)*np.clip((u+.15)/.35,0,1);k=np.clip((u-1.02)/.06,0,1)
+        elif name=='otter': b_=np.clip((-n[:,1]*1.1+.15)+np.clip((u-.62)/.25,0,1)*.9,0,1)*np.clip(1-(v[:,1]-h[1]+.004)/.022,0,1);k=u*0
+        elif name=='beaver': b_=.55*np.clip(-n[:,1]*1.2+.1+np.clip((u-.70)/.25,0,1)*.6,0,1);k=u*0
+        elif name=='giant': b_=.35*np.clip((u-.72)/.2,0,1);k=np.clip((u-.94)/.12,0,1)
         else: b_=np.clip(-n[:,1]*1.4+.1,0,1);k=u*0
         b_=b_[:,None];k=k[:,None]*.75;q=c*(1-b_)+rgb('#fff6e4' if name!='wolf' else '#e6eaf3')*b_;return (q*(1-k)+rgb('#4c3a38')*k)*(1-.12*np.clip(-n[:,1:2],0,1))
     m.paint(face);jaw_=r.i('jaw');hi_=r.i('head');m.bind(hi_)
@@ -130,15 +160,15 @@ def build(name):
     else:
         for s in(1,-1): L.append(blob(mz+V(s*.040,.030,.040),(.012,.021,.017),'#1d1210').bind(hi_))
         L.append(tube(curve([mz+V(s*x_,-.028-.010*(x_<.03),z_) for s,x_,z_ in((1,.060,-.075),(1,.057,-.010),(1,.030,.040),(-1,.0,.050),(-1,.030,.040),(-1,.057,-.010),(-1,.060,-.075))],20),.0042,4,'#33201d').bind(jaw_))
-    if name in('wolf','stag','rabbit'): L.append(blob(mz+ax*b*.88+V(0,b*.30,0),(b*.62,b*.46,b*.42),'#1d1720' if name!='rabbit' else '#d88b8b').bind(hi_))
+    if name in('wolf','stag','rabbit','otter','beaver','giant'): L.append(blob(mz+ax*b*.88+V(0,b*.30,0),(b*.62,b*.46,b*.42),'#1d1720' if name!='rabbit' else '#d88b8b').bind(hi_))
     for s,k in((1,'L'),(-1,'R')):
-        c=P(r.pos[r.i('eye'+k)])*V(.93,1,1);z=a*(.27 if big else .33 if name=='stag' else .19 if name=='wolf' else .30);e=orb(c,(z*.62,z*.92,z),'#ffffff');f=norm(V(s*.86,.06,.50));q=(e.v-c)/z;d=q@f
+        c=P(r.pos[r.i('eye'+k)])*V(.93,1,1);z=a*(.27 if big else .33 if name=='stag' else .19 if name=='wolf' else .20 if name=='giant' else .23 if name in('otter','beaver') else .30);e=orb(c,(z*.62,z*.92,z),'#ffffff');f=norm(V(s*.86,.06,.50));q=(e.v-c)/z;d=q@f
         if name=='wolf': e.c=np.where((d>.35)[:,None],rgb('#ffc861'),rgb('#fdfdff'));e.c=np.where((d>.72)[:,None],rgb('#141018'),e.c)
         else: e.c=rgb('#160d0a')+(rgb('#8a5530')-rgb('#160d0a'))*np.clip(-q[:,1:2]*1.1+.15,0,1)*np.clip(d,0,1)[:,None]
         for hx,hs in((V(s*.62,.52,.42),.30),(V(s*.80,-.22,-.35),.15)): L.append(orb(c+norm(hx)*V(.62,.92,1)*z*.93,V(.5,1,1)*z*hs,'#ffffff',8,e=.55).bind(r.i('eye'+k)))
         L.append(e.bind(r.i('eye'+k)));L.append(tube([c+V(-s*z*.05,z*.55,z*1.05),c+V(s*z*.42,z*.98,z*.45),c+V(s*z*.45,z*.95,-z*.40),c+V(s*z*.05,z*.35,-z*1.12)],z*.17,5,'#241611').bind(hi_))
         # ears
-        E=P(C['ear'])*V(s,1,1);el=C['earL'];ew=el*(.34 if big else .40 if name=='stag' else .46 if name=='wolf' else .20);out=dict(horse=.18,stag=.85,wolf=.16,rabbit=.16)[name]
+        E=P(C['ear'])*V(s,1,1);el=C['earL'];ew=el*(.62 if name in('otter','beaver') else .42 if name=='giant' else .34 if big else .40 if name=='stag' else .46 if name=='wolf' else .20);out=dict(horse=.18,stag=.85,wolf=.16,rabbit=.16,otter=.35,beaver=.35,giant=1.5)[name]
         for q_,co,off in((1.,C['coat'],0.),(.72,'#e9b8a4' if name!='wolf' else '#54607c',.006*max(sc,.3))):
             sh=sheet(lambda u,v:E+V(s*(out*el*v)+(u-.5)*2*ew*np.sin(np.pi*min(1,.30+v*.70))**.8*q_,el*v*q_*(1-.35*out)-.012*sc,.40*ew*((u-.5)*2)**2+off-.10*el*v*v),7,8,co,True,d=HAIR);vv=np.tile(sh.uv[:,1:2],(2,1));sh.c=sh.c*(1-.55*vv)+dark*.55*vv;L.append(sh.bind(r.i('ear'+k)))
     # ---- hair ----
@@ -171,6 +201,37 @@ def build(name):
             for a_ in np.linspace(0,6.283,11,endpoint=False)+i*.4: o=x*np.cos(a_)+y_*np.sin(a_);p=T[i];L.append(r.bind(lockk([p+o*w*.25,p+o*w+d0*.05,p+o*w*.9+d0*.19],.024,.011,'#5b6478' if o[1]>0 else '#c3cbdb','#f2f5fc' if u>.75 else '#98a3b8',p,6,.55,2.),['hips','tail0','tail1','tail2'],4))
         for s in(1,-1):
             for j in range(4): p=h+V(s*(.080-.004*j),-.004-.024*j,.025-.012*j);L.append(lockk([p,p+V(s*.030,-.012,-.035),p+V(s*.030,-.045,-.085)],.024,.012,'#e6ecf8','#ffffff',h,6).bind(hi_))
+    if name in('otter','beaver'):
+        end=t0+V(0,-TL*td[0],-TL*td[1]);T=curve([t0+V(0,.03,.09),t0,t0*.5+end*.5+V(0,-.012,0),end+V(0,.01,0)],18);tb=['hips','tail0','tail1','tail2']
+        if name=='otter': m=tube(T,np.linspace(.062,.012,18),12,C['coat'],d=SM);m.c=m.c*(1-.35*np.linspace(0,1,1));L.append(r.bind(m,tb,5))
+        else: # the broad scaled paddle
+            L.append(r.bind(tube(T[:9],np.linspace(.070,.040,9),12,C['coat'],d=SM),tb,5));w_=lambda u:.118*np.sin(np.pi*min(1.,.16+u*.80))**.7
+            for sg in(1,-1):
+                m=sheet(lambda u,v:T[6]*(1-u)+T[17]*u+V((v-.5)*2*w_(u),sg*.016*(1-((v-.5)*2)**2),0),15,11,'#4a3630',True,d=LEA);q=m.v;m.c=np.clip(m.c*(.80+.35*((np.floor(q[:,0]*62)+np.floor(q[:,2]*52))%2))[:,None],0,1);L.append(r.bind(m,tb,5))
+            for s in(1,-1): L.append(box(mz+V(s*.011,-.048,.012),(.0095,.020,.0055),.003,rot('x',8),'#fff1cf').bind(hi_))
+        for s in(1,-1):
+            for j in range(4): p=mz+V(s*b*.80,-b*.10-.006*j,-b*.10-.004*j);L.append(tube(curve([p,p+V(s*.030,.004-.007*j,.010),p+V(s*.062,-.004-.013*j,.004)],6),np.linspace(.0013,.0005,6),4,'#fff6e6').bind(hi_))
+    if name=='giant':
+        K_=lambda y,z,s,k:None
+        def side_(z,a): # a point on the flank: a=0 top, 1.57 side
+            c=np.array([p for p,_ in B]);R_=np.array([q for _,q in B]);o=np.argsort(c[:,2]);y=np.interp(z,c[o,2],c[o,1]);q=np.interp(z,c[o,2],R_[o]);tp=np.interp(z,[p[2] for p in C['spine']],[p[1] for p in C['spine']]);return V(np.sin(a)*q*.97,y+np.cos(a)*(tp-y if np.cos(a)>0 else q)*.97,z)
+        nb=['hips','chest','neck','neck2']
+        for row,(a0,ln,wd,c0,c1) in enumerate(((2.05,.62,.105,'#4a2a1e','#8a5636'),(1.55,.62,.110,'#5a3424','#a56d44'),(1.05,.56,.110,'#6d4230','#c08650'),(.52,.44,.105,'#7f4f36','#dba768'))):
+            for i in range(17):
+                z=-1.12+2.10*(i+.5*(row%2))/16.5
+                for s in(1,-1):
+                    a=a0+g.uniform(-.13,.13);p=side_(z,a);p=p*V(s,1,1);d=norm(p-V(0,1.62,z));l=ln*g.uniform(.8,1.15)*(1.12 if z>.2 else .9);q=[p-d*.03,p+d*.055+V(0,-l*.25,-.02),p+d*.060+V(0,-l*.65,-.05),p+d*.015+V(g.uniform(-.03,.03),-l,-.05)];L.append(r.bind(lockk(q,wd,.036,c0,c1,V(0,1.6,z),7,.55,2.4),nb,4))
+        for i in range(30): # hump and nape crest
+            z=np.interp(i/29,[0,1],[-.30,1.34]);y=np.interp(z,[-.30,-.05,.52,.92,1.18,1.38],[2.18,2.28,2.44,2.36,2.28,2.24]);x=((i%3)-1)*.13;p=V(x,y-abs(x)*.35,z);L.append(r.bind(lockk([p-V(0,.05,0),p+V(x*.5,.09,-.08),p+V(x*1.1,.05,-.30)],.10,.04,'#7f4f36','#efc68a',V(0,y-.4,z),7,.55,2.2),nb+['head'],4))
+        for i in range(26): # beard
+            a=g.uniform(-1.4,1.4);t_=g.uniform(0,1);p=h*(1-t_)+mz*t_*.9+h*.1*t_+V(np.sin(a)*.17,-.17-.03*t_,-.05);L.append(lockk([p,p+V(np.sin(a)*.05,-.16,.0),p+V(np.sin(a)*.03,-.38-.14*np.cos(a),-.05)],.060,.026,'#4a2a1e','#a56d44',h,7,.6,2.2).bind(hi_))
+        for i in range(22): # forelock between the horns
+            a=(i/21-.5)*2.5;p=h+V(np.sin(a)*.17,.235-.03*abs(a),.06);L.append(lockk([p,p+V(np.sin(a)*.08,.03,.11),p+V(np.sin(a)*.12,-.14,.15+.05*np.cos(a))],.062,.026,'#96603c','#efc68a',h,7,.6,2.2).bind(hi_))
+        for s in(1,-1): # great swept horns, ringed and pale at the tips
+            b0=h+V(s*.17,.17,-.03);beam=curve([b0,b0+V(s*.24,-.02,-.02),b0+V(s*.48,-.17,.10),b0+V(s*.60,-.10,.36),b0+V(s*.56,.16,.52),b0+V(s*.42,.36,.50)],30);rr=np.linspace(.098,.014,30)*(1+.05*np.sin(np.arange(30)*2.1));m=tube(beam,rr,12,'#e8d3a8',d=.6);u=np.repeat(np.linspace(0,1,30),max(1,len(m.v)//30))[:len(m.v)];u=np.pad(u,(0,len(m.v)-len(u)),mode='edge');k=np.clip((u-.62)/.3,0,1)[:,None];m.c=np.clip(rgb('#b98f63')*(1-k)+rgb('#fff3d4')*k,0,1);L.append(m.bind(hi_))
+            for j in(2,5,8): L.append(tube([beam[j]+x_ for x_ in ring_(beam[j+1]-beam[j-1],rr[j]*1.10)],.012,5,'#e0ae4a',closed=True,m=.9).bind(hi_)) if False else None
+        T=curve([t0+V(0,.05,.12),t0,t0+V(0,-.40,-.12),t0+V(0,-.78,-.10)],10);L.append(r.bind(tube(T,np.linspace(.07,.03,10),8,C['coat'],d=SM),['hips','tail0','tail1','tail2'],5))
+        for i in range(12): a=i*.5236;d=V(np.cos(a),0,np.sin(a));L.append(r.bind(lockk([T[7],T[8]+d*.06,T[9]+d*.05+V(0,-.24,0)],.045,.022,'#5a3424','#c08650',T[8],6,.6,2.),['tail1','tail2'],4))
     if name=='rabbit':
         for i in range(26): a_=i*2.4;e=np.arcsin(1-2*(i+.5)/26);d=V(np.cos(a_)*np.cos(e),np.sin(e),np.sin(a_)*np.cos(e));L.append(lockk([t0+V(0,.01,.01),t0+V(0,.01,-.01)+d*.022,t0+V(0,.01,-.01)+d*.044],.016,.011,'#fffaf0','#ffffff',t0-d*.02,6).bind(r.i('tail0')))
     parts={name+'_body':join(L)}

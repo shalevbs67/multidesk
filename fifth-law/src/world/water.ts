@@ -5,7 +5,7 @@ import type { Stage } from '../rendering/stage';
 import { G, SKY_GLSL } from '../rendering/globals';
 import { POOLS } from './village';
 import { clamp, smooth } from '../core/math';
-import { FALL, heightAt, type Isle, ISLES, VEILS, isleHeight, RIVER_S, RIVER_TS } from './layout';
+import { brookLine, FALL, heightAt, type Isle, ISLES, VEILS, isleHeight, RIVER_S, RIVER_TS } from './layout';
 /** Flowing stylised water. uv = metres along/across the current; color = (depth, shore foam, fall amount, edge fade). */
 export class Water {
   mat: ShaderMaterial; ripples: number[][] = [];
@@ -29,7 +29,7 @@ void main(){vec3 V=normalize(eye-vP);float dist=length(eye-vP);float t=time;
  vec3 fc=flSky(normalize(vec3(-V.x,max(-V.y,0.0)*0.6+0.04,-V.z)),hor,zen,glow,sun);float fg=min(1.0-exp(-pow(dist*0.00112,1.25)),0.9);c=mix(c,fc,fg);
  float al=mix(clamp(0.50+dep*0.32+fr*0.5,0.0,0.96),1.0,max(foam*0.7,fg))*vC.w;gl_FragColor=vec4(c,al);}` }, { attributes: ['position', 'normal', 'uv', 'color'], uniforms: ['world', 'viewProjection', 'time', 'eye', 'hor', 'zen', 'glow', 'sun', 'sunCol', 'amb', 'night', 'rip'], samplers: ['noise'], needAlphaBlending: true });
     this.mat.setTexture('noise', stage.tex.noise); this.mat.backFaceCulling = false; this.mat.disableDepthWrite = false;
-    this.ribbon(RIVER_S); this.ribbon(RIVER_TS.filter(p => p[1] > 104));
+    this.ribbon(RIVER_S); this.brook(); this.ribbon(RIVER_TS.filter(p => p[1] > 104));
     this.fall(FALL.x, 104.6, FALL.top, FALL.bottom - 0.4, FALL.w, 0, -1, 6.5); this.fall(0, -289, 4.5, -170, 9, 0, -1, 9, true); for (const v of VEILS) this.fall(v.x, v.z, v.top, 11, v.w, 0, -1, v.z - v.base + 5.5, 0.72);
     for (const x of POOLS) this.fall(x, 43.1, 16.9, 10.35, 0.95, 0, -1, 1.9);
     this.cascades(ISLES);
@@ -38,10 +38,10 @@ void main(){vec3 V=normalize(eye-vP);float dist=length(eye-vP);float t=time;
   cascades(list: Isle[]) { const out: Mesh[] = [];
     for (const I of list) for (let k = 0; k < (I.fall ?? 0); k++) { const a = I.kind === 'castle' ? [-1.57 - 0.62, -1.57 + 0.62, 0.35][k] + (I.seed > 20 ? 1.9 : 0) : I.seed * 1.7 + k * 2.1, x = I.x + Math.cos(a) * I.r * 0.955, z = I.z + Math.sin(a) * I.r * 0.955; out.push(this.fall(x, z, isleHeight(I, I.x + Math.cos(a) * I.r * 0.9, I.z + Math.sin(a) * I.r * 0.9) + 0.4, I.y - I.r * (I.kind === 'castle' ? 1.5 : 1.9), I.r * (I.kind === 'castle' ? 0.075 : 0.085), Math.cos(a), Math.sin(a), I.r * 0.12, true)); } return out;
   }
-  private build(name: string, P: number[], N: number[], U: number[], C: number[], I: number[]) { const m = new Mesh(name, this.stage.scene), v = new VertexData(); v.positions = P; v.normals = N; v.uvs = U; v.colors = C; v.indices = I; v.applyToMesh(m); m.material = this.mat; m.isPickable = false; m.hasVertexAlpha = false; m.freezeWorldMatrix(); return m; }
-  private ribbon(L: number[][]) {
+  private build(name: string, P: number[], N: number[], U: number[], C: number[], I: number[], live = false) { const m = new Mesh(name, this.stage.scene), v = new VertexData(); v.positions = P; v.normals = N; v.uvs = U; v.colors = C; v.indices = I; v.applyToMesh(m, live); m.material = this.mat; m.isPickable = false; m.hasVertexAlpha = false; m.freezeWorldMatrix(); return m; }
+  private ribbon(L: number[][], side = 5) {
     const P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [], K = 22; let s = 0;
-    L.forEach((p, i) => { const a = L[Math.max(i - 1, 0)], b = L[Math.min(i + 1, L.length - 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, W = p[3] + 5; if (i) s += Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]); for (let k = 0; k <= K; k++) { const o = (k / K * 2 - 1) * W, x = p[0] + nx * o, z = p[1] + nz * o, d = p[2] - heightAt(x, z); P.push(x, p[2], z); N.push(0, 1, 0); U.push(o, s); C.push(clamp(d / 4), 1 - smooth(0, 0.6, d), 0, 1); } });
+    L.forEach((p, i) => { const a = L[Math.max(i - 1, 0)], b = L[Math.min(i + 1, L.length - 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, W = p[3] + side; if (i) s += Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]); for (let k = 0; k <= K; k++) { const o = (k / K * 2 - 1) * W, x = p[0] + nx * o, z = p[1] + nz * o, d = p[2] - heightAt(x, z); P.push(x, p[2], z); N.push(0, 1, 0); U.push(o, s); C.push(clamp(d / 4), 1 - smooth(0, 0.6, d), 0, 1); } });
     for (let i = 0; i < L.length - 1; i++) for (let k = 0; k < K; k++) { const a = i * (K + 1) + k, b = a + K + 1; if (Math.max(C[a * 4], C[b * 4], C[a * 4 + 4], C[b * 4 + 4]) <= 0) continue; I.push(a, b, a + 1, a + 1, b, b + 1); }
     this.build('river', P, N, U, C, I);
   }
@@ -50,6 +50,13 @@ void main(){vec3 V=normalize(eye-vP);float dist=length(eye-vP);float t=time;
     const P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [], K = 14, M = 30, H = y0 - y1;
     for (let layer = 0; layer < 2; layer++) { const o = P.length / 3; for (let j = 0; j <= M; j++) for (let k = 0; k <= K; k++) { const t = j / M, u = k / K * 2 - 1, drop = Math.pow(t, 1.5) * H, out = throwD * (0.15 + Math.pow(t, 0.5) * 0.85) + layer * 0.8, ww = w * (1 + t * 0.16) * (layer ? 0.7 : 1), bulge = (1 - u * u) * 0.9; P.push(x + fx * (out + bulge) - fz * u * ww, y0 - drop + (layer ? -0.1 : 0), z + fz * (out + bulge) + fx * u * ww); N.push(fx, 0.25, fz); U.push(u * ww + layer * 17, drop + t * 4); C.push(smooth(0.82, 1, t) * (fade ? 0 : 1) + (1 - smooth(0, 0.08, t)) * 0.5, Math.abs(u), 1, fade ? 1 - smooth(fade === true ? 0.45 : fade, 1, t) : 1); } for (let j = 0; j < M; j++) for (let k = 0; k < K; k++) { const a = o + j * (K + 1) + k, b = a + K + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } }
     return this.build('fall', P, N, U, C, I);
+  }
+  /** The brook that leaves the beavers' hollow. */
+  brook() { this.ribbon(brookLine(), 1.2); }
+  /** Still water in a hollow whose level can change. */
+  pool(x: number, z: number, r: number) {
+    const n = 34, P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [], H: number[] = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const a = x + (i / n * 2 - 1) * r, b = z + (j / n * 2 - 1) * r; H.push(heightAt(a, b)); P.push(a, 0, b); N.push(0, 1, 0); U.push(a, b * .15); C.push(0, 0, 0, 0); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+    const m = this.build('pool', P, N, U, C, I, true); return { m, set: (y: number) => { for (let i = 0; i < H.length; i++) { const d = y - H[i], out = Math.hypot(P[i * 3] - x, P[i * 3 + 2] - z) > r; P[i * 3 + 1] = y; C[i * 4] = clamp(d / 4); C[i * 4 + 1] = (1 - smooth(0, .4, d)) * .75; C[i * 4 + 3] = d > -.5 && !out ? 1 : 0; } m.updateVerticesData('position', P); m.updateVerticesData('color', C); m.refreshBoundingInfo(); } };
   }
   ripple(x: number, z: number, k = 1) { this.ripples.unshift([x, z, 0.1, k]); this.ripples.length = Math.min(4, this.ripples.length); }
   update(dt: number) {

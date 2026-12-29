@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Rig } from '../animation/rig';
 import type { Model } from '../core/assets';
 import { clamp, damp, lerp, smooth, Spring, V3 } from '../core/math';
-export type Kind = 'horse' | 'stag' | 'wolf' | 'rabbit';
+export type Kind = 'horse' | 'stag' | 'wolf' | 'rabbit' | 'otter' | 'beaver' | 'giant';
 /** What the body should be doing right now; everything else (gait, balance, hair) follows from it. */
 export const POISE = () => ({ speed: 0, turn: 0, /** 0 on the ground, 1 leaping or falling */ air: 0, vy: 0, /** head down to grass or water */ graze: 0, /** front legs up */ rear: 0, /** startled or watchful: ears, tail and neck up */ alert: 0, /** low stalking posture */ prowl: 0, /** resting on folded legs */ lie: 0, /** content: soft ears, half closed eyes */ calm: 0, swim: 0, look: null as Vector3 | null });
 export type Poise = ReturnType<typeof POISE>;
@@ -11,7 +11,7 @@ interface Gait { duty: number; at: [number, number, number, number]; lift: numbe
 const WALK: Gait = { duty: .62, at: [0, .25, .5, .75], lift: .13, bob: .016, beats: 2, rock: .018 }, TROT: Gait = { duty: .42, at: [0, .5, .5, 0], lift: .24, bob: .045, beats: 2, rock: .01 }, GALLOP: Gait = { duty: .27, at: [0, .40, .12, .54], lift: .34, bob: .075, beats: 1, rock: .11 }, HOP: Gait = { duty: .34, at: [0, .50, .03, .55], lift: .42, bob: .30, beats: 1, rock: .24 };
 interface Spec { size: number; v: [number, number]; f: [number, number, number]; graze: [number, number, number]; ears: number; tail: number; hop?: boolean }
 /** size = height at the withers; v = where trot and gallop begin; f = strides per second in each gait. */
-const SPEC: Record<Kind, Spec> = { horse: { size: 1.42, v: [2.6, 6.2], f: [.95, 1.5, 2.15], graze: [1.36, .42, -.62], ears: 1, tail: 1 }, stag: { size: 1.12, v: [2.2, 5], f: [1.05, 1.75, 2.5], graze: [1.62, .55, -.40], ears: 1.2, tail: .4 }, wolf: { size: .8, v: [1.7, 4.4], f: [1.25, 2.1, 2.9], graze: [.92, .30, -.35], ears: .8, tail: .9 }, rabbit: { size: .235, v: [.2, .4], f: [1.6, 2.4, 3.6], graze: [.42, .25, .1], ears: .7, tail: .2, hop: true } };
+const SPEC: Record<Kind, Spec> = { horse: { size: 1.42, v: [2.6, 6.2], f: [.95, 1.5, 2.15], graze: [1.36, .42, -.62], ears: 1, tail: 1 }, stag: { size: 1.12, v: [2.2, 5], f: [1.05, 1.75, 2.5], graze: [1.62, .55, -.40], ears: 1.2, tail: .4 }, wolf: { size: .8, v: [1.7, 4.4], f: [1.25, 2.1, 2.9], graze: [.92, .30, -.35], ears: .8, tail: .9 }, rabbit: { size: .235, v: [.2, .4], f: [1.6, 2.4, 3.6], graze: [.42, .25, .1], ears: .7, tail: .2, hop: true }, otter: { size: .30, v: [.8, 1.9], f: [1.7, 2.6, 3.4], graze: [.34, .22, .10], ears: .5, tail: .8 }, beaver: { size: .34, v: [.9, 2.2], f: [1.5, 2.3, 3], graze: [.30, .20, .06], ears: .5, tail: .35 }, giant: { size: 2.3, v: [4.2, 9.5], f: [.62, 1.02, 1.5], graze: [.62, .50, -.20], ears: .8, tail: .8 } };
 const LEGS = [['h', 'L'], ['f', 'L'], ['h', 'R'], ['f', 'R']] as const, F = V3(), K = V3(), D = V3(), B = V3(0, 0, -1), FW = V3(0, 0, 1), O = V3();
 /** Drives every four-legged body: planted hooves with inverse kinematics, gaits that blend with speed, springy head, ears and tail. */
 export class BeastBody {

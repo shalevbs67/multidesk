@@ -33,6 +33,9 @@ export class Ship {
   async buy() { const f = this.f, g = f.g, id = await g.ui.choose(t('ship.title'), t('ship.sub'), [{ id: 'buy', icon: 'ship', name: t('ship.name'), desc: t('ship.desc'), tag: t('items.cost', { n: SHIP_COST }) }], t('shop.close')); if (id !== 'buy') return; if (!f.spend(SHIP_COST)) return; const d = this.dock; f.s.ship = [d.x, d.y, d.z, SITES.dock.ry]; this.sync(); g.adv.say(t('ship.name'), t('ship.yours'), 'gift'); void g.saveTo('auto', true); }
   /** Comes to the founder by itself and waits overhead. */
   come() { const g = this.f.g, p = g.player.pos; if (Vector3.Distance(this.pos, p) > 220) { const a = Math.atan2(this.pos.x - p.x, this.pos.z - p.z); this.pos.set(p.x + Math.sin(a) * 170, p.y + 60, p.z + Math.cos(a) * 170); } this.to = { p: V3(p.x + Math.sin(g.player.yaw) * 5, p.y + KEEL + 4.5, p.z + Math.cos(g.player.yaw) * 5), name: '' }; g.audio.play('horn', this.pos); g.ui.toast(t('ship.comes')); }
+  /** Away from the dock and not already sailing back to it. */
+  get out() { const d = this.dock; return this.owned && !this.helm && !this.inside && Math.hypot(this.pos.x - d.x, this.pos.z - d.z) > 9 && !(this.to && Vector3.Distance(this.to.p, d) < 1); }
+  goHome() { if (!this.out) return false; this.to = { p: this.dock, name: t('ship.dock') }; this.f.g.audio.play('horn', this.pos, .6); return true; }
   near(p: Vector3) { const h = this.pos.y - KEEL - p.y; return this.owned && Math.hypot(this.pos.x - p.x, this.pos.z - p.z) < 8 && h > -4 && h < 16; }
   // ---------------------------------------------------------------- rooms
   /** Moves the founder in, out, or to the wheel, behind a fade. */
