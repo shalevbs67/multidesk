@@ -1,0 +1,86 @@
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { Life } from './index';
+import type { Add, Goals, Task } from '../town/settlement';
+import type { Side } from '../data/content';
+import type { Npc } from '../characters/npc';
+import { CAMPS, GEAR, type Gear, LIFE, MATES } from '../data/life';
+import { endOf, nextLeg, setOut, trekEnd, trekKey, turnOf } from '../quests/life';
+import { waterLevel } from '../characters/player';
+import { pose } from '../characters/humanoid';
+import { heightAt } from '../world/layout';
+import { G } from '../rendering/globals';
+import { Spr } from '../rendering/fx';
+import { V3 } from '../core/math';
+import { lines, t } from '../localization/he';
+const P = LIFE.trek, R = Math.random, KEYS = ['trek0', 'trek1'];
+const warm = (k: number, s: number) => pose({ hy: -.02, sx: .10, nx: .10, ny: .10 * Math.sin(k * .5 + s), iL: 1, iR: 1, Lx: .13, Rx: .13, Ly: -.02 + .01 * Math.sin(k * 2 + s), Ry: -.02 + .01 * Math.sin(k * 2.3 + s), Lz: .40, Rz: .40, uL: 1, uR: 1, cL: .3, cR: .3, fLz: .05, fRz: -.04, brow: .2 });
+/** Three days on the road with two people from the town. Who comes along and what is packed decides what happens on the way. */
+export class Trek {
+  private busy = false; private told = false; private camp: { tent: Mesh; fire: Mesh } | null = null; private prize: Mesh | null = null; private bag: Mesh | null = null; private wrong = new Map<string, number[][]>(); private home = 0;
+  constructor(private l: Life) {}
+  load() { const y = heightAt(P.x, P.z); this.l.put('trekpost', P.x, P.z, P.ry, { far: 180 }); this.l.g.world.col.circle(P.x, P.z, .55, y - 1, y + 3); }
+  sync() { this.told = false; this.busy = false; this.home = 0; this.strike(); this.l.drop(this.prize); this.prize = null; this.l.drop(this.bag); this.bag = null; this.l.c.folk.clear('trek'); }
+  private strike() { if (!this.camp) return; this.l.drop(this.camp.tent); this.l.drop(this.camp.fire); this.camp = null; }
+  private get q() { return this.l.s.trek; }
+  private name(i: number) { return t(`mate.${this.q!.team[i]}.name`); }
+  /** Where this leg begins and where it leads. */
+  private get from(): readonly [number, number] { const q = this.q!; return q.leg ? CAMPS[q.leg - 1] : [P.x, P.z]; }
+  private get to(): readonly [number, number] { const q = this.q!; if (q.leg < 2) return CAMPS[q.leg]; const e = endOf(q); return [e.x, e.z]; }
+  /** The event waits half way, on dry and level ground. */
+  private get mid(): readonly [number, number] { const q = this.q!, key = trekKey(q) + q.leg, old = this.wrong.get(key); if (old) return old[0] as unknown as [number, number]; const a = this.from, b = this.to, L = this.dry((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0, 26, 1); this.wrong.set(key, L); return L[0] as unknown as [number, number]; }
+  private dry(x: number, z: number, r0: number, r1: number, n: number) { const o: number[][] = [], col = this.l.g.world.col; for (let i = 0; i < 160 && o.length < n; i++) { const a = i * 2.399, r = r0 + (r1 - r0) * Math.sqrt(i / 160), u = x + Math.cos(a) * r, w = z + Math.sin(a) * r, h = heightAt(u, w); if (waterLevel(u, w) > h - .4 || Math.max(...[[2, 0], [-2, 0], [0, 2], [0, -2]].map(([c, d]) => Math.abs(heightAt(u + c, w + d) - h))) > 1.2 || o.some(p => Math.hypot(p[0] - u, p[1] - w) < 8) || col.resolve({ x: u, y: h + .3, z: w }, 1.1, 1.8)) continue; o.push([u, w]); } if (!o.length) o.push([x, z]); return o; }
+  get mark() { const q = this.q; if (!q) return null; const [x, z] = q.met ? this.to : this.mid; return { x, z }; }
+  goals(): Goals[] { const q = this.q; if (!q || q.met || !this.told) return []; const T = turnOf(q); if (T.kind === 'choice') return []; const m = this.mid, L = this.dry(m[0], m[1], 6, 24, T.n!); return [{ q: { id: `~trek.${trekKey(q)}${q.leg}` } as unknown as Side, left: L.map((p, i) => ({ p, i })).filter(x => !q.hits.includes(x.i)), mesh: T.mesh, cast: T.cast }]; }
+  found(i: number) { const q = this.q; if (!q || q.met || q.hits.includes(i)) return; const T = turnOf(q); q.hits.push(i); const n = this.dry(this.mid[0], this.mid[1], 6, 24, T.n!).length; this.l.g.ui.toast(t(`turn.${T.id}.name`), `${q.hits.length}/${n}`); if (q.hits.length >= n) { q.good++; void this.after(`turn.${T.id}.won`, 'gift'); } }
+  /** The event is behind them; the people have a word to say about it. */
+  private async after(key: string, sound: string) { const l = this.l, g = l.g, q = this.q!; q.met = true; this.told = false; g.adv.syncSides(); g.adv.say(t(`turn.${turnOf(q).id}.name`), t(key), sound); l.f.pay(6); await Promise.resolve(); g.ui.toast(t(q.leg < 2 ? 'trek.toCamp' : 'trek.toEnd')); void g.saveTo('auto', true); }
+  task(): Task | null { const q = this.q; if (!q) return null; const T = turnOf(q), fetch = this.told && !q.met && T.kind !== 'choice', p = this.l.g.player.pos, L = this.l.g.adv.loot.goals.filter(x => !x.done && x.side.startsWith('~trek.')).sort((a, b) => Math.hypot(a.p.x - p.x, a.p.z - p.z) - Math.hypot(b.p.x - p.x, b.p.z - p.z)), m = this.mark!; return { id: 'trek', title: t('trek.name'), text: t(fetch ? `turn.${T.id}.task` : !q.met ? 'trek.walk' : q.leg < 2 ? (q.camp ? 'trek.night' : 'trek.toCamp') : 'trek.toEnd'), n: fetch ? q.hits.length : q.leg + 1, of: fetch ? Math.max(q.hits.length + L.length, 1) : 3, at: fetch && L[0] ? L[0].p.add(V3(0, .8, 0)) : V3(m.x, heightAt(m.x, m.z) + 1.8, m.z) }; }
+  // ---------------------------------------------------------------- prompts
+  offers(p: Vector3, add: Add) {
+    const l = this.l, q = this.q, d = Math.hypot(p.x - P.x, p.z - P.z); if (this.busy) return; if (d < 3) { if (!q) add(.6, t('trek.plan'), () => void this.plan()); else add(1.4, t('trek.stop'), () => void this.stop()); } if (!q) return;
+    KEYS.forEach((k, i) => { const n = l.c.folk.get(k); if (!n?.out || Math.hypot(p.x - n.pos.x, p.z - n.pos.z) > 2.7 || Math.abs(p.y - n.pos.y) > 2) return; const here = this.ready(p) && i === this.lead; add(here ? .1 : 2.4, t('prompt.talk', { name: this.name(i) }), () => void (here ? this.turn() : this.chat(i))); });
+    if (this.ready(p)) add(1, t('trek.what'), () => void this.turn());
+    if (q.met) { const [x, z] = this.to, e = Math.hypot(p.x - x, p.z - z); if (q.leg < 2) { if (e < 7 && !q.camp) add(.3, t('trek.camp'), () => this.pitch()); if (q.camp && e < 6.5) { add(.4, t('trek.sleep'), () => void this.sleep()); add(.9, t('trek.fire'), () => void this.fire()); } } else if (e < 5.5) add(.1, t('trek.reach'), () => void this.end()); }
+  }
+  /** Who speaks when something happens: the one it concerns. */
+  private get lead() { const q = this.q!; return q.leg === 2 ? 1 : 0; }
+  private ready(p: Vector3) { const q = this.q; if (!q || q.met || this.told) return false; const [x, z] = this.mid; return Math.hypot(p.x - x, p.z - z) < 13; }
+  private async plan() {
+    const l = this.l, g = l.g; this.busy = true; try { const row = (m: (typeof MATES)[number]) => ({ id: m.id, icon: ({ heal: 'nectar', track: 'leaf', build: 'earth', cook: 'fire', stars: 'emblem' } as const)[m.skill], name: t(`mate.${m.id}.name`), desc: t(`mate.${m.id}.desc`) }); const a = await g.ui.choose(t('trek.name'), t('trek.first'), MATES.map(row)); if (!a) return; const b = await g.ui.choose(t('trek.name'), t('trek.second', { name: t(`mate.${a}.name`) }), MATES.filter(m => m.id !== a).map(m => { const known = l.s.treks.includes([a, m.id].sort().join('-')); return { ...row(m), tag: known ? t('trek.been') : '' }; })); if (!b) return; const k = await g.ui.choose(t('trek.name'), t('trek.gear'), GEAR.map(x => ({ id: x, icon: ({ rope: 'air', lantern: 'emblem', chest: 'gem', drum: 'strike' } as const)[x], name: t(`gear.${x}.name`), desc: t(`gear.${x}.desc`) }))); if (!k || !setOut(l.s, a, b, k as Gear)) return;
+      this.told = false; l.c.track = 'trek'; g.audio.play('horn', g.player.pos, .5); KEYS.forEach((_, i) => this.appear(i)); g.adv.say(t('trek.go'), t('trek.goSub', { a: this.name(0), b: this.name(1) }), 'chime'); void g.saveTo('auto', true); } finally { this.busy = false; }
+  }
+  private async stop() { const g = this.l.g; this.busy = true; try { const k = await g.ui.choose(t('trek.name'), t('trek.stopSub'), [{ id: 'yes', icon: 'home', name: t('trek.stopYes') }], t('trek.stopNo')); if (!k) return; this.l.s.trek = null; if (this.l.c.track === 'trek') this.l.c.track = null; this.sync(); g.adv.syncSides(); g.ui.toast(t('trek.stopped')); } finally { this.busy = false; } }
+  private async chat(i: number) { const n = this.l.c.folk.get(KEYS[i]); if (!n || this.busy) return; this.busy = true; try { const L = lines(`mate.${this.q!.team[i]}.talk`); await this.l.c.chat(n, this.name(i), [L[(this.q!.leg + this.home++) % L.length]]); } finally { this.busy = false; } }
+  private async turn() {
+    const l = this.l, g = l.g, q = this.q!, T = turnOf(q), i = this.lead, k = `turn.${T.id}`; this.busy = true; try { const n = l.c.folk.get(KEYS[i]) ?? this.appear(i), who = this.name(i); if (n) await l.c.chat(n, who, lines(k + '.text')); else await g.ui.say(who, lines(k + '.text')); if (this.q !== q) return;
+      if (T.kind !== 'choice') { this.told = true; l.c.track = 'trek'; g.adv.syncSides(); g.ui.toast(t(k + '.name'), t(k + '.task')); return; } const id = await g.ui.choose(t(k + '.name'), t(k + '.ask'), [{ id: 'a', icon: 'quest', name: t(k + '.a') }, { id: 'b', icon: 'quest', name: t(k + '.b') }]); if (!id || this.q !== q) return; if (id === 'b') q.good++; if (n) await l.c.chat(n, who, [t(`${k}.${id}End`)]); await this.after(k + '.done', 'chime'); } finally { this.busy = false; }
+  }
+  // ---------------------------------------------------------------- camp and night
+  private raise() { if (this.camp) return; const l = this.l, [x, z] = this.to, a = Math.atan2(this.from[0] - x, this.from[1] - z); this.camp = { fire: l.put('campfire', x, z, a, { far: 160 }), tent: l.put('tent', x - Math.sin(a) * 4.2, z - Math.cos(a) * 4.2, a, { far: 190 }) }; }
+  private pitch() { const l = this.l, g = l.g, q = this.q!; q.camp = true; this.raise(); g.adv.reach(1.2); const p = this.camp!.fire.position; g.audio.play('fire_cast', p); g.dust(p, 14, 2.4); l.c.sparks(p.add(V3(0, .5, 0)), [2.4, 1.2, .4], 30, 1); g.ui.toast(t('trek.pitched'), t('trek.pitchedSub')); void g.saveTo('auto', true); }
+  private async fire() { const q = this.q!, i = q.leg, n = this.l.c.folk.get(KEYS[i]); this.busy = true; try { const L = lines(`mate.${q.team[i]}.fire`); if (n) await this.l.c.chat(n, this.name(i), L); else await this.l.g.ui.say(this.name(i), L); } finally { this.busy = false; } }
+  private async sleep() { const l = this.l, g = l.g; this.busy = true; g.busy = true; try { await g.ui.fade(async () => { l.f.morning(); nextLeg(l.s); this.strike(); this.told = false; g.caster.energy = 100; }); g.audio.play('birds', g.player.pos); g.adv.say(t(this.q!.leg === 1 ? 'trek.day2' : 'trek.day3'), t('trek.morning'), 'chime'); void g.saveTo('auto', true); } finally { this.busy = false; g.busy = false; } }
+  private async end() {
+    const l = this.l, g = l.g, q = this.q!, e = endOf(q), names = [this.name(0), this.name(1)], n = l.c.folk.get(KEYS[0]); this.busy = true; try { g.adv.reach(1.6); g.audio.play('chime', this.prize?.position); if (this.prize) l.c.sparks(this.prize.position.add(V3(0, 2, 0)), [1.2, 2, 2.4], 70, 3); if (n) await l.c.chat(n, names[0], lines(`trek.end.${e.id}`)); else await g.ui.say(names[0], lines(`trek.end.${e.id}`)); const r = trekEnd(l.s); if (!r) return; l.f.pay(24 + r.good * 7); l.c.gift(r.first ? 'part' : 'nectar'); g.adv.say(t('trek.over'), t(r.first ? 'trek.overFirst' : 'trek.overAgain', { a: names[0], b: names[1] }), 'gift'); if (l.c.track === 'trek') l.c.track = null; l.c.deed(4); this.home = 1; this.l.drop(this.bag); this.bag = null; KEYS.forEach((k, i) => { const b = l.c.folk.get(k); if (b) b.post = { x: e.x + (i ? 2.2 : -2.2), z: e.z + 2.4, face: Math.atan2(g.player.pos.x - e.x, g.player.pos.z - e.z) }; }); } finally { this.busy = false; }
+  }
+  // ---------------------------------------------------------------- the companions
+  /** Puts a companion on the ground close by, out of view where possible. */
+  private appear(i: number): Npc | null { const l = this.l, g = l.g, p = g.player.pos, q = this.q; if (!q) return null; const m = MATES.find(x => x.id === q.team[i])!, near = !l.c.folk.get(KEYS[i]) && Math.hypot(p.x - P.x, p.z - P.z) < 12; let x = P.x + (i ? 1.7 : -1.7), z = P.z + 1.6; if (!near) for (let k = 0; k < 12; k++) { const a = g.cam.yaw + Math.PI + (k % 2 ? 1 : -1) * k * .22 + (i - .5) * .6, r = 7 + i * 1.5; x = p.x + Math.sin(a) * r; z = p.z + Math.cos(a) * r; const h = heightAt(x, z); if (Math.abs(h - p.y) < 4 && waterLevel(x, z) < h && !g.world.col.resolve({ x, y: h + .3, z }, .5, 1.7)) break; } return l.c.folk.who(KEYS[i], m, x, z, Math.atan2(p.x - x, p.z - z)); }
+  private follow(dt: number) {
+    const l = this.l, g = l.g, q = this.q!, pl = g.player, p = pl.pos, camp = q.camp && !!this.camp, [cx, cz] = this.to; KEYS.forEach((k, i) => {
+      let n = l.c.folk.get(k); if (camp) { const a = Math.atan2(this.from[0] - cx, this.from[1] - cz) + (i ? 1.5 : -1.5), x = cx + Math.sin(a) * 1.9, z = cz + Math.cos(a) * 1.9; if (Math.hypot(p.x - cx, p.z - cz) > 90) return; n ??= this.appear(i); if (!n || n.talking) return; n.out = true; n.post = { x, z, face: a + Math.PI, speed: 3 }; l.c.fetch(n, n.post, dt); if (n.there) n.body.overlay = { pose: warm(G.time, i * 2), w: 1, rate: 4 }; else if (n.body.overlay?.w) n.body.overlay = { ...n.body.overlay, w: 0, rate: 5 }; return; }
+      if (pl.state !== 'foot' || pl.swim) { if (n && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > 40) l.c.folk.free(k); else if (n && !n.talking) n.post = { x: n.pos.x, z: n.pos.z, face: Math.atan2(p.x - n.pos.x, p.z - n.pos.z) }; return; } if (!pl.onGround && !n) return; if (n && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > 60) { l.c.folk.free(k); n = null; } if (!n) { if (!l.f.ready('mate' + i, 1.5)) return; n = this.appear(i); if (!n) return; } if (n.talking) return; n.out = true; if (n.body.overlay?.w) n.body.overlay = { ...n.body.overlay, w: 0, rate: 5 };
+      // each keeps to a side of the founder, a step behind
+      const d = Math.hypot(p.x - n.pos.x, p.z - n.pos.z), side = i ? 1 : -1, v = Math.hypot(pl.vel.x, pl.vel.z), a = v > 1 ? Math.atan2(pl.vel.x, pl.vel.z) : pl.yaw, x = p.x - Math.sin(a) * 1.7 + Math.cos(a) * 1.5 * side, z = p.z - Math.cos(a) * 1.7 - Math.sin(a) * 1.5 * side; if (d > 3.4 || v > 1) { n.post = { x, z, speed: d > 16 ? 8.2 : d > 7 ? 6.6 : Math.max(2.4, Math.min(6.4, v + .6)) }; if (d > 11) l.c.fetch(n, n.post, dt); } else n.post = { x: n.pos.x, z: n.pos.z, face: Math.atan2(p.x - n.pos.x, p.z - n.pos.z) };
+    }); const b = l.c.folk.get('trek1'); if (b && b.out) { const j = b.body.model.joints.chest; if (!this.bag) { this.bag = l.c.pack.clone('bag', g.world.mats.prop); this.bag.alwaysSelectAsActiveMesh = true; g.world.stage.cast(this.bag); } if (this.bag.parent !== j) { this.bag.parent = j; this.bag.position.set(0, -.10, -.27); this.bag.rotation.set(0, 0, 0); } this.bag.setEnabled(b.body.model.root.isEnabled()); } else this.bag?.setEnabled(false);
+  }
+  interrupt() { this.told = this.told && !!this.q; }
+  update(dt: number, eye: Vector3, sky: boolean, open: boolean) {
+    const l = this.l, g = l.g, q = this.q, fx = g.world.fx; if (!open) return; if (!q) { if (this.home) { const p = g.player.pos, a = l.c.folk.get('trek0') ?? l.c.folk.get('trek1'); if (!a || Math.hypot(a.pos.x - p.x, a.pos.z - p.z) > 45) { this.home = 0; l.c.folk.clear('trek'); l.drop(this.prize); this.prize = null; } } if (this.camp) this.strike(); return; }
+    if (q.camp && !this.camp) this.raise(); if (q.leg === 2 && !this.prize) { const e = endOf(q); this.prize = l.put(e.mesh, e.x, e.z, Math.atan2(P.x - e.x, P.z - e.z), { far: 260, pack: l.f.pack }); } if (sky || l.f.away()) { this.bag?.setEnabled(false); return; }
+    if (!this.busy || !g.busy) this.follow(dt); const p = g.player.pos; if (this.ready(p)) { const n = l.c.folk.get(KEYS[this.lead]); if (n?.out) fx.sprite(n.pos.x, n.pos.y + 2.4 + .06 * Math.sin(G.time * 2), n.pos.z, .42, [2.4, 1.8, .6], .95, Spr.Spark, 1); if (l.f.ready('turn' + q.leg, 60)) { g.ui.toast(t('trek.something', { name: this.name(this.lead) })); if (n) g.audio.play('ui'); } }
+    if (this.prize) { const e = this.prize.position; if (Math.hypot(e.x - eye.x, e.z - eye.z) < 120) fx.sprite(e.x, e.y + 2, e.z, 4 + .5 * Math.sin(G.time), [.5, 1.2, 1.7], .22, Spr.Puff, 1); }
+    if (this.camp) { const f = this.camp.fire.position; if (Math.hypot(f.x - eye.x, f.z - eye.z) < 90) { const k = .9 + .1 * Math.sin(G.time * 11) + .06 * Math.sin(G.time * 17); g.world.ambient.lights.push({ p: f.add(V3(0, .9, 0)), r: 10, c: [2.4 * k, 1.2 * k, .4 * k] }); fx.sprite(f.x, f.y + .55, f.z, 1.7 * k, [2.4, 1.1, .3], .5, Spr.Puff, 1, G.time); if (R() < dt * 26) fx.emit({ p: f.add(V3((R() - .5) * .4, .3, (R() - .5) * .4)), v: V3((R() - .5) * .3, 1.4 + R(), (R() - .5) * .3), life: .7, s0: .42, s1: .06, c: [2.4, 1.0 + R() * .5, .25], add: 1, spr: Spr.Puff }); if (R() < dt * 5) fx.emit({ p: f.add(V3(0, .7, 0)), v: V3((R() - .5) * .6, 1.9, (R() - .5) * .6), life: 2, s0: .06, s1: .01, c: [2.6, 1.4, .4], add: 1, spr: Spr.Spark, turb: 1.6 }); } }
+  }
+}
