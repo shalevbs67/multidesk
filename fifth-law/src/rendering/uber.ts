@@ -24,23 +24,25 @@ export class FLPlugin extends MaterialPluginBase {
   isReadyForSubMesh(_d: MaterialDefines, _s: Scene, _e: AbstractEngine, _m: SubMesh) { return this.tex.every(t => t.isReadyOrNotBlocking()); }
   getSamplers(s: string[]) { TEX[this.kind].forEach(n => s.push('t_' + n)); }
   getUniforms() {
-    const u: [string, number, string][] = [['flSun', 4, 'vec4'], ['flSunCol', 4, 'vec4'], ['flAmbS', 4, 'vec4'], ['flAmbG', 4, 'vec4'], ['flHor', 4, 'vec4'], ['flZen', 4, 'vec4'], ['flGlow', 4, 'vec4'], ['flFog', 4, 'vec4'], ['flWind', 4, 'vec4'], ['flGust', 4, 'vec4'], ['flPl', 4, 'vec4']];
+    const u: [string, number, string][] = [['flSun', 4, 'vec4'], ['flSunCol', 4, 'vec4'], ['flAmbS', 4, 'vec4'], ['flAmbG', 4, 'vec4'], ['flHor', 4, 'vec4'], ['flZen', 4, 'vec4'], ['flGlow', 4, 'vec4'], ['flFog', 4, 'vec4'], ['flWind', 4, 'vec4'], ['flGust', 4, 'vec4'], ['flPl', 4, 'vec4'], ['flRun', 4, 'vec4']];
     return { ubo: [...u.map(([name, size, type]) => ({ name, size, type })), { name: 'flLP', size: 4, type: 'vec4', arraySize: MAX_LIGHTS }, { name: 'flLC', size: 4, type: 'vec4', arraySize: MAX_LIGHTS }],
       vertex: u.map(([n, , t]) => `uniform ${t} ${n};`).join('\n'), fragment: u.map(([n, , t]) => `uniform ${t} ${n};`).join('\n') + `\nuniform vec4 flLP[${MAX_LIGHTS}];uniform vec4 flLC[${MAX_LIGHTS}];` };
   }
   bindForSubMesh(u: UniformBuffer) {
     const v = (n: string, a: { x: number; y: number; z: number }, w = 0) => u.updateFloat4(n, a.x, a.y, a.z, w), q = (n: string, a: number[]) => u.updateFloat4(n, a[0], a[1], a[2], a[3]);
     v('flSun', G.sun, G.time); v('flSunCol', G.sunCol, G.night); v('flAmbS', G.sky); v('flAmbG', G.ground); v('flHor', G.horizon); v('flZen', G.zenith); v('flGlow', G.glow);
-    q('flFog', G.fog); q('flWind', G.wind); q('flGust', G.gust); q('flPl', G.player); u.updateArray('flLP', G.lp as any); u.updateArray('flLC', G.lc as any);
+    q('flFog', G.fog); q('flWind', G.wind); q('flGust', G.gust); q('flPl', G.player); q('flRun', G.run); u.updateArray('flLP', G.lp as any); u.updateArray('flLC', G.lc as any);
     TEX[this.kind].forEach((n, i) => u.setTexture('t_' + n, this.tex[i]));
   }
   getCustomCode(type: string): Record<string, string> {
     if (type === 'vertex') return {
       CUSTOM_VERTEX_DEFINITIONS: `varying vec4 vC;varying vec4 vX;varying vec3 vR;varying vec3 vRN;varying vec4 vIC;varying vec2 vM;varying vec3 vT0;varying vec3 vT1;varying float vS;
-#if defined(FL_LEAF)||defined(FL_GRASS)||defined(FL_WAVE)
+#if defined(FL_LEAF)||defined(FL_GRASS)||defined(FL_WAVE)||defined(FL_CHAR)||defined(FL_INK)
 vec3 flWindAt(vec3 wp,float k){float t=flSun.w;float g=sin(dot(wp.xz,flWind.xz)*0.12-t*1.1)*0.5+0.5;g=0.35+g*g*0.9;
  float s=sin(t*2.1+wp.x*0.55+wp.z*0.4)+0.5*sin(t*3.7+wp.x*1.3-wp.z*0.9);vec3 o=vec3(flWind.x,0.0,flWind.z)*(g*0.75+s*0.16)*flWind.y*k;
  vec2 d=wp.xz-flGust.xy;float r=length(d);float b=flGust.w*exp(-pow((r-flGust.z)*0.35,2.0));o.xz+=d/max(r,0.3)*b*k*2.4;return o;}
+/* what hangs on the founder trails behind the movement */
+vec3 flTrail(vec3 p){return flRun.xyz*(1.0-smoothstep(1.3,2.4,distance(p,flPl.xyz+vec3(0.0,1.0,0.0))));}
 #endif`,
       CUSTOM_VERTEX_MAIN_BEGIN: `vX=vec4(0.0);vR=position;vRN=normal;vC=vec4(1.0);vIC=vec4(1.0);vM=vec2(-999.0);
 #ifdef UV3
@@ -68,7 +70,9 @@ vX.zw=uv2;
 #elif defined(FL_LEAF)
 {vec3 o=flWindAt(worldPos.xyz,vX.z*0.34);float t=flSun.w;o.y+=sin(t*2.6+worldPos.x*2.1+worldPos.z*1.7)*0.045*vX.z;worldPos.xyz+=o;}
 #elif defined(FL_WAVE)
-{worldPos.xyz+=flWindAt(worldPos.xyz,vX.z*0.42);worldPos.y+=sin(flSun.w*3.0+worldPos.x*3.0+worldPos.y*2.0)*0.03*vX.z;}
+{worldPos.xyz+=flWindAt(worldPos.xyz,vX.z*0.42);worldPos.y+=sin(flSun.w*3.0+worldPos.x*3.0+worldPos.y*2.0)*0.03*vX.z;worldPos.xyz-=flTrail(worldPos.xyz)*vX.z*0.05;}
+#elif defined(FL_CHAR)||defined(FL_INK)
+if(vX.z>0.003){float k=vX.z,t=flSun.w;vec3 r=flTrail(worldPos.xyz);float v=length(r);vec3 o=flWindAt(worldPos.xyz,k*0.085)-r*k*0.026;float f=sin(t*(4.5+v*0.9)-worldPos.y*16.0+worldPos.x*7.0)*(0.007+0.0016*v)*k;o.x+=f;o.z-=f*0.7;o.y+=dot(o,o)*0.9;worldPos.xyz+=o;}
 #endif`,
     };
     const samplers = TEX[this.kind].map(n => n === 'mats' ? 'precision highp sampler2DArray;uniform sampler2DArray t_mats;' : `uniform sampler2D t_${n};`).join('');

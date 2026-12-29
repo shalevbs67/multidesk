@@ -45,12 +45,12 @@ def hero():
         A=np.linspace(a0,a1,n,endpoint=a1-a0<6.2);D=np.stack([np.sin(A),A*0,np.cos(A)],1);r=hits(T,V(ax[0],y,ax[2]),D,True);r=np.where(r>.24,np.nan,r);r=np.where(np.isnan(r),np.nanmedian(r),r);r=gaussian_filter(r,1.5,mode='wrap' if a1-a0>6.2 else 'nearest')+off;return V(ax[0],y,ax[2])+D*r[:,None]
     by=top-.135;print('hat top',top,'axis',ax)
     # plume: quill with split vanes, swept back
-    a=2.0;p0=ring(by,.01,1,a,a+.01)[0];K=curve([p0,p0+V(.06,.16,-.06),p0+V(.09,.30,-.22),p0+V(.06,.33,-.42),p0+V(.02,.24,-.58)],26);L=[tube(K,np.linspace(.007,.002,26),6,'#f4ead2')]
+    a=2.0;p0=ring(by,.01,1,a,a+.01)[0];K=curve([p0,p0+V(.06,.16,-.06),p0+V(.09,.30,-.22),p0+V(.06,.33,-.42),p0+V(.02,.24,-.58)],26);q_=tube(K,np.linspace(.007,.002,26),6,'#f4ead2');sway=lambda m:setattr(m,'w',.34*np.clip(np.argmin(np.linalg.norm(m.v[:,None]-K[None],axis=2),1)/25,0,1)**1.5) or m;L=[sway(q_)]
     T_=norm(np.gradient(K,axis=0));S_=norm(np.cross(T_,V(1,.2,0)))
     for s in(1,-1):
         for i in range(1,26):
             for h in(0,.5):
-                u=min(i+h,25);k0=int(u);b=K[k0];w=.085*np.sin(np.pi*min(1,u/25*.92+.06))**.7;t=b+S_[k0]*s*w+T_[k0]*.055+V(.012*s,-.02,0);c=rgb('#e8503a')*(1-u/25)+rgb('#ffb347')*(u/25);L.append(tube([b,(b+t)/2+T_[k0]*.004,t],[.0115,.0105,.002],4,c))
+                u=min(i+h,25);k0=int(u);b=K[k0];w=.085*np.sin(np.pi*min(1,u/25*.92+.06))**.7;t=b+S_[k0]*s*w+T_[k0]*.055+V(.012*s,-.02,0);c=rgb('#e8503a')*(1-u/25)+rgb('#ffb347')*(u/25);L.append(sway(tube([b,(b+t)/2+T_[k0]*.004,t],[.0115,.0105,.002],4,c)))
     L+=jewel(p0,.022,'#ffcf6a')+[tube(ring(by,.006),.007,6,GOLD,closed=True,m=1.)];put('head_plume','head',L,P)
     L=[tube(ring(by+y,.008),.007,6,GOLD,closed=True,m=1.) for y in(-.012,.018)]
     for i,p in enumerate(ring(by,.012,11)): d=norm((p-V(ax[0],by,ax[2]))[None])[0];an=np.degrees(np.arctan2(d[0],d[2]));h=.115 if i==0 else (.07 if i%2 else .05);L+= [gem(h,h*.20,5,ICE,.45,e=.65).tf(p,rot('y',an)@rot('x',-8))]+[blob(p+V(0,.004,0),.012,GOLD,m=1.)]

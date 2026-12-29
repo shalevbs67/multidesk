@@ -8,7 +8,7 @@ export const G = {
   /** x: density, y: height falloff, z: max amount, w: emissive boost */
   fog: [0.00112, 0.012, 0.93, 1] as number[],
   /** x,z: direction, y: strength, w: gust radius (air spell) */
-  wind: [0.8, 1, 0.6, 0] as number[], gust: [0, 0, 0, 0] as number[], player: [0, 0, 0, 0] as number[],
+  wind: [0.8, 1, 0.6, 0] as number[], gust: [0, 0, 0, 0] as number[], player: [0, 0, 0, 0] as number[], /** smoothed velocity of the founder, for hair and plume */ run: [0, 0, 0, 0] as number[],
   lp: new Float32Array(MAX_LIGHTS * 4), lc: new Float32Array(MAX_LIGHTS * 4),
 };
 type K = { h: number; sun: number[]; sky: number[]; gr: number[]; hor: number[]; zen: number[]; glow: number[] };

@@ -79,7 +79,7 @@ export class Town {
   // ---------------------------------------------------------------- glassworks
   offers(p: Vector3, add: Add) {
     const near = (x: number, z: number, r: number) => Math.hypot(p.x - x, p.z - z) < r && p.y < 60; if (near(this.kiln.x, this.kiln.z, 2.1)) add(.6, t('glass.prompt'), () => void this.assemble());
-    if (this.feast && this.lit > .5) { if (Math.abs(Math.hypot(p.x, p.z) - 7) < 2.6 && this.joined <= 0 && p.y < 60) add(1.8, t('feast.dance'), () => this.join()); }
+    if (this.feast && this.lit > .5) { if (Math.abs(Math.hypot(p.x, p.z) - 7) < 2.6 && this.joined <= 0 && p.y < 60) add(-1, t('feast.dance'), () => this.join()); }
   }
   private async assemble() {
     const f = this.f, g = f.g, own = (k: PartKind) => PARTS[k].map(v => ({ id: `${k}_${v}`, v })).map(x => ({ ...x, has: f.s.parts.includes(x.id) })), pick = {} as Record<PartKind, string>; for (const k of ['blade', 'guard', 'core'] as PartKind[]) { const id = await g.ui.choose(t('glass.title'), t('glass.' + k), own(k).map(x => ({ id: x.v, icon: k === 'core' ? 'gem' : 'strike', name: x.has ? t(`ware.${x.id}`) : t('glass.locked'), desc: x.has ? (k === 'core' ? t('family.' + CORE_BOLT[x.v]) : '') : t('glass.find'), off: !x.has }))); if (!id) return; pick[k] = id; } if (!f.spend(FORGE_COST)) return;

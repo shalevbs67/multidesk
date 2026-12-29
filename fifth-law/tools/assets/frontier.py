@@ -64,6 +64,7 @@ def w_fire():
     P=[(-.55,-.45),(.05,-.52),(.60,-.40),(-.62,.12),(-.02,.05),(.55,.18),(-.45,.60),(.12,.58),(.66,.66)]
     for i,(x,z) in enumerate(P): n=6;a0=U(0,1);v=[(x+np.cos(a0+k/n*6.283)*U(.26,.34),0,z+np.sin(a0+k/n*6.283)*U(.24,.31)) for k in range(n)];c=(x,.015,z);V_=np.array([c]+v+[(p[0],-.16,p[2]) for p in v]);F=[[0,1+(k+1)%n,1+k] for k in range(n)]+[q for k in range(n) for q in([1+k,1+(k+1)%n,n+1+(k+1)%n],[1+k,n+1+(k+1)%n,n+1+k])];m=Mesh(V_[np.array(F)].reshape(-1,3),np.arange(len(F)*3).reshape(-1,3),None,rgb('#4a2430')*U(.9,1.3),m=.3);o.append(m)
     o+=[box((0,-.12,0),(.94,.05,.80),.03,col='#ff7a24',e=.95)]+[tube([(s*.98,-.02+.02*np.sin(j*2),-.8+j*.2) for j in range(9)],.05,6,'#3a1a20') for s in(1,-1)]+[gem(U(.12,.26),.05,5,'#ff9a3c',.5,e=.9).tf((s*.98,.0,U(-.7,.7)),rot('z',-s*U(5,25))) for s in(1,-1) for _ in range(3)];return join(o)
+def w_leg(): return join([lathe([(0,0),(.20,0),(.17,.03),(.115,.07),(.095,.5),(.115,.90),(.19,.96),(.24,1.),(0,1.)],10,'#efe4cc',d=STONE)])
 def w_post(): return join([lathe([(0,-.5),(.16,-.5),(.10,-.1),(.13,0),(.07,.1),(.055,.75),(.10,.82),(.03,.9),(0,.9)],10,'#f2ede2',d=STONE),gem(.42,.11,6,'#ffffff',.55,e=.9).tf((0,.92,0)),hoop(.12,.018,GOLD,.84)])
 def w_dome():
     """the pavilion that grows inside a closed loop"""
@@ -319,6 +320,7 @@ def shiproom():
         A=np.linspace(-.72,np.pi+.72,30);c=V(0,1.1,e*Z);v=[c]+[V(*sec(a),e*Z) for a in A];F=[[0,i+1,i+2] for i in range(29)]+[[0,30,1]];n_=V(0,0,-e);F=F if np.cross(v[1]-c,v[2]-c)@n_>0 else [f[::-1] for f in F];o.append(Mesh(v,F,np.tile(n_,(31,1)),rgb('#bfe6ff' if e>0 else '#b9824a'),e=.75 if e>0 else 0,d=0 if e>0 else PLANK))
     for a in np.linspace(.0,np.pi,7): o.append(rod_((0,1.1,Z-.06),(sec(a)[0]*.98,1.05+(sec(a)[1]-1.05)*.98,Z-.06),.045,GOLD,6,m=.9))
     o+=[hoop(1.05,.05,GOLD,Z-.06,(0,1.1),True,30),box((0,.28,Z-.08),(W*.80,.30,.10),.03,col=OAK[0],d=WOOD)]
+    o+=[box((0,.16,-Z+.02),(W*.92,.24,.06),.02,col=OAK[0],d=WOOD)]
     # bridge: wheel, chart table, compass
     wh=[hoop(.52,.045,OAK[0],0,z=True,n=30),hoop(.42,.018,GOLD,.0,z=True,n=26),orb((0,0,0),.11,GOLD,14,m=1.)]+[rod_((0,0,0),(np.cos(a)*.68,np.sin(a)*.68,0),.026,OAK[2],7,d=WOOD) for a in np.linspace(0,6.283,8,endpoint=False)]+[orb((np.cos(a)*.70,np.sin(a)*.70,0),.045,GOLD,10,m=.9) for a in np.linspace(0,6.283,8,endpoint=False)]
     o+=[m.tf((0,1.12,7.0)) for m in wh]+[lathe([(.0,0),(.34,0),(.30,.10),(.13,.22),(.11,.95),(.18,1.06),(0,1.08)],14,OAK[1],(0,0,7.10),d=WOOD),lathe([(0,0),(.30,0),(.26,.10),(.08,.2),(.07,.75),(.24,.85),(.24,.95),(0,.95)],16,OAK[1],(1.6,0,6.6),d=WOOD),ball_((1.6,1.05,6.6),.20,'#9fe0ff',16,e=.5),hoop(.23,.022,GOLD,1.02,(1.6,6.6))]
@@ -340,7 +342,7 @@ def dock():
 def banner_(x,y,z): 
     m=cloth_(lambda u,v:[x+(u-.5)*1.1,y-2.2*v-(.30*abs(u-.5)*2 if v>.85 else 0)*-1,z+.06*np.sin(v*5+u*2)],7,11,'#2456bd');m.w=np.clip((y-m.v[:,1])*.3,0,.6);return [m,beam((x-.62,y+.03,z),(x+.62,y+.03,z),.035,[GOLD]),m2:=star_((x,y-.9,z+.12),.24,GOLD,.3)]
 H=lambda f:f
-SMALL=dict(stable=stable,rail=rail,hay=hay,w_earth=w_earth,w_air=w_air,w_water=w_water,w_fire=w_fire,w_post=w_post,w_dome=w_dome,pier=pier,bucket=bucket,fish_slim=fish_slim,fish_round=fish_round,fish_long=fish_long,fish_moon=fish_moon,fish_king=fish_king,fish_storm=fish_storm,bobber=bobber,kelp=kelp,coral_a=coral_a,coral_b=coral_b,clam=clam,chest=chest,ruin=ruin,
+SMALL=dict(stable=stable,rail=rail,hay=hay,w_earth=w_earth,w_air=w_air,w_water=w_water,w_fire=w_fire,w_post=w_post,w_leg=w_leg,w_dome=w_dome,pier=pier,bucket=bucket,fish_slim=fish_slim,fish_round=fish_round,fish_long=fish_long,fish_moon=fish_moon,fish_king=fish_king,fish_storm=fish_storm,bobber=bobber,kelp=kelp,coral_a=coral_a,coral_b=coral_b,clam=clam,chest=chest,ruin=ruin,
  cart=cart,skylantern=skylantern,riddle=riddle,meteor=meteor,easel=easel,mystbox=mystbox,singstone=singstone,aircrate=aircrate,lonedoor=lonedoor,kite=kite,whale=whale,bottle=bottle,fairyring=fairyring,scarecrow=scarecrow,bed=bed,sprout=sprout,pl_sun=pl_sun,pl_pumpkin=pl_pumpkin,pl_berry=pl_berry,pl_lily=pl_lily,weed=weed,bunting=bunting,nightstall=nightstall,drum=drum,glassworks=glassworks,anvil=anvil,worktable=worktable,horseshoe=horseshoe)
 SMALL.update({'rod@hand':rod,**{f'{k[2:]}@tool':globals()[k] for k in list(globals()) if k.startswith('t_')},**{f'blade_{k}@hand':(lambda k=k,c=c,e=e:gblade(k,c,e)) for k,c,e in(('a','#8fdcff','#e6faff'),('b','#ffb08a','#fff0c0'),('c','#8ff0d0','#eafff4'),('d','#c9a8ff','#f4eaff'))},'guard_a@hand':guard_a,'guard_b@hand':guard_b,'guard_c@hand':guard_c,**{f'core_{k}@hand':(lambda k=k,c=c:core_(c,k)) for k,c in(('a','#ff7a3c'),('b','#4fc8ff'),('c','#ffe27a'),('d','#7fe08a'))}})
 SHIP=dict(shiproom=shiproom,dock=dock);ALL={**SMALL,**SHIP}

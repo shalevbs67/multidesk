@@ -15,7 +15,7 @@ KC=V(0,.165,-.02);KR=V(.094,.112,.113)
 def scalp(a,e,k=1.):
     """Point above the skull. a: azimuth from the face, e: elevation, radians."""
     return KC+KR*k*V(np.sin(a)*np.cos(e),np.sin(e),np.cos(a)*np.cos(e))
-def lock(pts,w,th,col,tip=None,n=9,c=KC,start=.75,pw=2.6):
+def lock(pts,w,th,col,tip=None,n=9,c=KC,start=.75,pw=2.6,sw=0.):
     """One flattened, tapering clump of hair that hugs the head and ends in a point."""
     P=curve(pts,n);T=norm(np.gradient(P,axis=0));O=norm(P-c);O=norm(O-T*np.sum(O*T,1)[:,None]);Sd=np.cross(T,O);u=np.linspace(0,1,n);f=(start+(1-start)*np.sin(np.pi*np.minimum(u*1.4,.5)))*(1-u**pw)+.01
     R=[(-1,0),(-.6,.62),(0,.95),(.6,.62),(1,0),(0,-.55)];v=np.concatenate([P+Sd*(x*w*f)[:,None]+O*(z*th*f**.8)[:,None] for x,z in R]);m=len(R);F=[]
@@ -24,7 +24,7 @@ def lock(pts,w,th,col,tip=None,n=9,c=KC,start=.75,pw=2.6):
         for i in range(n-1): a,b,d,e=j*n+i,k*n+i,k*n+i+1,j*n+i+1;F+=[[a,b,d],[a,d,e]]
     F=np.array(F);M=Mesh(v,F)
     if np.sum(M.n*np.concatenate([Sd*x+O*z for x,z in R]))<0: M=Mesh(v,F[:,::-1])
-    b=rgb(col) if isinstance(col,str) else np.asarray(col,float);t=(rgb(tip) if isinstance(tip,str) else tip) if tip is not None else np.minimum(b*1.5+.004,1);U=np.tile(u,m)[:,None];sh=np.repeat([.72,.95,1.18,.95,.72,.5],n)[:,None];M.c=np.clip((b*(1-U**1.5)+t*U**1.5)*sh,0,1);M.d[:]=HAIR;return M
+    b=rgb(col) if isinstance(col,str) else np.asarray(col,float);t=(rgb(tip) if isinstance(tip,str) else tip) if tip is not None else np.minimum(b*1.5+.004,1);U=np.tile(u,m)[:,None];sh=np.repeat([.72,.95,1.18,.95,.72,.5],n)[:,None];M.c=np.clip((b*(1-U**1.5)+t*U**1.5)*sh,0,1);M.d[:]=HAIR;M.w=sw*U[:,0]**1.7;return M # w: how far the wind may carry it, nothing at the root
 def shade_(c,k): return np.clip(rgb(c)*np.asarray(k),0,1)
 def head(C,r,name):
     L=[];soft=[];H=V(0,1.585,.0);fem=C['fem'];sc=1.27 if not fem else 1.25;hd=r.i('head');W=min(C['wide'],1.14);rng=np.random.default_rng(len(name)*7+3);jit=lambda s:rng.uniform(-s,s)
@@ -136,7 +136,7 @@ def head(C,r,name):
                 for i,a in enumerate(np.linspace(-1.42+.16*lay,1.42-.16*lay,nr)):
                     x=np.sin(a)*(.074-.008*lay)*W;yt=y0+.72*np.clip(abs(x)-.026,0,.07)*(1 if lay<2 else .3);l=ln*(.62+.40*np.cos(a))*(.92-.10*lay)+jit(.012)
                     ph=np.arctan2(x,.075*np.cos(a)+.02);d_=V(np.sin(a),0,np.cos(a)*.9+.1);d_=norm(d_);t=np.linspace(.18,.0,120);q=(V(0,yt,.0)+t[:,None]*d_).astype(np.float32);dd=be(q);k=int(np.argmax(dd<=0));p0=V(0,yt,0)+d_*(t[k]-.002);side=1 if i%2 else -1
-                    pm=p0+d_*.012+V(side*.004,-l*.45,0);p1=p0+d_*(-.002-.014*abs(np.sin(a)))+V(-x*.32+side*.009,-l,-.006);L.append(lock([p0,p0+d_*.007+V(0,-l*.15,0),pm,p1],.0165,.0085,hc,tipc,11,c=p0-d_*.1,start=.45,pw=2.1).bind(hd))
+                    pm=p0+d_*.012+V(side*.004,-l*.45,0);p1=p0+d_*(-.002-.014*abs(np.sin(a)))+V(-x*.32+side*.009,-l,-.006);L.append(lock([p0,p0+d_*.007+V(0,-l*.15,0),pm,p1],.0165,.0085,hc,tipc,11,c=p0-d_*.1,start=.45,pw=2.1,sw=.22).bind(hd))
             for s in(1,-1):
                 for j in range(4): P=on([(.002,.0785-.002*j,0),(.018,.0790-.003*j,0),(.038+.002*j,.0705-.004*j,0)],.006-.0006*j);P=np.vstack([P,P[-1]+V(.010,-.012-.004*j,-.010)]);L.append(lock(P,.0072,.0058,hc,tipc,9,start=.7).tf((0,0,0),None,(s,1,1)).bind(hd))
                 for j in range(4): P=onto(sk0,[(0,.165,.030-.010*j),(0,.115,.034-.011*j),(0,.055,.036-.010*j)],0,1,.004,.17);L.append(lock(P,.0085,.0060,hc,tipc,7,start=.9,pw=4).tf((0,0,0),None,(s,1,1)).bind(hd))
@@ -146,7 +146,7 @@ def head(C,r,name):
     st=C['hairstyle'];hat=C['hat'];cap_=ell(KC,KR*.985).also(S(lambda p:-(p[:,1]-(.205-1.35*np.clip(-p[:,2]+.060,0,.12)-.40*np.clip(np.abs(p[:,0])-.055,0,.05))).astype(np.float32)),.010)
     bs=sculpt(cap_,(-.12,.03,-.16),(.12,.30,.13),.006,900,hc,d=HAIR);bs.c*=.6;L.append(bs.bind(hd))
     def path(a,e,out=1.03): return [scalp(x,y,out+o) for x,y,o in zip(a,e,np.linspace(0,.05,len(a)))]
-    lk=lambda P,w=.016,t=.009,**k:lock(P,w,t,hc,tipc,**k)
+    lk=lambda P,w=.016,t=.009,**k:lock(P,w,t,hc,tipc,**{'sw':.24,**k})
     back=[]
     if st in('swept','short'):
         if not hat:
@@ -179,7 +179,7 @@ def head(C,r,name):
         if st=='bun':
             bc=V(0,.292,-.088);L.append(sculpt(ball(bc,.036),bc-.06,bc+.06,.006,400,hc,d=HAIR).bind(hd))
             for i in range(26):
-                a=i*2.399;e=np.arcsin(1-2*(i+.5)/26);d=V(np.cos(a)*np.cos(e),abs(np.sin(e))*.9+.15,np.sin(a)*np.cos(e)-.35);d=norm(d);sd=norm(np.cross(d,V(0,1,.2)));l=.075+jit(.018);L.append(lock([bc+d*.018,bc+d*l*.6+sd*.012,bc+d*l+sd*(.032+jit(.012))-V(0,.022,0)],.0155,.0085,hc,tipc,8,c=bc-d*.05,start=.8).bind(hd))
+                a=i*2.399;e=np.arcsin(1-2*(i+.5)/26);d=V(np.cos(a)*np.cos(e),abs(np.sin(e))*.9+.15,np.sin(a)*np.cos(e)-.35);d=norm(d);sd=norm(np.cross(d,V(0,1,.2)));l=.075+jit(.018);L.append(lock([bc+d*.018,bc+d*l*.6+sd*.012,bc+d*l+sd*(.032+jit(.012))-V(0,.022,0)],.0155,.0085,hc,tipc,8,c=bc-d*.05,start=.8,sw=.26).bind(hd))
             for s in(1,-1):
                 for j in range(2): p0=onto(sk0,[(0,.165,.034-.02*j)],0,s,.008,.17)[0];L.append(lk([p0,p0+V(s*.012,-.045,.004),p0+V(s*(.002+.012*j),-.092-.014*j,.002)],.0068,.0045).bind(hd))
         else:
@@ -231,7 +231,7 @@ def head(C,r,name):
         if C.get('bandana'):
             bn=ell(KC,KR*1.10).also(S(lambda p:-(p[:,1]-(.206-.55*np.clip(-p[:,2]+.05,0,.14))).astype(np.float32)),.008).disp(lambda p:(.0016*np.sin(p[:,2]*90+p[:,0]*50+vnoise(p,20)*3)).astype(np.float32));L.append(sculpt(bn,(-.13,.08,-.16),(.13,.32,.14),.005,1500,C['bandana'],d=CLOTH).bind(hd))
             kn=V(-.02,.115,-.142)
-            for j,(dx,dy) in enumerate(((-.05,-.045),(-.075,-.015),(-.03,-.075))): L.append(lock([kn,kn+V(dx*.5,dy*.3,-.022),kn+V(dx,dy,-.030-.01*j)],.015,.005,C['bandana'],None,8,c=kn+V(0,0,.1)).bind(hd))
+            for j,(dx,dy) in enumerate(((-.05,-.045),(-.075,-.015),(-.03,-.075))): L.append(lock([kn,kn+V(dx*.5,dy*.3,-.022),kn+V(dx,dy,-.030-.01*j)],.015,.005,C['bandana'],None,8,c=kn+V(0,0,.1),sw=.55).bind(hd))
     if C['flowers']:
         for i,a in enumerate(np.linspace(-2.5,2.5,21)):
             c=scalp(a,.62-.10*abs(a)/2.4,1.12)
@@ -243,5 +243,5 @@ def head(C,r,name):
     if C.get('earring'):
         for s in(1,-1): p=V(s*.098,.088,-.002);L+=[lathe([(0,-.014),(.0042,-.006),(.0032,.002),(0,.006)],8,C['earring'],e=.3).tf(p-V(0,.012,0)).bind(hd),ball_m(p,.0028,GOLD,8,m=1.).bind(hd)]
     for m in L: m.v=m.v*sc+H
-    for m in soft: m.v=m.v*sc+H;r.bind(m,['head','neck','chest'],2.4)
+    for m in soft: m.w=np.clip((.085-m.v[:,1])/.30,0,1)**1.25;m.v=m.v*sc+H;r.bind(m,['head','neck','chest'],2.4)
     return L+soft

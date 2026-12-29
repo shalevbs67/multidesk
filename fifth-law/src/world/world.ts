@@ -28,7 +28,7 @@ export class World {
     this.veg = new Vegetation(st, this.packs.trees, this.packs.ground, this.packs.nature, this.mats.leaf, this.mats.prop, this.mats.grass, this.mats.prop, this.col); this.veg.populate(); this.ambient = new Ambient(st, this.placed, this.packs.landmarks, this.mats.prop, this.mats.bird, this.fx); progress(1);
   }
   update(dt: number, player: Vector3) {
-    G.time += dt; updateAtmosphere(G.hour); const e = this.stage.camera.globalPosition; G.player[0] = player.x; G.player[1] = player.y; G.player[2] = player.z; G.player[3] = this.stage.q.grassDist;
+    G.time += dt; updateAtmosphere(G.hour); const e = this.stage.camera.globalPosition; if (dt > 0) { const k = 1 - Math.exp(-5 * dt), d = [player.x - G.player[0], player.y - G.player[1], player.z - G.player[2]], jump = Math.hypot(d[0], d[1], d[2]) > 3 + 60 * dt; for (let i = 0; i < 3; i++) G.run[i] += ((jump ? 0 : Math.max(-14, Math.min(14, d[i] / dt))) - G.run[i]) * k; G.wind[1] += ((this.outside ? 1 : .12) - G.wind[1]) * k; } G.player[0] = player.x; G.player[1] = player.y; G.player[2] = player.z; G.player[3] = this.stage.q.grassDist;
     this.stage.sync(); this.stage.cull(e); this.sky.update(); this.water.update(dt); if (this.outside) { this.terrain.update(e.x, e.z, this.stage.q.view); this.veg.update(player.x, player.z, player.y); } this.ambient.update(dt, e, player); this.fx.update(dt);
   }
 }
