@@ -38,6 +38,8 @@ export const BRIDGE = (() => { const P = spline(BR, 9), n = P.length - 1, L = [0
 export function bridgeAt(x: number, z: number) { if (x > -212 || x < -528 || z > -140 || z < -388) return null; let b = 1e9, o: { s: number; d: number; y: number; w: number; side: number } | null = null; for (let i = 0; i < BRIDGE.length - 1; i++) { const a = BRIDGE[i], c = BRIDGE[i + 1], dx = c.x - a.x, dz = c.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)), ex = x - a.x - dx * t, ez = z - a.z - dz * t, d = Math.hypot(ex, ez); if (d < b) { b = d; o = { s: lerp(a.s, c.s, t), d, y: lerp(a.y, c.y, t), w: lerp(a.w, c.w, t), side: Math.sign(ex * dz - ez * dx) || 1 }; } } return b < 14 ? o : null; }
 /** Point and heading at a distance along the bridge. */
 export const bridgePoint = (s: number) => { let i = 0; while (i < BRIDGE.length - 2 && BRIDGE[i + 1].s < s) i++; const a = BRIDGE[i], c = BRIDGE[i + 1], t = clamp((s - a.s) / (c.s - a.s)); return { x: lerp(a.x, c.x, t), y: lerp(a.y, c.y, t), z: lerp(a.z, c.z, t), w: lerp(a.w, c.w, t), yaw: Math.atan2(c.x - a.x, c.z - a.z), rise: Math.atan2(c.y - a.y, c.s - a.s) }; };
+/** Ground that a save may put the founder back on: both islands and the bridge between them. */
+export const onLand = (p: { x: number; z: number }) => Math.hypot(p.x, p.z) < 270 || Math.hypot(p.x - VERD.x, p.z - VERD.z) < 196 || (bridgeAt(p.x, p.z)?.d ?? 99) < 2.6;
 export const inVerdania = (x: number, z: number) => x < -400 && z < -200;
 /** The race track: a level oval west of the hills, close to the founder's house. */
 export const TRACK = { x: -190, z: 27, h: 14, a: 34, b: 17, w: 5.2 } as const;
@@ -58,10 +60,10 @@ export const cliffLine = (x: number) => 104 + 9 * noise2(x * 0.021, 2.2, 7) + 4 
 export const TERRACE = { x0: -34, x1: 25, z: 43.6, h: 17 } as const;
 const terrace = (h: number, x: number, z: number) => { const T = TERRACE, side = 1 - smooth(0, 13, Math.max(T.x0 - x, x - T.x1)), back = 1 - smooth(74, 92, z), front = smooth(T.z - 0.9 - 9 * (1 - side), T.z + 0.9, z); return lerp(h, T.h, side * back * front); };
 function verdHeight(x: number, z: number) {
-  const u = x - VERD.x, v = z - VERD.z, r = Math.hypot(u, v); if (r > 290) return -400; const edge = verdR(Math.atan2(v, u)) - r; if (edge < -24) return -400;
+  const u = x - VERD.x, v = z - VERD.z, r = Math.hypot(u, v); if (r > 290) return -400; const edge = verdR(Math.atan2(v, u)) - r; if (edge < -14) return -400;
   let h = 24 + fbm2(x * .0085, z * .0085, 3, 73) * 17 + fbm2(x * .036, z * .036, 3, 74) * 2 + 9 * (1 - smooth(18, 130, Math.hypot(x - VERD.tree[0], z - VERD.tree[1])));
   for (const k of ['town', 'glade', 'caps', 'range', 'nest', 'gate', 'tree'] as const) { const s = VERD[k]; if (Math.abs(x - s[0]) < s[3] * 2.4 && Math.abs(z - s[1]) < s[3] * 2.4) h = flat(h, x, z, s, s[3], s[3] * 2.3); }
-  if (edge < 15) h = lerp(h - 46, h, smooth(-9, 7, edge + noise2(x * .09, z * .09, 75) * 3.2)) - (1 - smooth(-24, -9, edge)) * 60;
+  if (edge < 15) h = lerp(h - 46, h, smooth(-9, 7, edge + noise2(x * .09, z * .09, 75) * 3.2));
   return h;
 }
 export function heightAt(x: number, z: number): number {

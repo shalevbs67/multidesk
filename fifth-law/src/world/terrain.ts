@@ -17,7 +17,7 @@ export class Terrain {
     this.worker = new Worker(new URL('./chunk.worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = e => { const f = this.jobs.get(e.data.id); this.jobs.delete(e.data.id); f?.(e.data); };
     for (const [a, b, c, d] of LAND) for (let z = c; z <= d; z++) for (let x = a; x <= b; x++) if (!this.tiles.has(x + ',' + z)) this.tiles.set(x + ',' + z, { x, z, busy: false, open: false, cells: Array.from({ length: K * K }, (_, i) => ({ cx: x * K + i % K, cz: z * K + (i / K | 0), lod: -1, want: -1, busy: false })) });
-    this.underside(0, 0, islandR); this.underside(VERD.x, VERD.z, verdR);
+    this.underside(0, 0, islandR); this.underside(VERD.x, VERD.z, verdR, 11);
   }
   private ask(o: { cx: number; cz: number; n: number; k?: number }, f: (d: any) => void) { this.jobs.set(++this.id, f); this.worker.postMessage({ id: this.id, ...o }); }
   private build(d: any, name: string) { const m = new Mesh(name, this.stage.scene), v = new VertexData(); v.positions = d.P; v.normals = d.Q; v.colors = d.C; v.indices = d.I; v.applyToMesh(m); m.hasVertexAlpha = false; m.material = this.mat; m.receiveShadows = true; m.isPickable = false; m.freezeWorldMatrix(); return m; }
@@ -36,9 +36,9 @@ export class Terrain {
   get count() { let n = 0; for (const t of this.tiles.values()) n += t.open ? t.cells.filter(c => c.mesh).length : t.big ? 1 : 0; return n; }
   get settled() { return this.jobs.size === 0 && [...this.tiles.values()].every(t => t.empty || (t.big && (!t.open || t.cells.every(c => c.empty || c.lod === c.want)))); }
   /** Hanging rock below a rim, seen from the air. */
-  private underside(X: number, Z: number, edge: (a: number) => number) {
+  private underside(X: number, Z: number, edge: (a: number) => number, flare = 0) {
     const A = 128, K = 14, P: number[] = [], I: number[] = [], C: number[] = [], N: number[] = [];
-    for (let k = 0; k <= K; k++) for (let a = 0; a <= A; a++) { const t = k / K, th = a / A * Math.PI * 2, c = Math.cos(th), s = Math.sin(th), R = edge(th) - 1, n = fbm2(c * 5 + 3, s * 5 + t * 3, 4, 31), r = (R + 3) * Math.pow(1 - t * 0.96, 0.62) * (1 + n * 0.16 * Math.sin(t * 3.1)) + (k ? 0 : 2); P.push(X + c * r, k ? -26 - t * 215 - Math.abs(n) * 50 * t : Math.max(heightAt(X + c * (R - 1), Z + s * (R - 1)) - 22, -34), Z + s * r); C.push(0, 0, 0.3, 0.95 - 0.35 * t); }
+    for (let k = 0; k <= K; k++) for (let a = 0; a <= A; a++) { const t = k / K, th = a / A * Math.PI * 2, c = Math.cos(th), s = Math.sin(th), R = edge(th) - 1, n = fbm2(c * 5 + 3, s * 5 + t * 3, 4, 31), r = (R + 3) * Math.pow(1 - t * 0.96, 0.62) * (1 + n * 0.16 * Math.sin(t * 3.1)) + (k ? flare * 1.3 * (1 - t) : 2 + flare * .3); P.push(X + c * r, k ? -26 - t * 215 - Math.abs(n) * 50 * t : Math.max(heightAt(X + c * (R - 1), Z + s * (R - 1)) - 22, -34), Z + s * r); C.push(0, 0, 0.3, 0.72 - 0.3 * t); }
     for (let k = 0; k < K; k++) for (let a = 0; a < A; a++) { const i = k * (A + 1) + a, j = i + A + 1; I.push(i, i + 1, j, i + 1, j + 1, j); }
     VertexData.ComputeNormals(P, I, N, { useRightHandedSystem: true }); const m = new Mesh('underside', this.stage.scene), v = new VertexData(); v.positions = P; v.indices = I; v.normals = N; v.colors = C; v.applyToMesh(m); m.hasVertexAlpha = false; m.material = this.mat; m.freezeWorldMatrix(); m.isPickable = false;
   }

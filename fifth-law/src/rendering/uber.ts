@@ -55,6 +55,9 @@ vC=color;
 #if defined(INSTANCESCOLOR)&&defined(INSTANCES)
 vIC=instanceColor;
 #endif
+#if defined(FL_LEAF)&&defined(VERTEXCOLOR)&&!defined(INSTANCES)
+vIC=vec4(color.rgb,1.0);
+#endif
 #ifdef UV1
 vX.xy=uv;
 #endif

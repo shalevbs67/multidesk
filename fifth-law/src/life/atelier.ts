@@ -7,11 +7,12 @@ import { heightAt } from '../world/layout';
 import { G } from '../rendering/globals';
 import { Spr } from '../rendering/fx';
 import { V3 } from '../core/math';
+import { type Wyrm, WYRM_NAME } from '../data/content';
 import { t } from '../localization/he';
 const A = LIFE.atelier, S = Math.sin(A.ry), C = Math.cos(A.ry), at = (x: number, z: number) => V3(A.x + x * C + z * S, 0, A.z - x * S + z * C);
 /** Where a dragon stands while it is being dressed: the open yard before the hall. */
 export const BAY = { x: at(0, 13).x, z: at(0, 13).z, r: 9 };
-type Who = 'aetherion' | 'aquaris';
+type Who = Wyrm;
 /** The dragon workshop: saddle cloth, wing colours and stencils painted by the player's own hand. */
 export class Atelier {
   open = false;
@@ -21,7 +22,7 @@ export class Atelier {
   offers(p: Vector3, add: Add) { if (this.open || !this.l.g.bonded || Math.hypot(p.x - A.x, p.z - A.z) > 6.5) return; add(1.3, t('atelier.enter'), () => void this.work()); }
   async work() {
     const l = this.l, g = l.g, s = l.s; if (this.open) return; this.open = true; try {
-      let who: Who = 'aetherion'; if (g.adv.j.s.aqua.trust >= 3 && g.adv.wyrm('aquaris')) { const id = await g.ui.choose(t('atelier.name'), t('atelier.who'), [{ id: 'aetherion', icon: 'dragon', name: t('creature.name') }, { id: 'aquaris', icon: 'dragon', name: t('aqua.name') }]); if (!id) return; who = id as Who; }
+      let who: Who = 'aetherion'; const K = g.adv.known(); if (K.length > 1) { const id = await g.ui.choose(t('atelier.name'), t('atelier.who'), K.map(w => ({ id: w, icon: 'dragon', name: t(WYRM_NAME[w]) }))); if (!id) return; who = id as Who; }
       const D = g.adv.wyrm(who)!, was: Look = { ...lookOf(s, who) }, yaw = A.ry + Math.PI, put = () => { D.leaving = false; D.place(BAY.x, BAY.z, heightAt(BAY.x, BAY.z) + 2, yaw); D.attend = false; D.drive.show = 1; };
       // wings are seen from above and behind, the flank from the side; the panel covers the right, so the dragon stands to the left of it
       const view = (k: Look) => { const o = V3(BAY.x, D.pos.y + 2.2, BAY.z), w = Math.sin(yaw), q = Math.cos(yaw), wide = innerWidth > innerHeight, r = (wide ? 19 : 26) * (.3 + .7 * Math.min(1, D.body.scale)), e = V3(o.x - w * r * .72, o.y + r * .72, o.z - q * r * .72), look = o.clone(), dx = look.x - e.x, dz = look.z - e.z, m = Math.hypot(dx, dz) || 1, off = wide ? r * .295 : 0; look.x -= dz / m * off; look.z += dx / m * off; if (!wide) look.y -= r * .19; g.cam.shot = { eye: e, look }; };

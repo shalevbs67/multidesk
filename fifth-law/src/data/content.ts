@@ -1,5 +1,10 @@
 import type { Family } from './spells';
 import type { P2 } from '../world/layout';
+import { VERDIAN_POWERS } from './verdania';
+/** The dragons that carry the founder. */
+export type Wyrm = 'aetherion' | 'aquaris' | 'verdian'; export const WYRMS: Wyrm[] = ['aetherion', 'aquaris', 'verdian'];
+/** Dictionary keys of their names. */
+export const WYRM_NAME: Record<Wyrm, string> = { aetherion: 'creature.name', aquaris: 'aqua.name', verdian: 'verdian.name' };
 /** Everything that can be found, earned, worn, built or raced. Pure data: names live in the dictionary under the same ids. */
 export type SlotId = 'robe' | 'cape' | 'head' | 'shoulders' | 'hand' | 'scales' | 'armor' | 'crown' | 'charm';
 export type Who = 'hero' | 'dragon' | 'home';
@@ -66,9 +71,9 @@ export const GEODES: P2[] = [[22, 20], [-23, 16], [64, 4], [92, 14], [-66, 8], [
 export const DRAFTS: [number, number, number, number, number][] = [[-22, 96, 5, 10, 60], [84, 62, 5, 10, 46], [-104, -60, 5, 6, 40], [2958, 28, 6, 50, 92], [3052, 24, 6, 50, 118], [3048, -36, 6, 50, 104], [2980, -66, 6, 50, 138]];
 /** Powers of a ridden dragon, one per spell slot. */
 export interface Power { id: string; key: 1 | 2 | 3 | 4; cost: number; cooldown: number; color: string; icon: string }
-export const POWERS: Record<'aetherion' | 'aquaris', Power[]> = {
+export const POWERS: Record<Wyrm, Power[]> = {
   aetherion: [{ id: 'light_breath', key: 1, cost: 12, cooldown: 0.7, color: '#ffe08a', icon: 'breath' }, { id: 'sky_dash', key: 2, cost: 16, cooldown: 1.6, color: '#9fe8ff', icon: 'dash' }, { id: 'wing_guard', key: 3, cost: 18, cooldown: 4, color: '#c4b6ff', icon: 'guard' }, { id: 'star_storm', key: 4, cost: 45, cooldown: 9, color: '#8fb8ff', icon: 'storm' }],
-  aquaris: [{ id: 'tide_breath', key: 1, cost: 10, cooldown: 0.5, color: '#58e0e6', icon: 'breath' }, { id: 'wave_dash', key: 2, cost: 14, cooldown: 1.4, color: '#7fc8ff', icon: 'dash' }, { id: 'pearl_guard', key: 3, cost: 20, cooldown: 4, color: '#ffc2d2', icon: 'guard' }, { id: 'moon_tide', key: 4, cost: 42, cooldown: 9, color: '#a6fff0', icon: 'storm' }] };
+  aquaris: [{ id: 'tide_breath', key: 1, cost: 10, cooldown: 0.5, color: '#58e0e6', icon: 'breath' }, { id: 'wave_dash', key: 2, cost: 14, cooldown: 1.4, color: '#7fc8ff', icon: 'dash' }, { id: 'pearl_guard', key: 3, cost: 20, cooldown: 4, color: '#ffc2d2', icon: 'guard' }, { id: 'moon_tide', key: 4, cost: 42, cooldown: 9, color: '#a6fff0', icon: 'storm' }], verdian: VERDIAN_POWERS };
 /** Daily request, the same for everyone on the same date. */
 export const DAILY: { id: string; on: 'break' | 'birds' | 'combo' | 'calm' | 'race' | 'care'; count: number }[] = [{ id: 'break', on: 'break', count: 4 }, { id: 'birds', on: 'birds', count: 2 }, { id: 'combo', on: 'combo', count: 3 }, { id: 'race', on: 'race', count: 1 }, { id: 'care', on: 'care', count: 2 }, { id: 'calm', on: 'calm', count: 1 }];
 export const DAILY_PAY = 15, SHARD = { crystal: 5, geode: 3, calm: 15 };
