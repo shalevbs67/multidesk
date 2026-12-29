@@ -1,10 +1,11 @@
+import { validFront, type FrontState } from './frontier';
 import { BUILDS, CRYSTAL_GIFTS, CRYSTALS, DAILY, DAILY_PAY, DEFAULT_ON, GROWTH, item, MEDAL_PAY, medalOf, needCount, type Need, PAIRS, RACES, SHARD, SIDES, type Side, type SlotId } from '../data/content';
 /** Everything beside the main chapter: treasures, requests, races, buildings and the second dragon. Pure logic, no rendering. */
 export type JEvent = 'talk' | 'pick' | 'cast' | 'combo' | 'break' | 'calm' | 'medal' | 'birds' | 'crystal' | 'race' | 'care';
 export interface SideState { need: number; hits: string[]; done: boolean }
 export interface JourneyState {
   shards: number; nectar: number; own: string[]; on: Partial<Record<SlotId, string>>; decor: string[]; crystals: string[]; side: Record<string, SideState>; best: Record<string, number>; builds: (string | null)[]; combos: string[]; calmed: number; broken: number;
-  /** water dragon: trust 0..3 (3 = bonded), care acts */ aqua: { trust: number; care: number }; rider: 'aetherion' | 'aquaris'; tips: string[]; daily: { day: string; n: number; done: boolean };
+  /** water dragon: trust 0..3 (3 = bonded), care acts */ aqua: { trust: number; care: number }; rider: 'aetherion' | 'aquaris'; tips: string[]; daily: { day: string; n: number; done: boolean }; /** the open world; missing in older saves */ front?: FrontState;
 }
 export const newJourney = (): JourneyState => ({ shards: 0, nectar: 1, own: Object.values(DEFAULT_ON), on: { ...DEFAULT_ON }, decor: [], crystals: [], side: {}, best: {}, builds: [null, null, null], combos: [], calmed: 0, broken: 0, aqua: { trust: 0, care: 0 }, rider: 'aetherion', tips: [], daily: { day: '', n: 0, done: false } });
 export type Note = { kind: 'side'; id: string; step: 'progress' | 'need' | 'done' } | { kind: 'gift'; id: string } | { kind: 'daily' } | { kind: 'grown'; stage: number } | { kind: 'pay'; n: number };
@@ -12,7 +13,7 @@ const num = (v: any) => typeof v === 'number' && Number.isFinite(v) && v >= 0, s
 export const validJourney = (j: any): j is JourneyState => !!j && num(j.shards) && num(j.nectar) && strs(j.own) && !!j.on && Object.values(j.on).every(x => typeof x === 'string') && strs(j.decor) && strs(j.crystals) && !!j.side && Object.values(j.side).every((s: any) => s && num(s.need) && strs(s.hits) && typeof s.done === 'boolean') && !!j.best && Object.values(j.best).every(num) && Array.isArray(j.builds) && j.builds.length === 3 && j.builds.every((b: any) => b === null || typeof b === 'string') && strs(j.combos) && num(j.calmed) && num(j.broken) && !!j.aqua && num(j.aqua.trust) && num(j.aqua.care) && ['aetherion', 'aquaris'].includes(j.rider) && strs(j.tips) && !!j.daily && typeof j.daily.day === 'string' && num(j.daily.n) && typeof j.daily.done === 'boolean';
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 export class Journey {
-  constructor(public s: JourneyState = newJourney()) {}
+  constructor(public s: JourneyState = newJourney()) { if (s.front && !validFront(s.front)) delete s.front; }
   owns(id: string) { return this.s.own.includes(id); }
   /** Adds an item once; an already owned gift turns into shards. */
   give(id: string, out: Note[] = []) { if (!item(id)) return out; if (this.owns(id)) { this.pay(10, out); return out; } this.s.own.push(id); out.push({ kind: 'gift', id }); return out; }

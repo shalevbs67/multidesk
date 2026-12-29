@@ -5,6 +5,8 @@ export const CHUNK = 64;
 export const islandR = (a: number) => 292 + 34 * noise2(Math.cos(a) * 1.7 + 5, Math.sin(a) * 1.7, 3) + 11 * noise2(Math.cos(a) * 6, Math.sin(a) * 6 + 9, 4);
 /** River control points: x, z, water level, half width. The jump from 47 to 7.4 is the great waterfall. */
 export const RIVER_TOP: number[][] = [[70, 262, 52.5, 4], [62, 214, 51.5, 5], [46, 170, 50.6, 5.5], [40, 138, 50, 5.5], [38, 116, 49.6, 5.5], [38, 104, 49.4, 6.5]];
+/** Middle of the lake; its floor drops there into a deep bowl. */
+export const LAKE = [-20, -150] as const;
 export const RIVER: number[][] = [[38, 92, 7.6, 13], [40, 74, 7.5, 9], [47, 48, 7.2, 6], [52, 18, 6.9, 5.2], [47, -14, 6.5, 5.5], [30, -46, 6.1, 6], [4, -78, 5.6, 6.5], [-14, -108, 5.1, 9], [-20, -150, 4.9, 42], [-14, -205, 4.8, 12], [-6, -250, 4.6, 8], [0, -292, 4.4, 8]];
 export const FALL = { x: 38, z0: 110, z1: 101, top: 49.4, bottom: 7.6, w: 8.6 };
 const spline = (P: number[][], n = 7) => { const o: number[][] = []; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(i - 1, 0)], b = P[i], c = P[i + 1], d = P[Math.min(i + 2, P.length - 1)]; for (let k = 0; k < n; k++) { const t = k / n; o.push(b.map((_, j) => j > 1 ? lerp(b[j], c[j], t * t * (3 - 2 * t)) : 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t))); } } o.push(P[P.length - 1]); return o; };
@@ -37,7 +39,7 @@ export function heightAt(x: number, z: number): number {
   if (up > 0) { const hi = 52 + fbm2(x * 0.011, z * 0.011, 4, 9) * 15 + smooth(175, 285, z) * 26 * (0.6 + 0.6 * noise2(x * 0.02, 4, 10)) + smooth(110, 230, Math.abs(x)) * 14; const pass = Math.exp(-(((x + 1) / 25) ** 2)); /* a low pass behind the gate keeps the sky castle in view from the plaza */ h = lerp(h, lerp(hi, 25 + 0.02 * (z - 104) + 3 * noise2(x * 0.05, z * 0.05, 14), pass), Math.pow(up, 0.8)); }
   const top = z > 104, [d, w, lvl] = riverAt(x, z);
   if (d < w + 16 && (!top || z > cl - 4 || Math.abs(x - 38) < 12)) {
-    const bank = Math.max(h, lvl + 0.55), depth = 1.3 + Math.min(w, 20) * 0.07 + (w > 20 ? 2.2 * (1 - smooth(0, w, d)) : 0), k = smooth(w * 0.5, w + (up > 0.2 ? 3 : 7), d);
+    const bank = Math.max(h, lvl + 0.55), depth = 1.3 + Math.min(w, 20) * 0.07 + (w > 20 ? 2.2 * (1 - smooth(0, w, d)) + 5.5 * (1 - smooth(8, 30, Math.hypot(x - LAKE[0], z - LAKE[1]))) : 0), k = smooth(w * 0.5, w + (up > 0.2 ? 3 : 7), d);
     h = lerp(lvl - depth, d > w ? bank : Math.min(bank, lvl + 0.9), k);
   }
   if (edge < 15) h = lerp(h - 46, h, smooth(-9, 7, edge + noise2(x * 0.09, z * 0.09, 12) * 3.2)) - (1 - smooth(-24, -9, edge)) * 60; // rim breaks off into the clouds

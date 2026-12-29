@@ -16,13 +16,13 @@ class Paint {
 }
 /** Rigid pieces hang on joints; cloth and scales are repainted. One set for the founder, one shared by both dragons. */
 export class Wardrobe {
-  private robe: Paint; private scales = new Map<Model, Paint>(); private worn = new Map<string, Mesh[]>(); weapon: Item | null = null; private wm: Mesh | null = null; private inHand = false; /** seconds the weapon stays drawn */ drawn = 0; private swing = 0; private combo = 0; busy = 0;
+  private robe: Paint; private scales = new Map<Model, Paint>(); private worn = new Map<string, Mesh[]>(); weapon: Item | null = null; /** builds the blade assembled in the glassworks */ custom: (() => Mesh) | null = null; private wm: Mesh | null = null; private inHand = false; /** seconds the weapon stays drawn */ drawn = 0; private swing = 0; private combo = 0; busy = 0;
   constructor(private w: World, private pack: Pack, private hero: Humanoid, private cloak: Cloak) { this.robe = new Paint(hero.model, .7, .94); }
   private mount(m: Model, id: string, tag: string) { const key = tag + id; if (this.worn.has(key)) { for (const x of this.worn.get(key)!) x.setEnabled(true); return; } const L: Mesh[] = []; for (const name of this.pack.proto.keys()) { const [n, joint] = name.split('@'); if (n !== id || !m.joints[joint]) continue; const x = this.pack.clone(name, this.w.mats.prop); x.parent = m.joints[joint]; x.alwaysSelectAsActiveMesh = true; this.w.stage.cast(x); L.push(x); } this.worn.set(key, L); }
   private off(tag: string, keep: string[]) { for (const [k, L] of this.worn) if (k.startsWith(tag) && !keep.includes(k.slice(tag.length))) for (const x of L) x.setEnabled(false); }
-  dress(on: On) {
+  dress(on: On, again = false) {
     this.robe.apply(item(on.robe ?? '')?.dye); const c = item(on.cape ?? '')?.cape; if (c) this.cloak.colours(c); const L = [on.head, on.shoulders].filter(Boolean) as string[]; this.off('h:', L); for (const id of L) this.mount(this.hero.model, id, 'h:');
-    const w = item(on.hand ?? '') ?? null; if (w !== this.weapon) { this.weapon = w; if (this.wm) { this.w.stage.uncast(this.wm); this.wm.dispose(); this.wm = null; } if (w) { this.wm = this.pack.clone(w.mesh + '@hand', this.w.mats.prop); this.wm.alwaysSelectAsActiveMesh = true; this.w.stage.cast(this.wm); this.inHand = true; this.place(false); } }
+    const w = item(on.hand ?? '') ?? null; if (w !== this.weapon || (again && w)) { this.weapon = w; if (this.wm) { this.w.stage.uncast(this.wm); this.wm.dispose(); this.wm = null; } if (w) { this.wm = w.id === 'sword_glass' && this.custom ? this.custom() : this.pack.clone((w.id === 'sword_glass' ? 'sword_dawn' : w.mesh) + '@hand', this.w.mats.prop); this.wm.alwaysSelectAsActiveMesh = true; this.w.stage.cast(this.wm); this.inHand = true; this.place(false); } }
   }
   /** Sheathed on the back or hip, or gripped in the right hand. */
   private place(hand: boolean) { const m = this.wm, w = this.weapon; if (!m || !w || hand === this.inHand) return; this.inHand = hand; const J = this.hero.model.joints; m.rotationQuaternion = null; if (hand) { m.parent = J.handR; m.position.set(-.045, -.065, .01); m.rotation.set(Math.PI / 2, 0, 0); } else if (w.kind === 'staff') { m.parent = J.chest; m.position.set(.03, -.12, -.235); m.rotation.set(.06, 0, .52); } else { m.parent = J.hips; m.position.set(.205, .05, .06); m.rotation.set(Math.PI + .62, 0, .10); } }

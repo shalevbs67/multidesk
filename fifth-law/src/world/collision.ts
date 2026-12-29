@@ -2,7 +2,7 @@ import { ALL_ISLES, heightAt, isleHeight } from './layout';
 export interface Circle { x: number; z: number; r: number; y0: number; y1: number }
 export interface Box { x: number; z: number; hx: number; hz: number; a: number; y0: number; y1: number }
 /** Walkable surface patch: returns height or null when outside. */
-export interface Platform { x: number; z: number; r: number; h: (x: number, z: number) => number | null }
+export interface Platform { x: number; z: number; r: number; h: (x: number, z: number, top: number) => number | null }
 const CELL = 16;
 /** Heightfields + cylinders + oriented boxes in a spatial hash. Deliberately small: no physics engine needed. */
 export class Collision {
@@ -17,7 +17,7 @@ export class Collision {
   ground(x: number, z: number, y: number, step = 0.55) {
     let g = heightAt(x, z); if (g > y + 40) g = heightAt(x, z);
     for (const I of ALL_ISLES) if (Math.abs(x - I.x) < I.r && Math.abs(z - I.z) < I.r) { const h = isleHeight(I, x, z); if (h > g && h <= y + Math.max(step, 2)) g = h; }
-    for (const p of this.platforms) if (Math.abs(x - p.x) < p.r && Math.abs(z - p.z) < p.r) { const h = p.h(x, z); if (h !== null && h > g && h <= y + step) g = h; }
+    for (const p of this.platforms) if (Math.abs(x - p.x) < p.r && Math.abs(z - p.z) < p.r) { const h = p.h(x, z, y + step); if (h !== null && h > g && h <= y + step) g = h; }
     return g;
   }
   /** Pushes a vertical capsule out of obstacles; mutates p and reports contact. */

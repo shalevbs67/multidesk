@@ -3,7 +3,7 @@ import { clamp, lerp, smooth } from '../core/math';
 /** Per-frame values shared by every shader in the game. One writer (Atmosphere), many readers. */
 export const MAX_LIGHTS = 6;
 export const G = {
-  time: 0, hour: 9.2, night: 0,
+  time: 0, hour: 9.2, night: 0, /** 0..1: the camera is below the water */ under: 0,
   sun: new Vector3(0, 1, 0), sunCol: new Vector3(1, 1, 1), sky: new Vector3(), ground: new Vector3(), horizon: new Vector3(), zenith: new Vector3(), glow: new Vector3(),
   /** x: density, y: height falloff, z: max amount, w: emissive boost */
   fog: [0.00112, 0.012, 0.93, 1] as number[],
@@ -33,7 +33,9 @@ export function updateAtmosphere(hour: number) {
   const day = hour > 5.6 && hour < 19.7, p = day ? (hour - 5.6) / 14.1 : ((hour + (hour < 12 ? 24 : 0)) - 19.7) / 9.9, ang = p * Math.PI, el = 0.24 + 0.62 * Math.sin(ang);
   const dip = clamp(Math.min(Math.abs(hour - 5.6), Math.abs(hour - 19.7)) / 0.5, 0.05, 1); G.sunCol.scaleInPlace(dip * 0.62);
   G.sun.set(-Math.cos(ang) * 0.95, el, -0.30 - 0.16 * Math.sin(ang)).normalize();
-  G.night = Math.max(1 - smooth(5, 6.8, hour), smooth(18.6, 20.4, hour)); G.fog[3] = 1 + G.night * 0.8;
+  G.night = Math.max(1 - smooth(5, 6.8, hour), smooth(18.6, 20.4, hour)); G.fog[3] = 1 + G.night * 0.8; G.fog[0] = 0.00112; G.fog[2] = 0.93;
+  // below the surface: blue-green haze close by, light only from above
+  const u = G.under; if (u > 0) { const d = 0.35 + 0.65 * (1 - G.night), to = (v: Vector3, r: number, g: number, b: number) => v.set(lerp(v.x, r * d, u), lerp(v.y, g * d, u), lerp(v.z, b * d, u)); to(G.horizon, 0.05, 0.36, 0.44); to(G.zenith, 0.10, 0.52, 0.62); to(G.glow, 0.10, 0.30, 0.30); to(G.sky, 0.20, 0.50, 0.58); to(G.ground, 0.06, 0.22, 0.28); G.sunCol.set(G.sunCol.x * (1 - 0.62 * u), G.sunCol.y * (1 - 0.25 * u), G.sunCol.z * (1 - 0.10 * u)); G.fog[0] = lerp(0.00112, 0.042, u); G.fog[2] = lerp(0.93, 0.985, u); }
 }
 /** Shared GLSL: sky colour toward a direction, used by the dome, fog, water and metal reflections. */
 export const SKY_GLSL = `
