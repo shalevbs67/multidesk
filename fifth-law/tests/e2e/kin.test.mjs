@@ -1,0 +1,56 @@
+// The twin towns: the fire, the room in the tree, the market, three growing quarters with their trials, the council, the ring and the fair, played through the prompts and menus a person uses.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { open } from './kit.mjs';
+let G; const run = (f, a) => G.run(f, a);
+before(async () => {
+  G = await open(); await G.begin(); await run(async () => {
+    const g = fifthLaw; await g.adv.prepare(); await g.adv.front.load(); g.adv.j.s.tips.push('done'); g.log.state.step = 9; window.F = g.adv.front; window.S = F.settle; F.more.seen = true; F.sync(); window.K = F.kin; window.said = []; window.answers = []; window.menus = [];
+    g.ui.choose = async (title, sub, l) => { menus.push({ title, sub, l }); const w = answers.shift(); return typeof w === 'function' ? w(l) : w ?? null; }; g.ui.say = async (n, L) => { said.push([n, ...L]); }; S.chat = async (n, name, L) => { said.push([name, ...L]); };
+    window.rest = ms => new Promise(r => setTimeout(r, ms)); window.put = (x, z, y = 60) => { g.player.teleport(g.player.pos.clone().set(x, g.world.col.ground(x, z, y, 0) + .02, z)); kit.wait(.6); }; window.H = (await import('/src/world/layout.ts')).heightAt; window.low = (x, z) => put(x, z, H(x, z) + 1.2);
+    window.act = async word => { const all = []; g.adv.offers(g.player.pos, all); const o = all.map(a => a[1]).find(a => a.text.includes(word)); if (!o) return null; o.run(); await rest(40); kit.wait(.2); return o.text; };
+    window.spot = (id, u, v) => { const p = PL.find(q => q.id === id), s = Math.sin(p.ry), c = Math.cos(p.ry); return [p.x + u * c + v * s, p.z - u * s + v * c]; }; window.DK = await import('/src/data/kin.ts'); window.PL = DK.PLACES; window.RK = await import('/src/quests/kin.ts'); g.setHour(10); });
+});
+after(async () => { await G.close(); });
+test('bread and salt from home open the friendship', async () => {
+  const r = await run(async () => { const o = {}; o.t0 = K.task()?.at.x; low(-605.9, -424.9); o.sit = await act('לשבת ליד האש'); o.t1 = K.task()?.title; const b = fifthLaw.npcs.find(n => n.def.id === 'baker'); put(b.pos.x + 1.6, b.pos.z, b.pos.y + 1); o.bag = await act('לחם ומלח'); o.t2 = K.task()?.title; low(-605.9, -424.9); answers = ['a', 'a', 'b']; o.rite = await act('לשבת ליד האש'); await rest(200); return { ...o, met: K.s.met, bond: K.s.bond, goods: K.s.goods, guest: K.live.has('guest'), council: K.live.has('council'), left: answers.length }; });
+  assert.ok(r.sit && r.bag && r.rite, JSON.stringify(r)); assert.ok(r.t0 && r.t1 !== r.t2); assert.ok(r.met && r.bond === 2 && r.guest && !r.council && r.left === 0, JSON.stringify(r)); assert.equal(r.goods.seed + r.goods.resin + r.goods.wood, 2);
+});
+test('the room in the tree: stairs that can be walked, sleep and a page', async () => {
+  const r = await run(async () => { const g = fifthLaw, o = {}, foot = spot('guest', 0, 7.2), door = spot('guest', 0, 2.6), bed = spot('guest', -1.2, 1.1); low(...foot); o.y0 = g.player.pos.y; o.up = kit.walk(...door, .4, 8); o.y1 = g.player.pos.y; kit.walk(...bed, .5, 5); const n = K.s.bond; g.rest = async () => { F.s.day++; }; o.sleep = await act('לישון בחדר'); await rest(60); o.gain = K.s.bond - n; low(-608.5, -418.5); o.page = await act('להתבונן'); await rest(80); o.pages = K.s.leaves; o.text = said.at(-1)?.length; return o; });
+  assert.ok(r.up > 0 && r.y1 - r.y0 > 1.4, JSON.stringify(r)); assert.ok(r.sleep); assert.equal(r.gain, 1); assert.deepEqual(r.pages, ['seeds']); assert.ok(r.text >= 2);
+});
+test('every page of both lands can be reached and read', async () => {
+  const r = await run(async () => { const g = fifthLaw, miss = []; S.s.lots.arch = 0; const old = structuredClone(K.s); K.s.grown = { crown: 4, root: 4, bloom: 4 }; K.s.leaves = []; K.sync(); for (const l of DK.LEAVES) { put(l.x, l.z, (l.y ?? H(l.x, l.z)) + .6); const t = await act('להתבונן'); await rest(20); if (!t || !K.s.leaves.includes(l.id)) miss.push(l.id); } const n = K.s.leaves.length; Object.assign(K.s, old); K.sync(); return { miss, n }; });
+  assert.deepEqual(r, { miss: [], n: 20 });
+});
+test('the cart brings forest goods and the elder grows the quarters', async () => {
+  const r = await run(async () => { const o = {}; K.s.bond = 7; K.warm(1); answers = ['resin']; await K.askBack(); K.unload(1); o.resin = K.s.goods.resin; K.s.goods = { seed: 30, resin: 30, wood: 30 }; for (const q of ['crown', 'root', 'bloom']) { low(-605.9, -424.9); answers = ['plan', q]; await act('לשבת ליד האש'); await rest(80); } kit.wait(3); o.grown = { ...K.s.grown }; o.live = ['root1', 'board', 'bloom1'].every(i => K.live.has(i)); o.decks = K.deck.length; o.planks = K.planks.length; o.high = Math.abs(K.deck[0].m.position.y - 27.4) < .01; K.s.bond = 60; answers = []; for (let i = 0; i < 9; i++) { K.s.goods = { seed: 40, resin: 40, wood: 40 }; answers.push(['crown', 'root', 'bloom'][i % 3]); await K.plan(); } o.all = { ...K.s.grown }; o.places = K.live.size; kit.wait(3); return o; });
+  assert.ok(r.resin >= 4, JSON.stringify(r)); assert.deepEqual(r.grown, { crown: 1, root: 1, bloom: 1 }); assert.ok(r.live && r.decks === 2 && r.planks > 0 && r.high, JSON.stringify(r)); assert.deepEqual(r.all, { crown: 4, root: 4, bloom: 4 }); assert.equal(r.places, 15);
+});
+test('the hanging village is climbed on foot, from the grass to the lookout, light after light', async () => {
+  const r = await run(async () => {
+    const g = fifthLaw, P = g.player, D = DK.DECKS, ry = DK.STAIR.ry, at = (x, z, r = .45, m = 8) => kit.walk(x, z, r, m), T = K.trials; low(D[0].x + Math.sin(ry) * 9.6, D[0].z + Math.cos(ry) * 9.6); const o = { y: [], bad: 0 }; if (at(D[0].x + Math.sin(ry) * 2, D[0].z + Math.cos(ry) * 2) < 0) o.bad++; o.y.push(P.pos.y); o.go = await act('מסלול הצמרות'); o.hud = !!K.hud;
+    for (let i = 1; i < 7; i++) { const a = D[i - 1], b = D[i], u = Math.atan2(b.x - a.x, b.z - a.z), w = Math.atan2(P.pos.x - a.x, P.pos.z - a.z); let d = u - w; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; const n = Math.ceil(Math.abs(d) / .6); for (let k = 1; k <= n; k++) if (at(a.x + Math.sin(w + d * k / n) * 2.1, a.z + Math.cos(w + d * k / n) * 2.1, .5, 4) < 0) o.bad++; if (at(b.x - Math.sin(u) * b.r * .72, b.z - Math.cos(u) * b.r * .72) < 0) o.bad++; o.y.push(P.pos.y); } o.done = !T.run; o.won = K.s.won.run; o.best = K.s.best; return o; });
+  assert.equal(r.bad, 0, JSON.stringify(r)); [27.4, 29.4, 31.5, 33.5, 35.7, 37.9, 40.4].forEach((y, i) => assert.ok(Math.abs(r.y[i] - y) < .25, `deck ${i}: ${r.y[i]}`)); assert.ok(r.go && r.hud && r.done && r.won >= 1 && r.best > 0, JSON.stringify(r));
+});
+test('the root board and the flower row are solved by hand', async () => {
+  const r = await run(async () => {
+    const o = {}, T = K.trials; low(-640, -495.6); o.go = await act('לוח השורשים'); let turns = 0; const b = T.b, n = b.n, N = n * n, D = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+    // finds turns for every tile so that all arms meet, then walks to each tile and turns it
+    const L = b.arms.map(a => { const s = new Set(); let q = a; for (let i = 0; i < 4; i++) { s.add(q); q = RK.spin(q); } return [...s]; }), pick = []; const fit = i => { if (i === N) return RK.solved({ n, src: b.src, arms: pick }); const x = i % n, z = (i / n) | 0; for (const a of L[i]) { if ((x === 0 && a & 8) || (z === 0 && a & 4) || (x === n - 1 && a & 2) || (z === n - 1 && a & 1)) continue; if (x && !!(a & 8) !== !!(pick[i - 1] & 2)) continue; if (z && !!(a & 4) !== !!(pick[i - n] & 1)) continue; pick[i] = a; if (fit(i + 1)) return true; } return false; }; o.solvable = fit(0); const goal = [...pick];
+    for (let i = 0; i < N && T.b; i++) { const p = T.spot(i, n); if (kit.walk(p.x, p.z, .25, 6) < 0) o.stuck = i; for (let k = 0; k < 4 && T.b && T.b.arms[i] !== goal[i]; k++) { if (!await act('לסובב את השורש')) o.noturn = i; turns++; } } o.turns = turns; o.board = K.s.won.board; o.done = !T.b;
+    const lamp = T.place(-1); low(lamp.x + 1.2, lamp.z + 1); o.row = await act('שורת הפרחים'); await rest(40); const w = T.w; o.clues = menus.at(-1).l.map(c => c.name); const want = RK.perms([...w.now]).find(p => RK.holds(w.clues, p)); for (let i = 0; i < want.length && T.w; i++) { const j = w.now.indexOf(want[i]); if (j === i) continue; for (const k of [j, i]) { const p = T.place(k); low(p.x + .35 * 0, p.z + 1.1); if (!await act(k === j ? 'להרים' : 'להחליף')) o.nopick = k; } } o.rowWon = K.s.won.row; o.rowDone = !T.w; return o; });
+  assert.ok(r.go && r.solvable && r.done, JSON.stringify(r)); assert.equal(r.board, 1); assert.equal(r.stuck, undefined); assert.ok(r.row && r.clues.length >= 2, JSON.stringify(r)); assert.ok(r.rowDone && r.rowWon === 1, JSON.stringify(r));
+});
+test('the council, the envoys, home plants, the ring and the fair', async () => {
+  const r = await run(async () => {
+    const g = fifthLaw, o = {}, q = spot('council', .4, 2.6); low(...q); answers = ['wamber']; o.sit = await act('לשבת במועצה'); await rest(80); o.light = K.s.pacts.light; o.lamps = K.bits.length; answers = ['envoy', 'builder']; low(...q); await act('לשבת במועצה'); await rest(80); o.envoy = K.s.envoy; kit.wait(2); o.near = K.near.map(x => x.job.id);
+    K.s.goods = { seed: 20, resin: 20, wood: 20 }; answers = ['+meadow', '+lamps', '+arch']; await K.plan(); o.home = [...K.s.home]; S.s.mine.ore[0] = 40; g.adv.j.s.shards = 200; low(-201, -135); o.e = await act('אלינדור'); low(-533, -389); o.v = await act('ורדניה'); kit.wait(3); o.ring = RK.ring(K.s);
+    g.setHour(20); F.s.day += 1; low(-628, -447.6); kit.wait(8); o.fair = K.fair; o.dancers = K.ringed.length; const pay = g.adv.j.s.shards, nect = g.adv.j.s.nectar; o.join = await act('להצטרף לריקוד'); o.pay = g.adv.j.s.shards - pay; o.nectar = g.adv.j.s.nectar - nect; kit.wait(8); o.again = await act('להצטרף לריקוד'); o.pay2 = g.adv.j.s.shards - pay; g.setHour(12); kit.wait(2); o.after = K.ringed.length + g.npcs.filter(n => n.post && n.def.id.startsWith('v_')).length; return o; });
+  assert.ok(r.sit && r.light === 'amber' && r.lamps > 0, JSON.stringify(r)); assert.equal(r.envoy, 'builder'); assert.ok(r.near.includes('envoy') && r.near.length <= 8, JSON.stringify(r)); assert.deepEqual(r.home, ['meadow', 'lamps', 'arch']); assert.ok(r.e && r.v && r.ring && r.fair && r.join && r.pay === 25 && r.nectar === 2 && r.pay2 === 25, JSON.stringify(r)); assert.ok(r.dancers > 1); assert.equal(r.after, 0);
+});
+test('everything is saved, comes back the same, and leaves nothing in the air when it is gone', async () => {
+  const r = await run(async () => { const g = fifthLaw, o = {}; const a = JSON.stringify(K.s); await g.saveTo('manual'); await rest(100); const s = await g.store.raw('manual'); o.saved = JSON.stringify(s ?? {}).includes('twin'); F.sync(); kit.wait(1); o.same = JSON.stringify(K.s) === a; o.live = K.live.size; o.decks = K.deck.length; o.home = K.homely.length; K.s.grown.crown = 0; K.s.grown.root = 0; K.sync(); o.less = K.live.size; o.air = g.world.col.ground(-650, -423, 60, 0) < 28; return o; });
+  assert.ok(r.same && r.saved, JSON.stringify(r)); assert.equal(r.live, 15); assert.equal(r.decks, 7); assert.equal(r.home, 3); assert.equal(r.less, 10); assert.ok(r.air, 'no floor is left in the air'); assert.deepEqual(G.errors, []);
+});
