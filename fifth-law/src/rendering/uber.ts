@@ -12,19 +12,20 @@ import { G, MAX_LIGHTS, SKY_GLSL } from './globals';
 
 export type Kind = 'prop' | 'char' | 'ink' | 'terrain' | 'leaf' | 'grass';
 const TEX: Record<Kind, string[]> = { prop: ['mats', 'soil'], char: ['detail'], ink: [], terrain: ['mats', 'grass', 'soil'], leaf: ['leaves'], grass: [] };
-class FLDefines extends MaterialDefines { FL_PROP = false; FL_CHAR = false; FL_INK = false; FL_TERRAIN = false; FL_LEAF = false; FL_GRASS = false; FL_WAVE = false; }
+class FLDefines extends MaterialDefines { FL_PROP = false; FL_CHAR = false; FL_INK = false; FL_TERRAIN = false; FL_LEAF = false; FL_GRASS = false; FL_WAVE = false; FL_DECAL = false; }
 
 /** The one surface shader of the game: painted detail + cel ramp + rim + local magic lights + atmosphere.
  *  Rides on StandardMaterial so skinning, instancing and cascaded shadows come from the engine. */
 export class FLPlugin extends MaterialPluginBase {
-  constructor(mat: StandardMaterial, public kind: Kind, private tex: BaseTexture[], private wave: boolean) { super(mat, 'FL', 90, new FLDefines() as any, false, false); this._pluginManager._addPlugin(this); this._enable(true); }
+  constructor(mat: StandardMaterial, public kind: Kind, private tex: BaseTexture[], private wave: boolean, decal: FLPlugin['decal'] = null) { super(mat, 'FL', 90, new FLDefines() as any, false, false); this.decal = decal; this._pluginManager._addPlugin(this); this._enable(true); }
+  /** a painted sign on a dragon: 16 by 12 cells laid over the resting body */ decal: { tex: BaseTexture; c: number[]; sides: boolean } | null = null;
   getClassName() { return 'FLPlugin'; }
   isCompatible(l: ShaderLanguage) { return l === ShaderLanguage.GLSL; }
-  prepareDefinesBeforeAttributes(d: any) { d._needUVs = true; d.FL_PROP = this.kind === 'prop'; d.FL_CHAR = this.kind === 'char'; d.FL_INK = this.kind === 'ink'; d.FL_TERRAIN = this.kind === 'terrain'; d.FL_LEAF = this.kind === 'leaf'; d.FL_GRASS = this.kind === 'grass'; d.FL_WAVE = this.wave; }
+  prepareDefinesBeforeAttributes(d: any) { d._needUVs = true; d.FL_PROP = this.kind === 'prop'; d.FL_CHAR = this.kind === 'char'; d.FL_INK = this.kind === 'ink'; d.FL_TERRAIN = this.kind === 'terrain'; d.FL_LEAF = this.kind === 'leaf'; d.FL_GRASS = this.kind === 'grass'; d.FL_WAVE = this.wave; d.FL_DECAL = !!this.decal; }
   isReadyForSubMesh(_d: MaterialDefines, _s: Scene, _e: AbstractEngine, _m: SubMesh) { return this.tex.every(t => t.isReadyOrNotBlocking()); }
-  getSamplers(s: string[]) { TEX[this.kind].forEach(n => s.push('t_' + n)); }
+  getSamplers(s: string[]) { TEX[this.kind].forEach(n => s.push('t_' + n)); if (this.decal) s.push('t_decal'); }
   getUniforms() {
-    const u: [string, number, string][] = [['flSun', 4, 'vec4'], ['flSunCol', 4, 'vec4'], ['flAmbS', 4, 'vec4'], ['flAmbG', 4, 'vec4'], ['flHor', 4, 'vec4'], ['flZen', 4, 'vec4'], ['flGlow', 4, 'vec4'], ['flFog', 4, 'vec4'], ['flWind', 4, 'vec4'], ['flGust', 4, 'vec4'], ['flPl', 4, 'vec4'], ['flRun', 4, 'vec4']];
+    const u: [string, number, string][] = [['flSun', 4, 'vec4'], ['flSunCol', 4, 'vec4'], ['flAmbS', 4, 'vec4'], ['flAmbG', 4, 'vec4'], ['flHor', 4, 'vec4'], ['flZen', 4, 'vec4'], ['flGlow', 4, 'vec4'], ['flFog', 4, 'vec4'], ['flWind', 4, 'vec4'], ['flGust', 4, 'vec4'], ['flPl', 4, 'vec4'], ['flRun', 4, 'vec4']]; if (this.decal) u.push(['flDecal', 4, 'vec4']);
     return { ubo: [...u.map(([name, size, type]) => ({ name, size, type })), { name: 'flLP', size: 4, type: 'vec4', arraySize: MAX_LIGHTS }, { name: 'flLC', size: 4, type: 'vec4', arraySize: MAX_LIGHTS }],
       vertex: u.map(([n, , t]) => `uniform ${t} ${n};`).join('\n'), fragment: u.map(([n, , t]) => `uniform ${t} ${n};`).join('\n') + `\nuniform vec4 flLP[${MAX_LIGHTS}];uniform vec4 flLC[${MAX_LIGHTS}];` };
   }
@@ -32,7 +33,7 @@ export class FLPlugin extends MaterialPluginBase {
     const v = (n: string, a: { x: number; y: number; z: number }, w = 0) => u.updateFloat4(n, a.x, a.y, a.z, w), q = (n: string, a: number[]) => u.updateFloat4(n, a[0], a[1], a[2], a[3]);
     v('flSun', G.sun, G.time); v('flSunCol', G.sunCol, G.night); v('flAmbS', G.sky); v('flAmbG', G.ground); v('flHor', G.horizon); v('flZen', G.zenith); v('flGlow', G.glow);
     q('flFog', G.fog); q('flWind', G.wind); q('flGust', G.gust); q('flPl', G.player); q('flRun', G.run); u.updateArray('flLP', G.lp as any); u.updateArray('flLC', G.lc as any);
-    TEX[this.kind].forEach((n, i) => u.setTexture('t_' + n, this.tex[i]));
+    TEX[this.kind].forEach((n, i) => u.setTexture('t_' + n, this.tex[i])); if (this.decal) { u.setTexture('t_decal', this.decal.tex); u.updateFloat4('flDecal', this.decal.c[0], this.decal.c[1], this.decal.c[2], this.decal.sides ? 1 : 0); }
   }
   getCustomCode(type: string): Record<string, string> {
     if (type === 'vertex') return {
@@ -75,7 +76,7 @@ vX.zw=uv2;
 if(vX.z>0.003){float k=vX.z,t=flSun.w;vec3 r=flTrail(worldPos.xyz);float v=length(r);vec3 o=flWindAt(worldPos.xyz,k*0.085)-r*k*0.026;float f=sin(t*(4.5+v*0.9)-worldPos.y*16.0+worldPos.x*7.0)*(0.007+0.0016*v)*k;o.x+=f;o.z-=f*0.7;o.y+=dot(o,o)*0.9;worldPos.xyz+=o;}
 #endif`,
     };
-    const samplers = TEX[this.kind].map(n => n === 'mats' ? 'precision highp sampler2DArray;uniform sampler2DArray t_mats;' : `uniform sampler2D t_${n};`).join('');
+    const samplers = TEX[this.kind].map(n => n === 'mats' ? 'precision highp sampler2DArray;uniform sampler2DArray t_mats;' : `uniform sampler2D t_${n};`).join('') + (this.decal ? 'uniform sampler2D t_decal;' : '');
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `varying vec4 vC;varying vec4 vX;varying vec3 vR;varying vec3 vRN;varying vec4 vIC;varying vec2 vM;varying vec3 vT0;varying vec3 vT1;varying float vS;${samplers}vec3 flN;${SKY_GLSL}
 #if defined(FL_PROP)||defined(FL_TERRAIN)
@@ -110,6 +111,10 @@ if(li>=0.0&&li<12.0){
 if(met<0.1&&emi<0.1){float g1=texture2D(t_soil,vPositionW.xz*0.043+vPositionW.y*0.031).g,g2=texture2D(t_soil,vPositionW.zy*0.11+vPositionW.x*0.05).g;alb*=0.80+0.40*mix(g1,g2,0.4);alb=mix(alb,alb*vec3(1.10,0.98,0.84),smoothstep(0.35,0.7,g1)*0.5);}
 #elif defined(FL_CHAR)
 alb=sq(vC.rgb)*vIC.rgb;ao=vC.a;emi=vX.x;met=vX.y;float dk=vX.w,scl=0.0;vec3 rn=normalize(vRN);bool skin=dk>0.08&&dk<0.2,hairy=dk>0.3&&dk<0.45,lea=dk>0.55&&dk<0.7,clo=dk>0.7&&dk<0.94;
+#ifdef FL_DECAL
+{vec2 q;float on=0.0;if(flDecal.w<0.5){q=vec2((abs(vR.x)-0.95)/4.55,(0.82-vR.z)/3.3);on=step(vX.y,0.5)*step(vX.w,0.5);}else{q=vec2((vR.z+0.98)/1.80,(2.42-vR.y)/1.35);on=smoothstep(0.25,0.45,abs(rn.x))*step(abs(vR.x),0.95)*step(vX.y,0.5)*(1.0-step(0.7,dk)*step(dk,0.8));}
+q.x=flDecal.w<0.5?q.x:1.0-q.x;on*=step(0.0,q.x)*step(q.x,1.0)*step(0.0,q.y)*step(q.y,1.0);float s=texture2D(t_decal,q).r;float aa=max(fwidth(s),0.02);on*=smoothstep(0.5-aa,0.5+aa,s);vec3 pc=sq(flDecal.rgb)*(0.80+0.35*dot(alb,vec3(0.5)));alb=mix(alb,pc,on*0.94);emi=mix(emi,max(emi*0.35,0.12),on);}
+#endif
 if(clo){float q=flTri(t_detail,vR,rn,1.4).b;alb*=mix(0.72,1.30,q);}
 if(lea){vec3 dt=flTri(t_detail,vR,rn,2.3);alb*=mix(0.70,1.36,dt.r*0.6+dt.g*0.4);}
 if(dk>0.8&&dk<0.94){vec2 p=vec2(abs(rn.x)>0.6?vR.z:vR.x,vR.y)*15.0;vec2 a=abs(fract(p)-0.5);float s=max(smoothstep(0.30,0.36,a.x),smoothstep(0.30,0.36,a.y));alb=mix(alb,alb*vec3(0.74,0.72,0.78),s*0.45);}
@@ -179,9 +184,9 @@ if(!(dot(c,c)<1e6))c=vec3(0.0);gl_FragColor=vec4(min(c,vec3(4.0)),1.0);}
   }
 }
 export type Mats = Record<string, StandardMaterial>;
-export function makeMaterial(scene: Scene, name: string, kind: Kind, tex: Record<string, BaseTexture>, o: { twoSided?: boolean; wave?: boolean } = {}) {
+export function makeMaterial(scene: Scene, name: string, kind: Kind, tex: Record<string, BaseTexture>, o: { twoSided?: boolean; wave?: boolean; decal?: FLPlugin['decal'] } = {}) {
   const m = new StandardMaterial(name, scene); m.specularColor.set(0, 0, 0); m.backFaceCulling = !o.twoSided; m.maxSimultaneousLights = 1; m.fogEnabled = false;
   if (kind === 'leaf') { m.diffuseTexture = tex.leaves; m.useAlphaFromDiffuseTexture = false; }
-  new FLPlugin(m, kind, TEX[kind].map(n => tex[n]), !!o.wave); return m;
+  new FLPlugin(m, kind, TEX[kind].map(n => tex[n]), !!o.wave, o.decal ?? null); return m;
 }
 export const instanceable = (m: AbstractMesh) => { m.isPickable = false; m.doNotSyncBoundingInfo = true; };
