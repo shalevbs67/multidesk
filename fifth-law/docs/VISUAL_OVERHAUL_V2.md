@@ -30,5 +30,13 @@ Acts, or says why not: `act.noTarget`, `act.tooFar`, `act.unavailable`, `act.fai
 Character clips and flight physics are unchanged in this pass. Cloak embroidery and outlines are thinner; the fire effect was reworked.
 
 ## Performance
-Medium tier, headless, plaza: about 680 draw calls, 460 active meshes, 115 MB estimated GPU memory. Resolution adapts down to 72%, previously 55%.
+Medium tier, headless, plaza: about 680 draw calls, 460 active meshes, 115 MB estimated GPU memory. 
 **Frame rate on a real iPad has not been measured.** Neither Safari nor the installed-app bottom-strip fix could be tested here.
+
+### Smoothness pass
+Reported on the owner's iPad: stutter and flicker. Causes found and changes:
+- Growing a grass cell froze the game for 50-75 ms every few steps. It now grows in slices of about 2 ms.
+- The adaptive resolution resized the canvas after drawing, which blanked it for a frame. It resizes before drawing, only steps down, and remembers its level (`src/rendering/pacer.ts`).
+- Devices that cannot hold 60 are capped to an even 30.
+- Grass blades popped as the player moved; each blade now sinks smoothly by distance.
+- Shadow edges crawled with the sun; the shadow light follows in 0.3 degree steps. Distance switching has a dead zone.

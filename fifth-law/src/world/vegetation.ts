@@ -16,8 +16,9 @@ const slope = (x: number, z: number) => Math.hypot(heightAt(x + 1.5, z) - height
 export const clear: { x: number; z: number; r: number }[] = [];
 const blocked = (x: number, z: number, m = 0) => clear.some(c => Math.hypot(x - c.x, z - c.z) < c.r + m);
 
+interface Cell { m: Mesh[]; n: number[]; t: number[]; x: number; z: number; close?: boolean }
 export class Vegetation {
-  private cells = new Map<string, { m: Mesh[]; n: number[]; t: number[]; x: number; z: number }>(); private queue: string[] = []; static CELL = 24;
+  private cells = new Map<string, Cell>(); private growing: { k: string; g: Generator<void, Cell> } | null = null; private queue: string[] = []; static CELL = 24;
   constructor(private stage: Stage, private trees: Pack, private ground: Pack, private nature: Pack, private leaf: StandardMaterial, private wood: StandardMaterial, private grass: StandardMaterial, private rock: StandardMaterial, private col: Collision) {}
   /** Forests, blossom groves, cliffs, boulders and crystals: static, placed once. */
   populate() {
@@ -56,28 +57,31 @@ export class Vegetation {
     for (const [k, L] of Object.entries(N)) this.nature.stamp(k, this.rock, L, { cell: 140, lod: k.startsWith('cliff') ? 62 : undefined, far: k.startsWith('rock') ? 420 : k.startsWith('crystal') ? 300 : undefined });
     return pts;
   }
-  private make(i: number, j: number) {
+  /** Grows one cell in slices; yields so the caller can spread the work over frames. */
+  private *make(i: number, j: number): Generator<void, Cell> {
     const S = Vegetation.CELL, den = this.stage.q.grassDensity, r = rng((i * 7919 + j * 104729) | 0), G: [Put[], Put[]] = [[], []], F: Record<string, Put[]> = {}, step = 0.56 / Math.sqrt(den), n = Math.floor(S / step);
-    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
+    for (let a = 0; a < n; a++, yield) for (let b = 0; b < n; b++) {
       const x = i * S + (a + r()) * step, z = j * S + (b + r()) * step; if (blocked(x, z, -0.2)) continue; const g = groundAtXZ(x, z); if (g.path > 0.4 || g.soil > 0.42 || g.edge < 3) continue; const y = heightAt(x, z); if (y < 3 || slope(x, z) > 0.75) continue;
       const m = noise2(x * 0.09, z * 0.09, 60), t = grassTint(g.macro), v = 0.92 + r() * 0.3, h = (0.72 + 0.5 * clamp(m + 0.5) + r() * 0.3) * (1 - 0.55 * smooth(0.05, 0.4, g.path));
       G[r() < 0.6 ? 0 : 1].push({ x, y: y - 0.03, z, ry: r() * 6.28, s: 0.95 + r() * 0.35, sy: h, c: [t[0] * v * 1.12, t[1] * v * 1.05, t[2] * v] });
       const fm = noise2(x * 0.045 + 3, z * 0.045, 61) + 0.35 * noise2(x * 0.2, z * 0.2, 62); if (g.path < 0.1 && r() < 0.012 + 0.11 * smooth(0.12, 0.55, fm)) { const k = r() < 0.6 ? 'flower_daisy' : r() < 0.55 ? 'flower_bell' : 'flower_glow', zone = Math.floor((noise2(x * 0.03, z * 0.03, 63) * 0.5 + 0.5) * 5.99); (F[k] ??= []).push({ x, y: y - 0.02, z, ry: r() * 6.28, s: 0.95 + r() * 0.6, c: FLOWERS[r() < 0.7 ? zone : (r() * 6) | 0] }); }
       else if (r() < 0.006 + 0.03 * smooth(0.1, 0.5, noise2(x * 0.07, z * 0.07, 64))) (F.fern ??= []).push({ x, y: y - 0.03, z, ry: r() * 6.28, s: 0.7 + r() * 0.7 });
     }
-    const out: Mesh[] = [], cnt: number[] = [], lod: number[] = [], add = (k: string, L: Put[], t = 0) => { if (!L.length) return; for (let q = L.length - 1; q > 0; q--) { const w = (hash(q, i, j) * (q + 1)) | 0;[L[q], L[w]] = [L[w], L[q]]; } const m = this.ground.clone(k, this.grass), bf = buffers(L); m.thinInstanceSetBuffer('matrix', bf.m, 16, true); m.thinInstanceSetBuffer('color', bf.c, 4, true); m.hasVertexAlpha = false; const y = L.map(p => p.y); m.setBoundingInfo(new BoundingInfo(new Vector3(i * S - 1, Math.min(...y), j * S - 1), new Vector3((i + 1) * S + 1, Math.max(...y) + 1.4, (j + 1) * S + 1), Matrix.Identity())); m.doNotSyncBoundingInfo = true; m.freezeWorldMatrix(); out.push(m); cnt.push(L.length); lod.push(t); };
-    add('grass0', G[0]); add('grass1', G[1]); for (const [k, L] of Object.entries(F)) { add(k, L, 1); add(k + '_lo', L, 2); } return { m: out, t: lod, n: cnt, x: (i + 0.5) * S, z: (j + 0.5) * S };
+    const out: Mesh[] = [], cnt: number[] = [], lod: number[] = [], add = (k: string, L: Put[], t = 0) => { if (!L.length) return; for (let q = L.length - 1; q > 0; q--) { const w = (hash(q, i, j) * (q + 1)) | 0;[L[q], L[w]] = [L[w], L[q]]; } const m = this.ground.clone(k, this.grass), bf = buffers(L); for (let q = 0; q < L.length; q++) bf.c[q * 4 + 3] = t ? 1 : 1 - q / L.length; /* thinning rank, read by the grass shader */ m.thinInstanceSetBuffer('matrix', bf.m, 16, true); m.thinInstanceSetBuffer('color', bf.c, 4, true); m.hasVertexAlpha = false; const y = L.map(p => p.y); m.setBoundingInfo(new BoundingInfo(new Vector3(i * S - 1, Math.min(...y), j * S - 1), new Vector3((i + 1) * S + 1, Math.max(...y) + 1.4, (j + 1) * S + 1), Matrix.Identity())); m.doNotSyncBoundingInfo = true; m.freezeWorldMatrix(); out.push(m); cnt.push(L.length); lod.push(t); };
+    yield; add('grass0', G[0]); yield; add('grass1', G[1]); for (const [k, L] of Object.entries(F)) { yield; add(k, L, 1); add(k + '_lo', L, 2); } return { m: out, t: lod, n: cnt, x: (i + 0.5) * S, z: (j + 0.5) * S };
   }
-  /** Grass follows the player in cells; at most one cell is generated per frame. */
+  /** Grass follows the player in cells. In play a cell grows over several frames, about 2 ms each; a budget above 1 (loading) finishes whole cells. */
   update(x: number, z: number, y: number, budget = 1) {
     const S = Vegetation.CELL, D = this.stage.q.grassDist, R = Math.ceil(D / S), ci = Math.floor(x / S), cj = Math.floor(z / S), high = y - heightAt(x, z) > 90;
     const near = (i: number, j: number) => Math.hypot(Math.max(Math.abs((i + 0.5) * S - x) - S / 2, 0), Math.max(Math.abs((j + 0.5) * S - z) - S / 2, 0));
     this.queue.length = 0; if (!high) for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) if (near(i, j) < D && !this.cells.has(i + ',' + j)) this.queue.push(i + ',' + j);
     this.queue.sort((a, b) => { const p = a.split(',').map(Number), q = b.split(',').map(Number); return near(p[0], p[1]) - near(q[0], q[1]); });
-    for (const k of this.queue.slice(0, budget)) { const [i, j] = k.split(',').map(Number); this.cells.set(k, this.make(i, j)); }
-    for (const [k, c] of this.cells) { const d = Math.hypot(c.x - x, c.z - z); if (d > D + S * 2.2) { c.m.forEach(m => m.dispose()); this.cells.delete(k); continue; } const f = clamp(1.25 - d / D * 0.85, 0.3, 1); c.m.forEach((m, i) => { m.setEnabled(!high && d < D + S && (!c.t[i] || (d < 23) === (c.t[i] === 1))); m.thinInstanceCount = Math.max(1, Math.floor(c.n[i] * (i < 2 ? f : 1))); }); }
+    const t0 = performance.now(); let done = 0; while (done < budget && (this.growing || this.queue.length)) {
+      if (!this.growing) { const k = this.queue.shift()!, [i, j] = k.split(',').map(Number); if (this.cells.has(k)) continue; this.growing = { k, g: this.make(i, j) }; } const w = this.growing; let o = w.g.next(); while (!o.done && (budget > 1 || performance.now() - t0 < 2)) o = w.g.next();
+      if (!o.done) break; this.cells.set(w.k, o.value); this.growing = null; done++; }
+    for (const [k, c] of this.cells) { const d = Math.hypot(c.x - x, c.z - z); if (d > D + S * 2.2) { c.m.forEach(m => m.dispose()); this.cells.delete(k); continue; } const q = Math.hypot(Math.max(Math.abs(c.x - x) - S / 2, 0), Math.max(Math.abs(c.z - z) - S / 2, 0)), f = clamp(1.29 - q / D * 0.85, 0.34, 1), near = c.close = d < (c.close ? 26 : 23); c.m.forEach((m, i) => { m.setEnabled(!high && d < D + S && (!c.t[i] || near === (c.t[i] === 1))); m.thinInstanceCount = Math.max(1, Math.ceil(c.n[i] * (c.t[i] ? 1 : f))); }); }
   }
-  reset() { for (const c of this.cells.values()) c.m.forEach(m => m.dispose()); this.cells.clear(); }
-  get pending() { return this.queue.length; }
+  reset() { this.growing = null; for (const c of this.cells.values()) c.m.forEach(m => m.dispose()); this.cells.clear(); }
+  get pending() { return this.queue.length + (this.growing ? 1 : 0); }
   get active() { return this.cells.size; }
 }

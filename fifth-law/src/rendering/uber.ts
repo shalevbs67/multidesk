@@ -64,7 +64,7 @@ vX.zw=uv2;
 #endif
 #ifdef FL_GRASS
 {float k=vX.z;vec3 o=flWindAt(worldPos.xyz,k*0.55);vec2 d=worldPos.xz-flPl.xz;float r=length(d);float p=(1.0-smoothstep(0.25,1.15,r))*k*step(abs(worldPos.y-flPl.y),1.6);o.xz+=d/max(r,0.05)*p*0.55;o.y-=p*0.32+dot(o.xz,o.xz)*0.35;
- float far=length(worldPos.xz-flPl.xz);worldPos.y-=smoothstep(flPl.w*0.72,flPl.w,far)*0.9;worldPos.xyz+=o;}
+ float far=length(worldPos.xz-flPl.xz);float keep=clamp(1.25-far/flPl.w*0.85,0.3,1.0)+0.02;worldPos.y-=smoothstep(keep-0.12,keep,1.0-vIC.a)*1.5;worldPos.y-=smoothstep(flPl.w*0.72,flPl.w,far)*0.9;worldPos.xyz+=o;}
 #elif defined(FL_LEAF)
 {vec3 o=flWindAt(worldPos.xyz,vX.z*0.34);float t=flSun.w;o.y+=sin(t*2.6+worldPos.x*2.1+worldPos.z*1.7)*0.045*vX.z;worldPos.xyz+=o;}
 #elif defined(FL_WAVE)

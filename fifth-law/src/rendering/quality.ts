@@ -3,7 +3,7 @@ export interface Quality { scale: number; shadow: number; cascades: number; shad
 /** Lower profiles cut resolution, reach and density. Colour, silhouettes and animation stay identical. */
 export const QUALITY: Record<QualityName, Quality> = {
   low: { scale: 0.8, shadow: 1024, cascades: 2, shadowDist: 50, grassDist: 32, grassDensity: 0.5, bloom: false, msaa: 1, particles: 0.5, view: 1000, leaves: 0.65, detail: 9 },
-  medium: { scale: 0.85, shadow: 2048, cascades: 2, shadowDist: 85, grassDist: 46, grassDensity: 0.8, bloom: true, msaa: 4, particles: 0.8, view: 1500, leaves: 0.85, detail: 16 },
+  medium: { scale: 0.8, shadow: 2048, cascades: 2, shadowDist: 75, grassDist: 44, grassDensity: 0.7, bloom: true, msaa: 4, particles: 0.8, view: 1500, leaves: 0.85, detail: 11 },
   high: { scale: 1, shadow: 2048, cascades: 3, shadowDist: 130, grassDist: 60, grassDensity: 1, bloom: true, msaa: 4, particles: 1, view: 2000, leaves: 1, detail: 18 },
   ultra: { scale: 1.25, shadow: 2048, cascades: 4, shadowDist: 190, grassDist: 84, grassDensity: 1.25, bloom: true, msaa: 4, particles: 1.3, view: 2600, leaves: 1, detail: 30 },
 };
