@@ -14,7 +14,7 @@ import type { Row } from '../ui/ui';
 const J = LIFE.jetty, B = LIFE.berth, H = LIFE.hut, R = Math.random;
 /** Down from the clouds, over the south end of the lake, and up again across the town. x, height over the lake, z. */
 const DOWN = [[60, 95, -400], [30, 60, -330], [2, 30, -262], [-14, 9, -215], [-24, 0, -184], [B.x, 0, B.z]], UP = [[B.x, 0, B.z], [-30, 0, -118], [-16, 9, -92], [-2, 34, -40], [14, 78, 40], [30, 130, 170], [60, 190, 420]];
-const curve = (P: number[][], u: number, o: Vector3) => { const n = P.length - 1, x = clamp(u, 0, .9999) * n, i = x | 0, t = x - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(n, i + 2)], f = (j: number) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); return o.set(f(0), f(1), f(2)); };
+export const curve = (P: number[][], u: number, o: Vector3) => { const n = P.length - 1, x = clamp(u, 0, .9999) * n, i = x | 0, t = x - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(n, i + 2)], f = (j: number) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); return o.set(f(0), f(1), f(2)); };
 /** A small harbour on the lake. The barge stays for a few days of every week and brings other people and other goods each time. */
 export class Port {
   private ship!: Mesh; private wl = 4.9; private go = 0; /** -1 coming, 1 leaving, 0 resting */ private way = 0; here = false; private at = V3(); private last = V3(); private yaw = 0; private roll = 0; private busy = false; private walls: { y0: number; y1: number }[] = []; private put = false;

@@ -14,7 +14,9 @@ import { Spr } from '../rendering/fx';
 import { V3 } from '../core/math';
 import { lines, t } from '../localization/he';
 import { ACT } from './folk';
-const R = Math.random, KEYS = ['visit0', 'visit1'];
+/** The kind of room each land feels at home in. */
+const ROOM: Record<string, string> = { verdania: 'wood', solmara: 'hearth', aquarion: 'shell', frostveil: 'hearth', aetheria: 'shell', titanis: 'wood', drakoria: 'hearth' };
+const R = Math.random, KEYS = ['visit0', 'visit1', 'visit2'];
 /** Hosting: a pair from another land walks through town with the founder. Settling: a plot, a neighbourhood and a door that can be knocked on. */
 export class Visiting {
   private busy = false; private told = ''; private bye: { t: number } | null = null; private mood: { n: number; t: number } | null = null; private pots = new Map<string, Mesh[]>(); private wait = 2; private met: string | null = null;
@@ -23,6 +25,8 @@ export class Visiting {
   sync() { this.busy = false; this.told = ''; this.bye = null; this.mood = null; this.met = null; for (const k of KEYS) this.c.folk.free(k); for (const L of this.pots.values()) L.forEach(m => this.f.life.drop(m)); this.pots.clear(); if (this.c.open) movein(this.s, this.c.s); }
   /** The pair in town now, greeted or still at the gate. */
   get party(): Party | null { return this.c.open && stands(this.c.s, 'inn') && !this.f.town.feast ? (this.s.host || (G.hour > 8 && G.hour < 19.5) ? atGate(this.s, this.c.day) : null) : null; }
+  /** Two, and now and then a third who came along: one visit in three, and always when the hosts invite whole groups to the lodging house. */
+  private guests(p: Party): Party['two'][number][] { const C = this.f.crews, more = this.s.n % 3 === 2 || (!!C.s.built.lodge && C.wayOf('hosts') === 2); if (!more) return [...p.two]; const q = p.two[this.s.n % 2]; return [...p.two, { ...q, woman: !q.woman, dye: [q.dye[1], q.dye[2], q.dye[0]] }]; }
   get pair(): Npc[] { return KEYS.map(k => this.c.folk.get(k)).filter((n): n is Npc => !!n); }
   get where() { const n = this.pair[0]; return n ? V3(n.pos.x, n.pos.y, n.pos.z) : this.party ? V3(GATE_IN.x, heightAt(GATE_IN.x, GATE_IN.z), GATE_IN.z) : null; }
   land(id: string) { return t(`regions.${id}.name`); }
@@ -64,7 +68,7 @@ export class Visiting {
   }
   private async farewell() {
     const v = this.s, h = v.host, c = this.c, g = this.g; if (!h || this.busy) return; this.busy = true; try {
-      await this.talk([t(h.likes >= 4 ? 'visit.end.great' : h.likes >= 2 ? 'visit.end.good' : 'visit.end.fine'), t(`visit.${h.id}.bye`)]); const r = part(v, c.day, c.s.folk); if (!r) return; if (c.track === 'visit') c.track = null; this.f.pay(r.pay); this.bye = { t: 0 }; g.adv.say(t('visit.bond', { land: this.land(r.id) }), t('visit.bondAt', { n: level(v, r.id), all: 5 }), 'gift'); if (r.up) c.gift(r.up % 2 ? 'part' : 'nectar'); if (r.stay) { g.adv.say(t('visit.folk.' + r.stay), t('settle.stays'), 'gift'); c.welcome(r.stay); } c.deed(r.likes >= 4 ? 2 : 1);
+      await this.talk([t(h.likes >= 4 ? 'visit.end.great' : h.likes >= 2 ? 'visit.end.good' : 'visit.end.fine'), t(`visit.${h.id}.bye`)]); const r = part(v, c.day, c.s.folk); if (!r) return; if (c.track === 'visit') c.track = null; const C = this.f.crews.s, room = this.f.crews.on && !!C.built.lodge && !C.rest.includes('inn'); this.f.pay(r.pay + (room ? 8 : 0) + (room && ['wood', 'shell', 'hearth'][this.f.crews.wayOf('inn')] === ROOM[r.id] ? 10 : 0) + this.f.crews.wayOf('hosts') * (room ? 3 : 0)); this.bye = { t: 0 }; g.adv.say(t('visit.bond', { land: this.land(r.id) }), t('visit.bondAt', { n: level(v, r.id), all: 5 }), 'gift'); if (r.up) c.gift(r.up % 2 ? 'part' : 'nectar'); if (r.stay) { g.adv.say(t('visit.folk.' + r.stay), t('settle.stays'), 'gift'); c.welcome(r.stay); } c.deed(r.likes >= 4 ? 2 : 1);
     } finally { this.busy = false; }
   }
   update(dt: number, sky: boolean) {
@@ -72,10 +76,10 @@ export class Visiting {
     if (free && (this.wait -= dt) < 0) { this.wait = 1.5; movein(v, c.s); this.bloom(); const id = homeless(v, c.s); if (id && Math.hypot(p.x, p.z) < 190) { void this.settle(id); return; } }
     if (this.bye) { this.bye.t += dt; const L = this.pair; L.forEach((n, i) => { n.post = { x: GATE_IN.x - 4 - i * 1.6, z: GATE_IN.z - 22, speed: 2.4 }; if (this.bye!.t < 2.2) n.body.overlay = { pose: ACT.cheer(this.bye!.t, i), w: 1, rate: 8 }; else if (n.body.overlay) n.body.overlay = { ...n.body.overlay, w: 0, rate: 5 }; }); if (!L.length || (this.bye.t > 9 && L.every(n => !c.seen(n.pos) || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > 40)) || this.bye.t > 40) { this.bye = null; KEYS.forEach(k => c.folk.free(k)); } return; }
     const who = this.party; if (!who) { if (!this.busy) KEYS.forEach(k => c.folk.free(k)); return; } const h = v.host, near = c.near(GATE_IN.x, GATE_IN.z, 85), inTown = Math.hypot(p.x, p.z) < 200; if (!h && this.told !== who.id + v.n && inTown && free) { this.told = who.id + v.n; g.ui.toast(t('visit.come', { land: this.land(who.id) })); g.audio.play('horn', undefined, .3); } if (!h && !near) { KEYS.forEach(k => c.folk.free(k)); return; } if (h && !inTown) return;
-    const L = who.two.map((q, i) => { const old = c.folk.get(KEYS[i]), a = P.yaw + Math.PI + (i ? .5 : -.5), n = c.folk.who(KEYS[i], q, h ? p.x + Math.sin(a) * 3 : GATE_IN.x + i * 1.5, h ? p.z + Math.cos(a) * 3 : GATE_IN.z + i * .5, .46); if (n && !old && !h) n.post = { x: n.pos.x, z: n.pos.z, face: .46 }; return n; }); if (!L[0]) return; if (this.mood && (this.mood.t += dt) > 3.4) this.mood = null;
+    const L = this.guests(who).map((q, i) => { const old = c.folk.get(KEYS[i]), a = P.yaw + Math.PI + [-.5, .5, 0][i], n = c.folk.who(KEYS[i], q, h ? p.x + Math.sin(a) * 3 : GATE_IN.x + [0, 1.5, -1.4][i], h ? p.z + Math.cos(a) * 3 : GATE_IN.z + i * .5, .46); if (n && !old && !h) n.post = { x: n.pos.x, z: n.pos.z, face: .46 }; return n; }); if (!L[0]) return; if (this.mood && (this.mood.t += dt) > 3.4) this.mood = null;
     L.forEach((n, i) => {
       if (!n) return; const d = Math.hypot(n.pos.x - p.x, n.pos.z - p.z), act = this.mood ? (this.mood.n ? ACT.cheer(G.time, i * 2) : ACT.think(G.time + i)) : !h && d > 9 ? (i ? ACT.think(G.time) : null) : null; if (act && !n.talking) n.body.overlay = { pose: act, w: this.mood && this.mood.t > 2.8 ? 0 : 1, rate: 7 }; else if (n.body.overlay?.w) n.body.overlay = { ...n.body.overlay, w: 0, rate: 5 }; if (!h || n.talking || this.busy) return;
-      if (P.state !== 'foot') { n.post = { x: n.pos.x, z: n.pos.z, face: Math.atan2(p.x - n.pos.x, p.z - n.pos.z) }; return; } if (d > 3) { const a = Math.atan2(n.pos.x - p.x, n.pos.z - p.z) + (i ? .5 : -.5) * Math.min(1, 6 / d); n.post = { x: p.x + Math.sin(a) * 2.1, z: p.z + Math.cos(a) * 2.1, speed: d > 16 ? 8.2 : d > 7 ? 6.8 : 4.5 }; if (d > 34) c.bring(n, n.post); else if (d > 13) c.fetch(n, n.post, dt); } else n.post = { x: n.pos.x, z: n.pos.z, face: Math.atan2(p.x - n.pos.x, p.z - n.pos.z) };
+      if (P.state !== 'foot') { n.post = { x: n.pos.x, z: n.pos.z, face: Math.atan2(p.x - n.pos.x, p.z - n.pos.z) }; return; } if (d > 3) { const a = Math.atan2(n.pos.x - p.x, n.pos.z - p.z) + [-.5, .5, 1.5][i] * Math.min(1, 6 / d); n.post = { x: p.x + Math.sin(a) * 2.1, z: p.z + Math.cos(a) * 2.1, speed: d > 16 ? 8.2 : d > 7 ? 6.8 : 4.5 }; if (d > 34) c.bring(n, n.post); else if (d > 13) c.fetch(n, n.post, dt); } else n.post = { x: n.pos.x, z: n.pos.z, face: Math.atan2(p.x - n.pos.x, p.z - n.pos.z) };
     });
     const n = L[0]; if (!h?.to && !n.talking && c.near(n.pos.x, n.pos.z, 45)) g.world.fx.sprite(n.pos.x, n.pos.y + 2.4 + .06 * Math.sin(G.time * 2), n.pos.z, .42, [2.4, 1.8, .6], .95, Spr.Spark, 1);
     if (h?.to && free && P.onGround) { const q = STOPS.find(x => x.id === h.to)!; if (Math.hypot(p.x - q.x, p.z - q.z) < 7.5 && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) < 11) void this.here(); }

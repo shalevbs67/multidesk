@@ -208,24 +208,24 @@ def minehall():
     """one great hall with three galleries: stone, iron, star crystal. x across, z from the door (+) inward (-)"""
     seed(640);o=[];R0,Z0,Z1=9.0,9.0,-31.0;N,M_=33,56;P=np.zeros((M_,N,3));A=np.linspace(-.32,np.pi+.32,N)
     for i in range(M_):
-        z=Z0+(Z1-Z0)*i/(M_-1);t=i/(M_-1);r=(5.4+3.6*np.sin(np.pi*min(1,t*1.15))**.7+1.2*np.sin(t*19));r*=.42+.58*min(1,min(t,1-t)*9)**.6
+        z=Z0+(Z1-Z0)*i/(M_-1);t=i/(M_-1);r=(5.4+3.6*np.sin(np.pi*min(1,t*1.15))**.7+1.2*np.sin(t*19));r*=(.42 if t<.5 else .76)+(.58 if t<.5 else .24)*min(1,min(t,1-t)*9)**.6
         for j,a in enumerate(A): k=1+.13*fbm(np.array([[np.cos(a)*r*.35,np.sin(a)*r*.35,z*.3]]),1.,3,9)[0]*2;P[i,j]=(np.cos(a)*r*k*1.1,max(-.6,np.sin(a)*r*k*.82),z)
     h=sheet(lambda u,v:P[int(round(u*(M_-1))),int(round(v*(N-1)))],M_,N,'#8b7f92',False,d=ROCK);
     if (h.n*(V(0,2,-11)-h.v)).sum(1).mean()<0: h.f=h.f[:,::-1];h.n=-h.n
     z=h.v[:,2];nz=fbm(h.v,.5,4,3)[:,None];k1=np.clip((z+2)/-7.,0,1)[:,None];k2=np.clip((z+14)/-7.,0,1)[:,None];c=rgb('#a2917f')*(1-k1)+rgb('#66749a')*k1;c=c*(1-k2)+rgb('#5a4f92')*k2;h.c=np.clip(c*(.78+.75*nz),0,1);o.append(h)
-    fl=sheet(lambda u,v:[(u-.5)*20,.02+.05*np.sin(u*31+v*17)*np.sin(v*41),Z0+(Z1-Z0)*v],23,45,'#7a6a5e',False,d=ROCK);o.append(up(fl));k=np.clip((fl.v[:,2]+14)/-8.,0,1)[:,None];fl.c=np.clip((rgb('#8a7763')*(1-k)+rgb('#544c80')*k)*(.85+.6*fbm(fl.v,.7,3,5)[:,None]),0,1)
+    fl=sheet(lambda u,v:[(u-.5)*20,.02+.05*np.sin(u*31+v*17)*np.sin(v*41),Z0+(Z1-1.2-Z0)*v],23,45,'#7a6a5e',False,d=ROCK);o.append(up(fl));k=np.clip((fl.v[:,2]+14)/-8.,0,1)[:,None];fl.c=np.clip((rgb('#8a7763')*(1-k)+rgb('#544c80')*k)*(.85+.6*fbm(fl.v,.7,3,5)[:,None]),0,1)
     # door, frames, rails
     for q in(8.2,3.2,-3.4,-10.2,-17.4): 
         w=3.0 if q>6 else 4.7;H_=3.4 if q>6 else 5.0;o+=[box((s*w,H_/2,q),(.22,H_/2+.1,.22),.06,col=pick(OAK),d=WOOD) for s in(1,-1)]+[box((0,H_+.1,q),(w+.5,.24,.24),.06,col=pick(OAK),d=WOOD)]+[beam((s*w,H_-1.1,q),(s*(w-1.1),H_,q),.11,OAK) for s in(1,-1)]+[m.tf((s*(w-.35),H_-.7,q+.3),None,1.7) for s in(1,-1) for m in [lantern()]]
     o+=[Mesh([(-2.4,0,8.7),(2.4,0,8.7),(2.4,3.6,8.7),(-2.4,3.6,8.7)],[[0,2,1],[0,3,2]],np.tile([0,0,-1.],(4,1)),rgb('#cfe9ff'),e=.9)]
-    for s in(1,-1): o.append(tube([(s*.48,.12,q) for q in np.linspace(8.5,-27,24)],.045,6,STEEL,m=.85))
-    for i in range(48): o.append(box((0,.06,8.2-i*.74),(.85,.045,.12),.02,None,pick(OAK),d=WOOD))
+    for s in(1,-1): o.append(tube([(s*.48,.12,q) for q in np.linspace(8.5,-31.4,26)],.045,6,STEEL,m=.85))
+    for i in range(54): o.append(box((0,.06,8.2-i*.74),(.85,.045,.12),.02,None,pick(OAK),d=WOOD))
     o+=[m.tf((0,.14,-1.0)) for m in orecart(['#d9cbb2','#b9b2a8'])]+[m.tf((0,.14,-13.0)) for m in orecart(['#9fb6dc','#8fa6c9'])]
     # stalactites and crystals
     for i in range(34): q=U(-27,2);x=U(-6,6);o.append(gem(U(.5,1.7),U(.10,.26),6,'#8b7f92',.7).tf((x,6.4-.10*x*x*.6-U(0,.4),q),rot('x',180)))
     for i in range(20):
         s=1 if i%2 else -1;q=-16-U(0,12);o+=[m.tf((s*U(5.2,7.2),U(-.1,.2),q),rot('z',s*U(4,24)),U(.9,1.6)) for m in crystal_cluster(6,1.7,.24,['#9fe0ff','#c9a8ff','#8ff0ff'],700+i,.45,.75)]
-    o+=[m.tf((0,-.1,-27.5),None,2.7) for m in crystal_cluster(13,1.9,.24,['#bff0ff','#c9a8ff','#ffe9b0'],760,.7,.9)]
+    o+=[m.tf((-6.2,-.1,-28.2),None,2.0) for m in crystal_cluster(13,1.9,.24,['#bff0ff','#c9a8ff','#ffe9b0'],760,.7,.9)]
     # foreman's corner and stores
     o+=[box((-4.3,.85,4.6),(1.0,.06,.6),.02,col=OAK[2],d=WOOD)]+[box((-4.3+s*.85,.42,4.6+t*.45),(.07,.42,.07),.02,col=pick(OAK),d=WOOD) for s in(1,-1) for t in(1,-1)]+[box((-4.3,.92,4.6),(.55,.008,.38),.004,rot('y',8),PARCH),orb((-3.7,1.0,4.4),.09,'#ffd070',10,e=1.)]+crate((4.4,0,4.6),.42,81)+crate((4.5,0,3.6),.36,82)+crate((4.4,.84,4.5),.30,83)+barrel((4.0,0,5.7))+barrel((-5.0,0,2.7))
     return join(o)

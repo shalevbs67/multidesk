@@ -71,10 +71,20 @@ export const WANTED: Wanted[] = [
 export const TRACKS = 4;
 // ---------------------------------------------------------------- the mine
 /** Its great hall lies far from the island, like the founder's room. The door is at +z. */
-export const MINE = { x: 1200, y: 400, z: -1200 }, ORES = ['stone', 'iron', 'star'] as const, ORE_MAX = 60, SHIFT = 6;
+export const MINE = { x: 1200, y: 400, z: -1200 }, ORES = ['stone', 'iron', 'star', 'copper', 'amber', 'moon'] as const, ORE_MAX = 60, SHIFT = 6;
 /** Veins in the hall: x, z and layer. */
-export const VEINS: [number, number, 0 | 1 | 2][] = [[-6.2, -.6, 0], [6.3, -1.8, 0], [-6.6, -7, 0], [6.6, -7.4, 0], [-6.8, -12.8, 1], [6.8, -13.6, 1], [6.4, -9.9, 1], [-6.2, -20, 2], [6.2, -21, 2], [-4.6, -24.4, 2]];
+export const VEINS: [number, number, number][] = [[-6.2, -.6, 0], [6.3, -1.8, 0], [-6.6, -7, 0], [6.6, -7.4, 0], [-6.8, -12.8, 1], [6.8, -13.6, 1], [6.4, -9.9, 1], [-6.2, -20, 2], [6.2, -21, 2], [-4.6, -24.4, 2],
+  // the deep halls: copper, amber and moonstone, seven metres further down each time
+  [-11.6, -46.5, 3], [11.8, -45, 3], [-12.4, -52.4, 3], [12.3, -51.6, 3], [-11.8, -66.2, 4], [12.4, -64.6, 4], [-12.6, -71.4, 4], [12.2, -72.6, 4], [-11.6, -84, 5], [11.8, -83.4, 5], [-9.4, -88.6, 5], [9.6, -88.4, 5]];
 /** Props that hold the next layer shut, and what it takes to open it. */
-export const GATES: { z: number; cost: [number, number, number] }[] = [{ z: -9.3, cost: [8, 0, 0] }, { z: -16.8, cost: [6, 8, 0] }];
+export const GATES: { z: number; cost: number[] }[] = [{ z: -9.3, cost: [8, 0, 0] }, { z: -16.8, cost: [6, 8, 0] }, { z: -30.5, cost: [10, 8, 4] }, { z: -57.5, cost: [12, 6, 0, 10] }, { z: -77.5, cost: [10, 0, 6, 6, 10] }];
+/** The deep hall begins at the back of the old one and goes down in three terraces. Floor height by distance from its mouth. */
+export const DEEP = { z: -31, w: 14.6, l: 62, down: [[0, 0], [3, 0], [13, -7], [25, -7], [33, -13], [44, -13], [52, -19], [70, -19]] as [number, number][] };
+export const deepAt = (z: number) => { const d = DEEP.z - z, L = DEEP.down; if (d <= 0) return 0; for (let i = 1; i < L.length; i++) if (d <= L[i][0]) { const [a, b] = L[i - 1], [c, e] = L[i]; return b + (e - b) * (d - a) / (c - a); } return L[L.length - 1][1]; };
+/** What the miners are working towards. One stage at a time, each paid from the store; the founder decides which and when. */
+export interface Goal { id: string; icon: string; layer: number; stages: number[][]; at: [number, number]; shards: number }
+export const GOALS: Goal[] = [{ id: 'tools', icon: 'act', layer: 3, stages: [[0, 6, 0, 10]], at: [6.4, -47.5], shards: 10 }, { id: 'rails', icon: 'wind', layer: 3, stages: [[10, 12, 0, 8]], at: [2.4, -36], shards: 10 }, { id: 'fossil', icon: 'dragon', layer: 4, stages: [[4, 0, 0, 4], [4, 0, 0, 0, 4], [0, 0, 2, 0, 6], [0, 0, 4, 0, 8]], at: [6.2, -69], shards: 60 }, { id: 'lamps', icon: 'fire', layer: 4, stages: [[0, 0, 0, 6, 12]], at: [-3.6, -66.5], shards: 15 }, { id: 'well', icon: 'water', layer: 5, stages: [[6, 0, 0, 0, 4, 10]], at: [-4.8, -84.5], shards: 15 }, { id: 'heart', icon: 'gem', layer: 5, stages: [[0, 0, 8, 6, 6, 8], [0, 0, 10, 10, 12, 16]], at: [0, -88.6], shards: 120 }];
+/** Miners by trade, who come with the mine and grow in number as it gets deeper. */
+export const PROS = 4, PROS_MAX = 9;
 export type Up = 'town' | 'home' | 'ship' | 'sword';
 export const UPS: Record<Up, [number, number, number][]> = { town: [[8, 0, 0], [14, 4, 0], [20, 8, 2]], home: [[6, 2, 0], [8, 6, 1], [10, 8, 4]], ship: [[4, 6, 0], [6, 10, 2], [8, 14, 5]], sword: [[2, 4, 1], [4, 8, 3], [6, 12, 6]] };

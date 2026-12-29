@@ -1,5 +1,6 @@
 import { validFront, type FrontState } from './frontier';
-import { validSettle } from './settle';
+import { validSettle, widen } from './settle';
+import { validCrews } from './crews';
 import { validLife } from './life';
 import { validMore } from './more';
 import { validVisits } from './visits';
@@ -18,14 +19,14 @@ const num = (v: any) => typeof v === 'number' && Number.isFinite(v) && v >= 0, s
 export const validJourney = (j: any): j is JourneyState => !!j && num(j.shards) && num(j.nectar) && strs(j.own) && !!j.on && Object.values(j.on).every(x => typeof x === 'string') && strs(j.decor) && strs(j.crystals) && !!j.side && Object.values(j.side).every((s: any) => s && num(s.need) && strs(s.hits) && typeof s.done === 'boolean') && !!j.best && Object.values(j.best).every(num) && Array.isArray(j.builds) && j.builds.length === 3 && j.builds.every((b: any) => b === null || typeof b === 'string') && strs(j.combos) && num(j.calmed) && num(j.broken) && !!j.aqua && num(j.aqua.trust) && num(j.aqua.care) && WYRMS.includes(j.rider) && strs(j.tips) && !!j.daily && typeof j.daily.day === 'string' && num(j.daily.n) && typeof j.daily.done === 'boolean';
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 export class Journey {
-  constructor(public s: JourneyState = newJourney()) { if (s.front && !validFront(s.front)) delete s.front; if (s.front?.settle && !validSettle(s.front.settle)) delete s.front.settle; if (s.front?.life && !validLife(s.front.life)) delete s.front.life; if (s.front?.more && !validMore(s.front.more)) delete s.front.more; if (s.front?.visits && !validVisits(s.front.visits)) delete s.front.visits; if (s.front?.pocket && !validPocket(s.front.pocket)) delete s.front.pocket; if (s.rider === 'verdian' && (s.front?.more?.trust ?? 0) < 3) s.rider = 'aetherion'; }
+  constructor(public s: JourneyState = newJourney()) { if (s.front && !validFront(s.front)) delete s.front; if (s.front?.crews && !validCrews(s.front.crews)) delete s.front.crews; if (s.front?.settle && !validSettle(widen(s.front.settle))) delete s.front.settle; if (s.front?.life && !validLife(s.front.life)) delete s.front.life; if (s.front?.more && !validMore(s.front.more)) delete s.front.more; if (s.front?.visits && !validVisits(s.front.visits)) delete s.front.visits; if (s.front?.pocket && !validPocket(s.front.pocket)) delete s.front.pocket; if (s.rider === 'verdian' && (s.front?.more?.trust ?? 0) < 3) s.rider = 'aetherion'; }
   owns(id: string) { return this.s.own.includes(id); }
   /** Adds an item once; an already owned gift turns into shards. */
   give(id: string, out: Note[] = []) { if (!item(id)) return out; if (this.owns(id)) { this.pay(10, out); return out; } this.s.own.push(id); out.push({ kind: 'gift', id }); return out; }
   pay(n: number, out: Note[] = []) { this.s.shards += n; out.push({ kind: 'pay', n }); return out; }
   price(id: string) { const p = item(id)?.price ?? 0; return this.has('forge') && item(id)?.shop === 'smith' ? Math.ceil(p * 0.7) : p; }
   buy(id: string) { const p = this.price(id); if (!p || this.owns(id) || this.s.shards < p) return false; this.s.shards -= p; this.s.own.push(id); return true; }
-  wear(id: string) { const i = item(id); if (!i || !this.owns(id)) return; if (i.slot === 'decor') { const k = this.s.decor.indexOf(id); if (k >= 0) this.s.decor.splice(k, 1); else this.s.decor.push(id); return; } if (this.s.on[i.slot] === id) { if (DEFAULT_ON[i.slot]) this.s.on[i.slot] = DEFAULT_ON[i.slot]; else delete this.s.on[i.slot]; } else this.s.on[i.slot] = id; }
+  wear(id: string) { const i = item(id); if (!i || !this.owns(id)) return; if (i.slot === 'yard') return; if (i.slot === 'decor') { const k = this.s.decor.indexOf(id); if (k >= 0) this.s.decor.splice(k, 1); else this.s.decor.push(id); return; } if (this.s.on[i.slot] === id) { if (DEFAULT_ON[i.slot]) this.s.on[i.slot] = DEFAULT_ON[i.slot]; else delete this.s.on[i.slot]; } else this.s.on[i.slot] = id; }
   has(b: string) { return this.s.builds.includes(b); }
   build(plot: number, b: string, cost: number) { if (!(BUILDS as readonly string[]).includes(b) || this.has(b) || this.s.shards < cost || plot < 0 || plot > 2) return false; this.s.shards -= cost; this.s.builds[plot] = b; return true; }
   // ---- requests ----

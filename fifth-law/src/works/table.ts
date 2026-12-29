@@ -44,7 +44,7 @@ export class WorldTable {
   async open() {
     const g = this.g, f = this.f; if (this.live || g.busy) return; const view = new Overview(this.w); for (; ;) {
       let next: string | null = null; this.live = true; g.busy = true; const day = () => `${String(Math.floor(G.hour)).padStart(2, '0')}:${String(Math.floor(G.hour % 1 * 60)).padStart(2, '0')}`;
-      try { await g.ui.liveMap({ read: () => view.items(), houses: () => view.houses(), night: () => G.night, clock: day, act: (id, act) => { if (act === 'cart') { next = id; return true; } this.act(id, act); return false; } }); } finally { this.live = false; g.busy = false; } if (!next) return; await this.w.carts.menu(); void f;
+      try { await g.ui.liveMap({ read: () => view.items(), houses: () => view.houses(), night: () => G.night, clock: day, act: (id, act) => { if (act === 'cart' || act === 'plan') { next = id; return true; } this.act(id, act); return false; } }); } finally { this.live = false; g.busy = false; } if (!next) return; if (next === 'plan') { await f.crews.plan(); return; } await this.w.carts.menu(); void f;
     }
   }
   /** An order given over the map. The rest of the world keeps moving meanwhile. */
