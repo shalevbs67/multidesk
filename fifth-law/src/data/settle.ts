@@ -1,15 +1,20 @@
 import type { Family } from './spells';
 /** The growing town: building sites, offers, guests, disputes, wanted creatures and the mine. Pure data; names live in the dictionary under the same ids. */
 export type Quarter = 'craft' | 'trade' | 'nature'; export const QUARTERS: Quarter[] = ['craft', 'trade', 'nature'], QUARTER_MAX = 2;
-export const STAGE_AT = [0, 5, 13, 24, 38], STAGES = STAGE_AT.length;
+export const STAGE_AT = [0, 5, 13, 24, 38, 55, 75, 100, 130, 165], STAGES = STAGE_AT.length;
 /** x, z, half width, half depth of a wall; or x, z, radius of something round. In the building's own directions. */
 export type Solid = [number, number, number, number] | [number, number, number];
-export interface Lot { x: number; z: number; ry: number; /** cleared radius */ r: number; mesh: string; pack: 'settle' | 'town' | 'village'; /** game hours of work */ hours: number; /** height that rises out of the ground */ h: number; solid: Solid[]; /** lanterns that glow at night: x, y, z */ glow?: [number, number, number]; s?: number }
+export interface Lot { x: number; z: number; ry: number; /** cleared radius */ r: number; mesh: string; pack: 'settle' | 'town' | 'village' | 'more'; /** game hours of work */ hours: number; /** height that rises out of the ground */ h: number; solid: Solid[]; /** lanterns that glow at night: x, y, z */ glow?: [number, number, number]; s?: number }
 const ring = (r: number, a: number, b: number, n: number): Solid[] => Array.from({ length: n }, (_, i) => { const q = a + (b - a) * i / (n - 1); return [Math.cos(q) * r, Math.sin(q) * r, .22] as Solid; });
 const house = (x: number, z: number, ry: number, mesh: string, hx: number, hz: number, h = 11): Lot => ({ x, z, ry, r: 4.6, mesh, pack: 'town', hours: 12, h, solid: [[0, 0, hx, hz]], glow: [0, 2.6, hz + .6] });
+const tall = (x: number, z: number, ry: number, mesh: string): Lot => ({ x, z, ry, r: 6.4, mesh, pack: 'more', hours: 12, h: 13, solid: [[0, 0, 3.3, 3.8]], glow: [0, 2.6, 4.3] });
 export const LOTS: Record<string, Lot> = {
   inn: { x: -30, z: -37.5, ry: 2.356, r: 7, mesh: 'inn', pack: 'settle', hours: 3, h: 14, solid: [[0, 0, 4.6, 3.3], [4.95, -1.2, 1.6], [-4.2, 5, .16], [-2.1, 5, .16], [1.7, 5, .16], [4.2, 5, .16], [-3.2, 4.25, .75, .45], [3, 4.25, .75, .45]], glow: [0, 2.6, 5.2] },
   h0: house(-73, 19, 2.4, 'residence', 3.1, 3.2), h1: house(-43, -25, .9, 'cottage', 2.5, 2.7, 9), h2: house(-8, -41, -1, 'cottage', 2.5, 2.7, 9), h3: house(5, -43, -.4, 'residence', 3.1, 3.2), h4: house(-31, 34, 2.9, 'cottage', 2.5, 2.7, 9), h5: house(-41, -39, 1.7, 'tailor', 3.5, 2.9, 11),
+  // the west quarter by the race track, and more houses along the roads
+  h6: tall(-116, 36, 2.75, 'h_row1'), h7: tall(-80, 30, 3.41, 'h_row2'), h8: tall(126, 34, 4.72, 'h_row3'), h9: tall(80, 34, 2.49, 'h_row1'), h10: tall(-42, -96, 4.85, 'h_row2'), h11: tall(-128, 16, 0, 'h_row3'),
+  theatre: { x: -98, z: 36, ry: 3.01, r: 6.8, mesh: 'theatre', pack: 'more', hours: 20, h: 12, solid: [[0, 0, 5.5]], glow: [0, 2.8, 6.2] }, bathhouse: { x: -24, z: 92, ry: 1.44, r: 6.8, mesh: 'bathhouse', pack: 'more', hours: 20, h: 9, solid: [[0, 0, 4.8, 4.3]], glow: [0, 2.6, 5] },
+  guildhall: { x: -4, z: 100, ry: 3.93, r: 8.4, mesh: 'guildhall', pack: 'more', hours: 26, h: 17, solid: [[0, 0, 5.9, 3.7]], glow: [0, 3, 4.6] }, stairtower: { x: -116, z: -56, ry: 5.63, r: 8, mesh: 'stairtower', pack: 'more', hours: 26, h: 16, solid: [[0, 0, 3.4, 3.8]], glow: [0, 2.8, 4.6] },
   craft1: { x: 74, z: 7, ry: -.5, r: 6.4, mesh: 'q_craft', pack: 'settle', hours: 18, h: 8, solid: [[0, -3.2, 4.1, .3], [-4, 0, .3, 3.2], [4, 0, .3, 3.2], [-1.35, 3.2, .3], [1.35, 3.2, .3], [-2.4, -1.2, 1.1, .55], [2.7, -2.3, .9, .8], [5.25, 0, .6, 2], [-5.2, 2.6, .3]], glow: [0, 2.7, 3.4] },
   craft2: { x: 68, z: 28, ry: 2.6, r: 4.6, mesh: 'q_craft2', pack: 'settle', hours: 18, h: 11, solid: [[0, 0, 2.2], [3, 1.2, .55, 1.5]], glow: [0, 2.4, 2.6] },
   trade1: { x: -62, z: -11.5, ry: .5, r: 5.8, mesh: 'q_trade', pack: 'settle', hours: 18, h: 9.6, solid: [[0, 0, 3.6]], glow: [0, 3, 4] },
@@ -26,7 +31,7 @@ export const LOTS: Record<string, Lot> = {
   wk_invent: { x: 29, z: 1, ry: -1.6, r: 2.4, mesh: 'wk_invent', pack: 'settle', hours: 8, h: 4.3, solid: [[0, 0, 1.2], [-1.3, .3, .45]], glow: [0, 4, 0] },
   wk_nest: { x: -43, z: 3.4, ry: 1, r: 3.2, mesh: 'wk_nest', pack: 'settle', hours: 8, h: 3.4, solid: [[0, 0, 2.6]], glow: [0, 3, 0] },
 };
-export const HOMES = 6, BOARD = { x: 5.2, z: -17.2, ry: -1.9 }, COURT = { x: 0, z: 11.6 }, CAVE = { x: 60, z: 93, ry: Math.PI };
+export const HOMES = 12, BOARD = { x: 5.2, z: -17.2, ry: -1.9 }, COURT = { x: 0, z: 11.6 }, CAVE = { x: 60, z: 93, ry: Math.PI };
 // ---------------------------------------------------------------- offers on the board
 export interface Job { id: string; /** 0 easy, 1 good, 2 bold */ tier: 0 | 1 | 2; cast?: Family; pick?: string; n: number; q?: Quarter; /** craft of the townsperson who helps */ f: Family }
 export const JOBS: Job[] = [

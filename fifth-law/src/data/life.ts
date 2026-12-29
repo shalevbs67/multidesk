@@ -2,7 +2,7 @@ import type { Family } from './spells';
 import type { Dye, Stranger } from './settle';
 /** Places of the quiet life around the town. */
 export const LIFE = {
-  crows: { x: -92, z: 12.5, ry: 2.6 }, mail: { x: -87.4, z: -1.6, ry: .9 }, bower: { x: -88, z: 57, ry: 2.4 }, atelier: { x: 97, z: 12.5, ry: -.35 }, trek: { x: -29.5, z: -57.5, ry: .5 },
+  crows: { x: -92, z: 12.5, ry: 2.6 }, mail: { x: -86.2, z: 1.4, ry: 1.1 }, bower: { x: -88, z: 57, ry: 2.4 }, atelier: { x: 97, z: 12.5, ry: -.35 }, trek: { x: -29.5, z: -57.5, ry: .5 },
   lodge: { x: -140.6, z: -95 }, jetty: { x: -58.2, z: -136, ry: Math.PI / 2 }, hut: { x: -65.5, z: -139.5, ry: 1.2 }, berth: { x: -37.9, z: -136 }, otter: { x: -61.2, z: -165 }, stone: { x: -33, z: -158 },
 } as const;
 // ---------------------------------------------------------------- crows

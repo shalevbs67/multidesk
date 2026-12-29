@@ -18,7 +18,7 @@ describe('magic', () => {
 });
 describe('world', () => {
   it('stands people, beds and landmarks on dry ground', () => { for (const n of NPCS) { const [d, w] = riverAt(n.x, n.z); expect(heightAt(n.x, n.z), n.id).toBeGreaterThan(5); expect(d, n.id).toBeGreaterThan(w); } for (const [x, z] of GARDEN) expect(heightAt(x, z)).toBeGreaterThan(5); });
-  it('keeps the eight approved regions on the map, two open', () => { expect(REGIONS).toHaveLength(8); expect(REGIONS.filter(r => r.open).map(r => r.id)).toEqual(['elyndor', 'aetheria']); });
+  it('keeps the eight approved regions on the map, three open', () => { expect(REGIONS).toHaveLength(8); expect(REGIONS.filter(r => r.open).map(r => r.id)).toEqual(['elyndor', 'aetheria', 'verdania']); });
   it('places every landmark inside the island or on an isle', () => { for (const p of PLACES) { const isle = ALL_ISLES.some(I => isleHeight(I, p.x, p.z) > -1000); expect(isle || heightAt(p.x, p.z) > -30, p.id).toBe(true); } });
   it('hangs the flight rings in clear air', () => { for (const [x, y, z] of RINGS) expect(y - Math.max(heightAt(x, z), 0)).toBeGreaterThan(9); });
   it('is deterministic', () => { expect(heightAt(12.5, -40)).toBe(heightAt(12.5, -40)); const a = rng(5), b = rng(5); expect([a(), a()]).toEqual([b(), b()]); expect(heightAt(SPOTS.home[0], SPOTS.home[1])).toBeGreaterThan(10); });

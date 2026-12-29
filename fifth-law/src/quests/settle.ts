@@ -16,11 +16,11 @@ export const validSettle = (s: any): s is Settle => !!s && num(s.rise) && within
   && (s.hunt === null || (!!s.hunt && known(WANTED, s.hunt.id) && num(s.hunt.at))) && strs(s.calmed) && (s.cave === null || known(RESCUES, s.cave)) && strs(s.saved) && !!s.mine && within(s.mine.depth, 0, 2) && three(s.mine.crew) && three(s.mine.ore) && three(s.mine.part) && nums(s.mine.dug) && nums(s.mine.up) && ['town', 'home', 'ship', 'sword'].every(k => within(s.mine.up[k], 0, 3)) && nums(s.gifts);
 // ---------------------------------------------------------------- growth
 /** Buildings that come with a stage of the town, by the stage reached. */
-export const WITH_STAGE: Record<number, string> = { 2: 'arch', 3: 'mine', 4: 'bridge', 5: 'monument' };
+export const WITH_STAGE: Record<number, string> = { 2: 'arch', 3: 'mine', 4: 'bridge', 5: 'monument', 6: 'theatre', 7: 'bathhouse', 8: 'guildhall', 9: 'stairtower' };
 export const start = (s: Settle, lot: string) => { if (lot in s.lots || !(lot in LOTS)) return false; s.lots[lot] = LOTS[lot].hours; return true; };
 export const stands = (s: Settle, lot: string) => s.lots[lot] === 0;
 /** Every good deed counts. Returns the stage reached, or 0 when it stays the same. */
-export function gain(s: Settle, n: number): number { s.rise += n; let up = 0; while (s.stage < STAGES && s.rise >= STAGE_AT[s.stage]) { s.stage++; s.owed++; up = s.stage; const w = WITH_STAGE[s.stage]; if (w) start(s, w); } return up; }
+export function gain(s: Settle, n: number): number { s.rise += n; let up = 0; while (s.stage < STAGES && s.rise >= STAGE_AT[s.stage]) { s.stage++; if (QUARTERS.reduce((n, k) => n + s.q[k], s.owed) < QUARTERS.length * QUARTER_MAX) s.owed++; up = s.stage; const w = WITH_STAGE[s.stage]; if (w) start(s, w); } return up; }
 export const toNext = (s: Settle) => (s.stage >= STAGES ? null : { have: s.rise - STAGE_AT[s.stage - 1], need: STAGE_AT[s.stage] - STAGE_AT[s.stage - 1] });
 export function quarter(s: Settle, k: Quarter) { if (!s.owed || s.q[k] >= QUARTER_MAX) return false; s.owed--; s.q[k]++; return start(s, k + s.q[k]); }
 export const nextHome = (s: Settle) => { for (let i = 0; i < HOMES; i++) if (!('h' + i in s.lots)) return start(s, 'h' + i) ? 'h' + i : null; return null; };

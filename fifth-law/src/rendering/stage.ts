@@ -8,6 +8,8 @@ import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imagePro
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { SmartArray } from '@babylonjs/core/Misc/smartArray';
+import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
@@ -22,6 +24,14 @@ import { surfaces } from './surfaces';
 export const asset = (p: string) => new URL(__ART__ + 'assets/' + p, document.baseURI).href;
 /** An installed iPad or iPhone app can report a viewport that is short by the status bar, which leaves a bare strip at the bottom. Use the real screen there. */
 const fillScreen = () => { const own = (navigator as any).standalone === true, wide = innerWidth > innerHeight, L = Math.max(screen.width, screen.height), Q = Math.min(screen.width, screen.height), full = wide ? Q : L, gap = full - innerHeight; document.documentElement.style.setProperty('--full', own && innerWidth === (wide ? L : Q) && gap > 0 && gap < 80 ? full + 'px' : '100%'); };
+const AHEAD = V3(0, 0, -1), touch = matchMedia('(pointer:coarse)').matches;
+/** The most pixels a touch screen is asked to paint. Beyond this the eye gains nothing at arm's length and the graphics memory chokes. */
+const BUDGET: Record<QualityName, number> = { low: 1.25e6, medium: 1.9e6, high: 2.6e6, ultra: 3.9e6 };
+/** Tells the graphics chip that smoothed samples may be forgotten once they are merged. Tile-based chips, like Apple's, then skip writing and reading them back. */
+function lightResolve(e: Engine) {
+  const E = e as any, gl = E._gl as WebGL2RenderingContext, blit = gl.blitFramebuffer; if (!blit) return;
+  gl.blitFramebuffer = function (...a: Parameters<typeof blit>) { blit.apply(gl, a); if (a[8] & gl.COLOR_BUFFER_BIT) gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); };
+}
 export class Stage {
   engine: Engine; scene: Scene; camera: FreeCamera; light: DirectionalLight; shadow!: CascadedShadowGenerator; post?: DefaultRenderingPipeline;
   tex: Record<string, Texture> = {}; q: Quality; dyn = 1; private casters: AbstractMesh[] = [];
@@ -29,22 +39,23 @@ export class Stage {
     this.q = { ...QUALITY[qname] };
     this.engine = new Engine(canvas, this.q.msaa > 1 && !this.q.bloom, { preserveDrawingBuffer: false, stencil: false, powerPreference: 'high-performance', audioEngine: false }, false);
     if (this.engine.webGLVersion < 2) throw new Error('webgl2');
-    const s = this.scene = new Scene(this.engine); s.useRightHandedSystem = true; s.clearColor = new Color4(0.4, 0.6, 0.9, 1); s.ambientColor = new Color3(0, 0, 0); s.autoClear = false; s.skipPointerMovePicking = true; s.fogEnabled = false;
+    const s = this.scene = new Scene(this.engine); s.useRightHandedSystem = true; s.clearColor = new Color4(0.4, 0.6, 0.9, 1); s.ambientColor = new Color3(0, 0, 0); s.autoClear = true; /* a clear costs tile-based chips nothing, keeping old colours does */ s.skipPointerMovePicking = true; s.fogEnabled = false;
     this.camera = new FreeCamera('cam', V3(0, 20, -30), s); this.camera.fov = 0.95; this.camera.minZ = 0.12; this.camera.maxZ = 4200; this.camera.inputs.clear();
     this.light = new DirectionalLight('sun', V3(0, -1, 0), s); this.light.specular = Color3.Black();
     for (const n of ['grass', 'soil', 'detail', 'leaves', 'clouds', 'noise', 'sprites']) {
       const t = this.tex[n] = new Texture(asset(`tex/${n}.webp`), s, false, false, Texture.TRILINEAR_SAMPLINGMODE); t.anisotropicFilteringLevel = 4; if (n === 'leaves' || n === 'clouds' || n === 'sprites') { t.hasAlpha = true; t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; }
     }
+    s.getActiveMeshCandidates = () => this.candidates(); lightResolve(this.engine);
     this.tex.mats = surfaces(s) as unknown as Texture;
     this.applyQuality(qname); addEventListener('resize', () => { fillScreen(); this.resize(); }); fillScreen();
   }
-  resize() { const r = Math.min(devicePixelRatio || 1, 2) * this.q.scale * this.dyn; this.engine.setHardwareScalingLevel(1 / Math.max(0.4, r)); this.engine.resize(); }
+  resize() { const r = Math.min(Math.min(devicePixelRatio || 1, 2) * this.q.scale, touch ? Math.sqrt(BUDGET[this.qname] / Math.max(1, innerWidth * innerHeight)) : 9) * this.dyn; this.engine.setHardwareScalingLevel(1 / Math.max(0.4, r)); this.engine.resize(); }
   applyQuality(n: QualityName) {
     this.qname = n; const q = this.q = { ...QUALITY[n] }; this.shadow?.dispose();
-    const g = this.shadow = new CascadedShadowGenerator(q.shadow, this.light); g.numCascades = q.cascades; g.shadowMaxZ = q.shadowDist; g.lambda = 0.82; g.stabilizeCascades = true; g.cascadeBlendPercentage = 0.08; g.bias = 0.006; g.normalBias = 0.02; g.depthClamp = true; g.autoCalcDepthBounds = false;
+    const g = this.shadow = new CascadedShadowGenerator(q.shadow, this.light); g.numCascades = q.cascades; g.shadowMaxZ = q.shadowDist; g.lambda = 0.82; g.stabilizeCascades = true; g.cascadeBlendPercentage = 0.08; g.bias = 0.006; g.normalBias = 0.02; g.depthClamp = true; g.autoCalcDepthBounds = false; g.freezeShadowCastersBoundingInfo = true; g.shadowCastersBoundingInfo = new BoundingInfo(V3(-5000, -5000, -5000), V3(5000, 5000, 5000)); this.stagger(g);
     g.usePercentageCloserFiltering = true; g.filteringQuality = n === 'low' ? 2 : n === 'medium' ? 1 : 0; g.transparencyShadow = false; g.frustumEdgeFalloff = 0.3;
-    this.post?.dispose(); const p = this.post = new DefaultRenderingPipeline('post', true, this.scene, [this.camera]); p.samples = q.msaa; p.fxaaEnabled = q.msaa < 2;
-    p.bloomEnabled = q.bloom; p.bloomThreshold = 1.02; p.bloomWeight = 0.34; p.bloomKernel = n === 'medium' ? 40 : 72; p.bloomScale = n === 'medium' ? 0.28 : 0.5;
+    this.post?.dispose(); const p = this.post = new DefaultRenderingPipeline('post', true, this.scene, [this.camera]); p.samples = touch ? Math.min(2, q.msaa) : q.msaa; p.fxaaEnabled = q.msaa < 2;
+    p.bloomEnabled = q.bloom; p.bloomThreshold = 1.02; p.bloomWeight = 0.34; const soft = n === 'medium' || touch; p.bloomKernel = soft ? 40 : 72; p.bloomScale = soft ? 0.28 : 0.5;
     const i = p.imageProcessing.imageProcessingConfiguration; i.toneMappingEnabled = true; i.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL; i.exposure = 1.0; i.contrast = 1.16; i.vignetteEnabled = true; i.vignetteWeight = 1.1; i.vignetteColor = new Color4(0.05, 0.05, 0.2, 0); i.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
     i.colorCurvesEnabled = true; void import('@babylonjs/core/Materials/colorCurves').then(({ ColorCurves }) => { const c = new ColorCurves(); c.globalSaturation = 6; c.shadowsHue = 232; c.shadowsDensity = 14; c.highlightsHue = 38; c.highlightsDensity = 16; i.colorCurves = c; });
     this.resize();
@@ -55,13 +66,35 @@ export class Stage {
   /** Show m between a and b metres. A light twin measures from its full mesh (of), so the pair never both hide. */
   range(m: AbstractMesh, a: number, b: number, of = m) { this.ranges.push({ m, a, b, of }); }
   private ranges: { m: AbstractMesh; a: number; b: number; of: AbstractMesh; on?: boolean }[] = []; private lists: AbstractMesh[][] = [[], [], [], []]; private tick = 0;
-  /** Distance culling plus one caster list per cascade, refreshed a few times per second. */
+  /** Distance culling, refreshed a few times per second. */
   cull(eye: Vector3, force = false) {
     if (!force && this.tick++ % 8 !== 0) return; const gap = (m: AbstractMesh) => { const s = m.getBoundingInfo().boundingSphere; return Vector3.Distance(s.centerWorld, eye) - s.radiusWorld; }, k = this.qname === 'low' ? 0.6 : this.qname === 'medium' ? 0.8 : 1;
     for (const r of this.ranges) { if (r.on === false) r.of.computeWorldMatrix(); /* hidden things may have been moved */ const s = r.of.getBoundingInfo().boundingSphere, d = Math.max(0, Vector3.Distance(s.centerWorld, eye) - s.radiusWorld * 0.5); const on = r.on, w = on === undefined ? 0 : on ? 2.5 : -2.5; /* a small dead zone, so meshes at the limit do not blink */ r.m.setEnabled(r.on = d >= r.a * k - (r.a ? w : 0) && d < r.b * k + w); }
-    const n = this.q.cascades, D = this.q.shadowDist, reach = (i: number) => (i === n - 1 ? D : Math.max(14, D * Math.pow((i + 1) / n, 2.1))) + 10; this.lists.forEach(l => (l.length = 0));
-    for (const m of this.casters) { if (!m.isEnabled()) continue; const g = gap(m); for (let i = 0; i < n; i++) if (g < reach(i)) this.lists[i].push(m); }
-    const map = this.shadow.getShadowMap(); if (map) { map.renderList = this.lists[n - 1]; map.getCustomRenderList = layer => this.lists[layer] ?? null; }
+    const D = this.q.shadowDist + 12; this.near = this.casters.filter(m => m.isEnabled() && gap(m) < D);
+  }
+  private near: AbstractMesh[] = []; private found = new SmartArray<AbstractMesh>(2048); private pl = new Float32Array(16); private turn = 0; private fwd = V3(); private drawn = 0;
+  /** What the engine should look at this frame: enabled meshes whose bounds touch the view. Thousands of hidden or static ones never reach its slower checks. */
+  private candidates() {
+    const s = this.scene, F = s.frustumPlanes, out = this.found, P = this.pl; out.reset(); for (let i = 0; i < 4; i++) { const p = F[i + 2]; P[i * 4] = p.normal.x; P[i * 4 + 1] = p.normal.y; P[i * 4 + 2] = p.normal.z; P[i * 4 + 3] = p.d; }
+    for (const m of s.meshes) { if (!m.isEnabled()) continue; if (m.isWorldMatrixFrozen && !m.alwaysSelectAsActiveMesh) { const b = m.getBoundingInfo().boundingSphere, c = b.centerWorld, r = -b.radiusWorld - .5; let off = false; for (let i = 0; i < 16 && !off; i += 4) off = P[i] * c.x + P[i + 1] * c.y + P[i + 2] * c.z + P[i + 3] < r; if (off) continue; } out.push(m); }
+    this.shade(); return out;
+  }
+  /** One caster list per cascade: only what can throw a shadow into the part of the view that the cascade covers. */
+  private shade() {
+    const g = this.shadow as any, n = this.q.cascades, P = this.pl, Z = g._viewSpaceFrustumsZ as number[], e = this.camera.globalPosition, f = this.fwd, d = this.light.direction, L = 150; this.drawn = this.turn++; this.camera.getDirectionToRef(AHEAD, f); const side = [0, 4, 8, 12].map(i => Math.max(0, P[i] * d.x + P[i + 1] * d.y + P[i + 2] * d.z) * L), fd = (f.x * d.x + f.y * d.y + f.z * d.z) * L;
+    this.lists.forEach(l => (l.length = 0)); for (const m of this.near) { if (!m.isEnabled()) continue; const b = m.getBoundingInfo().boundingSphere, c = b.centerWorld, r = b.radiusWorld + .6; let off = false; for (let i = 0; i < 4 && !off; i++) off = P[i * 4] * c.x + P[i * 4 + 1] * c.y + P[i * 4 + 2] * c.z + P[i * 4 + 3] + side[i] < -r; if (off) continue;
+      const x = c.x - e.x, y = c.y - e.y, z = c.z - e.z, a = f.x * x + f.y * y + f.z * z, lo = a - r + Math.min(0, fd), hi = a + r + Math.max(0, fd), far = Math.sqrt(x * x + y * y + z * z);
+      for (let i = 0; i < n; i++) { if (this.waits(i)) continue; const z0 = i ? Z[i - 1] * .86 : 0, z1 = Z[i]; if (hi < z0 || lo > z1 || (i && b.radiusWorld < far * .011)) continue; this.lists[i].push(m); } }
+    const map = this.shadow.getShadowMap(); if (map && !map.getCustomRenderList) { map.renderList = this.lists[n - 1]; map.getCustomRenderList = layer => this.lists[layer] ?? null; }
+  }
+  /** The nearest shadows are redrawn every frame; the distant ones take turns, so no frame pays for all of them. */
+  private waits(i: number) { const n = this.q.cascades; return i > 0 && this.fresh <= 0 && this.drawn % (n - 1) !== i - 1; }
+  private fresh = 8;
+  private stagger(g: CascadedShadowGenerator) {
+    const G = g as any, map = g.getShadowMap() as any, draw = map._renderToTarget.bind(map), solve = G._computeMatrices.bind(G); this.fresh = 8;
+    map._renderToTarget = (face: number, post: boolean, dump: boolean, layer = 0, ...r: unknown[]) => { if (!this.waits(layer)) draw(face, post, dump, layer, ...r); };
+    G._computeMatrices = () => { const A = G._transformMatricesAsArray as Float32Array, B = G._depthCorrection as number[], C = G._lightSizeUVCorrection as number[], a = A.slice(), b = B.slice(), c = C.slice(); solve(); for (let i = 1; i < this.q.cascades; i++) if (this.waits(i)) { A.set(a.subarray(i * 16, i * 16 + 16), i * 16); B[i] = b[i]; C[i * 2] = c[i * 2]; C[i * 2 + 1] = c[i * 2 + 1]; } };
+    map.onAfterUnbindObservable.add(() => { if (this.fresh > 0) this.fresh--; });
   }
   /** The sun creeps all day; moving the shadow map every frame makes every edge crawl, so it follows in small steps. */
   sync() { const d = this.light.direction, g = G.sun; if (-(d.x * g.x + d.y * g.y + d.z * g.z) < 0.999986) d.copyFrom(g).scaleInPlace(-1); }

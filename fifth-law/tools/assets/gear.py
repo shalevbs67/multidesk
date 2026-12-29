@@ -138,7 +138,47 @@ def dragon():
     put('charm_ribbon',k,L,P);L=[tube(r,.022,7,GOLD,closed=True,m=1.)]
     for i in range(0,36,6): p=r[i];d=D[i];L+= [tube([p,p+d*.05+V(0,-.05,0)],.006,4,GOLD,m=1.),star(p+d*.06+V(0,-.13,0),.075,5,'#ffe9a8',.35,e=.75)]
     put('charm_star',k,L,P)
-hero();weapons();dragon()
+def suits():
+    """four full suits: breastplate, back piece, belt with tassets, bracers and greaves. Each carries the sign of what it can do"""
+    P,T=load('hero','hero')
+    def band(j,y0,y1,x,z,off,col,n=30,m=6,cap=.30,**k):
+        A=np.linspace(0,2*np.pi,n);Y=np.linspace(y0,y1,m);O=[];D=[]
+        for a in A:
+            for y in Y: O.append((x,y,z));D.append((np.sin(a),0,np.cos(a)))
+        return shell(T,np.array(O),np.array(D),(n,m),off,col,True,1.1,False,cap,**k)
+    def limb(j,k,t0,t1,off,col,n=22,m=5,cap=.16,**kw):
+        a,b=P[j],P[k];ax=norm((b-a)[None])[0];u=norm(np.cross(ax,V(0,0,1))[None])[0];w=np.cross(ax,u);O=[];D=[]
+        for q in np.linspace(0,2*np.pi,n):
+            for t in np.linspace(t0,t1,m): O.append(a+(b-a)*t);D.append(u*np.cos(q)+w*np.sin(q))
+        L,G_=shell(T,np.array(O),np.array(D),(n,m),off,col,False,1.,False,cap,**kw);return L+[tube(G_[:-1,i],.008,6,GOLD,closed=True,m=1.) for i in(0,-1)],G_
+    def plate(a0,a1,y0,y1,off,col,rimw=.009,**k):
+        A=np.linspace(a0,a1,21);Y=np.linspace(y0,y1,11);O=[];D=[]
+        for a in A:
+            for y in Y: h=(y-y0)/(y1-y0);m_=(a0+a1)/2;b=m_+(a-m_)*(.55+.45*np.sin(min(1,h*1.25)*1.571));O.append((0,y-.035*(1-h)*np.cos((a-m_)/(a1-a0)*3.14)*0,0));D.append((np.sin(b),.0,np.cos(b)))
+        return shell(T,np.array(O),np.array(D),(21,11),off,col,True,1.5,rimw,.24,**k)
+    for name,c0,c1,jw,kind in(('suit_wind','#e6edf7','#8fb8e6','#bfe8ff','wind'),('suit_tide','#1f6f8c','#4fd0d8','#7ff0ff','tide'),('suit_leaf','#4f7a34','#9cc85a','#b8ff8a','leaf'),('suit_ember','#5a2a26','#d8622a','#ffb04a','ember')):
+        met=.45 if kind in('wind','ember') else .15;L,G_=plate(-1.0,1.0,1.20,1.43,.030,c0,m=met);c=G_[10,6]
+        L+=[gem(.075,.030,6,jw,.5,e=.95).tf(c+V(0,-.035,.012),rot('x',0)),tube([c+V(np.sin(a)*.052,np.cos(a)*.052,.012) for a in np.linspace(0,6.283,20,endpoint=False)],.007,6,GOLD,closed=True,m=1.)]
+        for s_ in(1,-1):
+            for i in range(3): p=[G_[10+s_*k,8-i*2-abs(k-5)//2] for k in(3,5,7,9)];L.append(tube([q+V(0,0,.006) for q in p],[.010,.009,.007,.003],6,c1,m=met,e=.25 if kind=='ember' else 0))
+        B,Q=plate(np.pi-.85,np.pi+.85,1.20,1.43,.030,c0,m=met);L+=B;b=Q[10,7]
+        if kind=='wind': # four folded vanes, a glider at rest
+            for s_ in(1,-1):
+                for k in range(3): r_=V(s_*(.05+.02*k),.03-.05*k,-.03);L+=[sheet(lambda u,v:b+r_+V(s_*(.34-.05*k)*u,.16*u*(1-u)*2+.05*u-.12*k*u,-.05-.12*u)+V(0,-(.13-.02*k)*v*np.sin(np.pi*min(1,.25+u*.72)),-.02*v),10,4,[c0,'#cfe0f6',c1][k],True,m=.2),tube([b+r_+V(s_*(.34-.05*k)*u,.16*u*(1-u)*2+.05*u-.12*k*u,-.05-.12*u) for u in np.linspace(0,1,9)],np.linspace(.010,.003,9),5,GOLD,m=1.)]
+        if kind=='tide': # a sail fin on the back
+            L+=[sheet(lambda u,v:b+V(.012*np.sin(v*9),-.20+.34*u,-.02-(.20*np.sin(np.pi*min(1,u*.9+.12)))*v),12,6,c1,True,e=.12)]+[tube([b+V(0,-.20+.34*u,-.02),b+V(0,-.17+.34*u,-.02-.20*np.sin(np.pi*min(1,u*.9+.12)))],[.007,.002],5,GOLD,m=1.) for u in np.linspace(.05,.95,7)]
+        if kind=='leaf': # a mantle of leaves
+            for k,a in enumerate(np.linspace(1.9,4.38,9)): o=V(np.sin(a)*.15,1.44,np.cos(a)*.15);L.append(sheet(lambda u,v:o+V(np.sin(a),0,np.cos(a))*(.05+.12*u*(1-.3*u))+V(0,.03-.24*u,0)+V(np.cos(a),0,-np.sin(a))*(v-.5)*.13*np.sin(np.pi*min(1,.12+u*.88)),9,5,[c1,'#6fa844','#c8dc6a'][k%3],True,w=.1))
+        if kind=='ember': # coals along the spine
+            L+=[gem(.13-.015*k,.030,5,c1,.45,e=.55,m=.2).tf(b+V(0,.03-.065*k,-.03),rot('x',-125)) for k in range(4)]+[gem(.09,.022,5,jw,.45,e=.8).tf(b+V(s_*.07,.02-.07*k,-.02),rot('x',-120)@rot('z',s_*20)) for s_ in(1,-1) for k in range(2)]
+        put(name,'chest',L,P)
+        L,G_=band('hips',.985,1.06,0,0,.022,c0,m=6,cap=.25);L+=[tube(G_[:-1,i],.008,6,GOLD,closed=True,m=1.) for i in(0,-1)]+jewel(G_[0,3]+V(0,0,.012),.028,jw);n=len(G_)
+        for i in range(3,n-3,3): p=G_[i,1];d=norm((p-V(0,p[1],0))[None])[0];t_=V(d[2],0,-d[0]);h=.17 if kind!='leaf' else .20;L.append(sheet(lambda u,v:p+d*(.012+.045*u)+V(0,-h*u,0)+t_*(v-.5)*.085*(1 if kind in('wind','ember') else np.sin(np.pi*min(1,.3+u*.68)))*(1-.35*u),6,4,[c0,c1][(i//3)%2],True,m=met*.6,w=.04))
+        put(name,'hips',L,P)
+        for sd in('L','R'):
+            l,G_=limb('farm'+sd,'hand'+sd,.18,.80,.016,c0,m=5,cap=.12);l[0].m[:]=met;q=G_[5,2];put(name,'farm'+sd,l+jewel(q,.018,jw),P)
+            l,G_=limb('shin'+sd,'foot'+sd,.30,.72,.014,c0,cap=.13);l[0].m[:]=met;put(name,'shin'+sd,l,P)
+hero();weapons();suits();dragon()
 for k,m in R.items():
     if m.j is not None: m.j=m.wt=None
     print(k,len(m.f),m.v.min(0).round(2),m.v.max(0).round(2))

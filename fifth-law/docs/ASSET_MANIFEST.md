@@ -19,17 +19,22 @@
 | engineer.glb | 1736 | 69,599 | 2 | 26 | `humanoid.py` |
 | extras.glb | 1212 | 36,688 | 20 | אין | `extras.py` |
 | fox.glb | 1191 | 47,871 | 2 | 13 | `fox.py` |
+| frillhorn.glb | 896 | 33,642 | 2 | 30 | `humanoid.py` |
 | frontier.glb | 4139 | 137,288 | 74 | אין | `frontier.py` |
-| gear.glb | 1946 | 68,856 | 32 | אין | `gear.py` |
+| gear.glb | 2979 | 106,724 | 56 | אין | `gear.py` |
 | giant.glb | 968 | 37,308 | 2 | 30 | `beasts.py` |
 | ground.glb | 114 | 3,722 | 10 | אין | `props.py` |
+| hall.glb | 1714 | 61,384 | 1 | אין | `humanoid.py` |
 | hero.glb | 3049 | 123,433 | 2 | 26 | `humanoid.py` |
+| home.glb | 2177 | 71,307 | 1 | אין | `humanoid.py` |
 | horse.glb | 1148 | 45,398 | 4 | 30 | `beasts.py` |
 | landmarks.glb | 2033 | 73,690 | 5 | אין | `props.py` |
 | life.glb | 2993 | 109,763 | 31 | אין | `life.py` |
+| longneck.glb | 931 | 34,531 | 2 | 30 | `humanoid.py` |
 | manager.glb | 2273 | 91,146 | 2 | 26 | `humanoid.py` |
 | merchant.glb | 1952 | 78,798 | 2 | 26 | `humanoid.py` |
 | mine.glb | 1398 | 30,636 | 4 | אין | `humanoid.py` |
+| more.glb | 6398 | 216,854 | 45 | אין | `humanoid.py` |
 | nature.glb | 981 | 35,702 | 17 | אין | `props.py` |
 | otter.glb | 298 | 11,822 | 2 | 30 | `beasts.py` |
 | rabbit.glb | 296 | 11,441 | 2 | 30 | `beasts.py` |
@@ -43,12 +48,14 @@
 | town.glb | 7341 | 231,240 | 13 | אין | `humanoid.py` |
 | trees.glb | 732 | 24,850 | 23 | אין | `props.py` |
 | trinkets.glb | 41 | 1,806 | 2 | אין | `fox.py` |
+| verdania.glb | 3246 | 110,121 | 22 | אין | `humanoid.py` |
+| verdian.glb | 4723 | 148,063 | 2 | 53 | `humanoid.py` |
 | village.glb | 4101 | 114,156 | 18 | אין | `props.py` |
 | villager_a.glb | 1360 | 55,228 | 2 | 26 | `humanoid.py` |
 | villager_b.glb | 1769 | 70,987 | 2 | 26 | `humanoid.py` |
 | wolf.glb | 948 | 36,053 | 2 | 30 | `beasts.py` |
 
-סך הכול 2,391,175 משולשים בקבצים, לפני שכפול מופעים בעולם.
+סך הכול 3,104,945 משולשים בקבצים, לפני שכפול מופעים בעולם.
 
 ## תמונות
 

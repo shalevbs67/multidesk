@@ -13,7 +13,7 @@ interface Scorch { x: number; y: number; z: number; t: number; s: number }
 const r = rng(99);
 /** Runs one spell at a time through its eight phases; pose, effect, light, sound and world response share one clock. */
 export class Caster {
-  def: SpellDef | null = null; t = 0; private phase: Phase | '' = ''; private dir = V3(0, 0, 1); private org = V3(); private end = V3(); energy = 100; cd: Record<string, number> = {}; upgraded = false; private fire: Strip[]; private flame: Strip; private water: Strip[]; private air: Strip[]; private pillars: Pillar[] = []; private scorch: Scorch[] = []; private seed = 0; private power = 0; private fade = 0; private lastDef: SpellDef | null = null; private hitDone = false; private fm; private bm; private wm; private am; private gust = 0;
+  def: SpellDef | null = null; t = 0; private phase: Phase | '' = ''; private dir = V3(0, 0, 1); private org = V3(); private end = V3(); energy = 100; /** fire is cheaper in the ember suit */ warm = false; cd: Record<string, number> = {}; upgraded = false; private fire: Strip[]; private flame: Strip; private water: Strip[]; private air: Strip[]; private pillars: Pillar[] = []; private scorch: Scorch[] = []; private seed = 0; private power = 0; private fade = 0; private lastDef: SpellDef | null = null; private hitDone = false; private fm; private bm; private wm; private am; private gust = 0;
   onHit: (h: SpellHit) => void = () => {}; onSound: (n: string, p: Vector3) => void = () => {}; onShake: (k: number) => void = () => {}; onFail: (why: 'energy') => void = () => {};
   constructor(private w: World, private pl: Player) { const s = w.stage; this.fm = energy(s, 'flame'); this.bm = energy(s, 'blaze'); this.wm = energy(s, 'water'); this.am = energy(s, 'air'); this.fire = [0, 1, 2, 3].map(() => new Strip(s, this.bm, 40, 2)); this.flame = new Strip(s, this.fm, 18, 2); this.water = [new Strip(s, this.wm, 64, 12), new Strip(s, this.wm, 40, 7), new Strip(s, this.wm, 40, 7)]; this.air = [0, 1, 2, 3, 4, 5].map(() => new Strip(s, this.am, 44, 2)); }
   get busy() { return !!this.def; }
@@ -21,8 +21,8 @@ export class Caster {
   private at(d: SpellDef, ph: Phase) { let a = 0; for (const p of d.phases) { if (p[0] === ph) return a; a += p[1]; } return a; }
   private reach = 0;
   cast(key: number, aim: Vector3, reach?: number) {
-    const d = SPELLS.find(s => s.key === key); if (!d || this.def || (this.cd[d.id] ?? 0) > 0 || this.pl.state !== 'foot' || this.pl.swim) return false; if (this.energy < d.cost) { this.onFail('energy'); return false; } if (!this.pl.onGround && d.family !== 'air') return false;
-    this.energy -= d.cost; this.def = this.lastDef = d; this.t = 0; this.reach = reach ?? d.range * (this.upgraded && d.family === 'fire' ? 1.35 : 1); this.phase = ''; this.hitDone = false; this.seed = r() * 100; this.dir.set(aim.x, 0, aim.z).normalize(); this.pl.face = Math.atan2(this.dir.x, this.dir.z); this.org.copyFrom(this.pl.pos); return true;
+    const d = SPELLS.find(s => s.key === key); if (!d || this.def || (this.cd[d.id] ?? 0) > 0 || this.pl.state !== 'foot' || this.pl.swim) return false; const cost = d.cost * (this.warm && d.family === 'fire' ? .5 : 1); if (this.energy < cost) { this.onFail('energy'); return false; } if (!this.pl.onGround && d.family !== 'air') return false;
+    this.energy -= cost; this.def = this.lastDef = d; this.t = 0; this.reach = reach ?? d.range * (this.upgraded && d.family === 'fire' ? 1.35 : 1); this.phase = ''; this.hitDone = false; this.seed = r() * 100; this.dir.set(aim.x, 0, aim.z).normalize(); this.pl.face = Math.atan2(this.dir.x, this.dir.z); this.org.copyFrom(this.pl.pos); return true;
   }
   private hand(k: 'L' | 'R', o: Vector3) { const b = this.pl.body, h = b.rig.wp['hand' + k]; o.copyFrom(h); o.rotateByQuaternionToRef(this.pl.rot, o); return o.addInPlace(this.pl.pos); }
   update(dt: number) {
