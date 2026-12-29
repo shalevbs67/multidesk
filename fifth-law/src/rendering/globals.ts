@@ -43,3 +43,10 @@ vec3 flSky(vec3 d, vec3 hor, vec3 zen, vec3 glow, vec3 sun){
   float y=max(d.y,0.0); vec3 c=mix(hor,zen,pow(clamp(y*1.25,0.0,1.0),0.55));
   float s=max(dot(d,sun),0.0); return c+glow*(pow(s,6.0)*0.20+pow(s,48.0)*0.35)*(1.0-0.5*y);
 }`;
+/** Who is worth posing in full this frame. Outside the picture a body moves on every fourth frame, far inside it on every second one. */
+export const VIEW = { sees: (_p: { x: number; y: number; z: number }, _r: number): boolean => true };
+export class Beat {
+  private n = (Math.random() * 4) | 0; private due = 0;
+  /** Time to pose now, or 0 to leave the body as it is. */
+  step(dt: number, p: { x: number; y: number; z: number }, far2: number, size = 1) { this.due += dt; const every = !VIEW.sees(p, 5 + size * 3) ? 4 : far2 > 1600 ? 2 : 1; if (++this.n % every) return 0; const d = Math.min(.05, this.due); this.due = 0; return d; }
+}

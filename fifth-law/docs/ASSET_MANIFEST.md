@@ -37,7 +37,7 @@
 | merchant.glb | 1952 | 78,798 | 2 | 26 | `humanoid.py` |
 | mine.glb | 1406 | 30,948 | 4 | אין | `humanoid.py` |
 | more.glb | 6398 | 216,854 | 45 | אין | `humanoid.py` |
-| nature.glb | 981 | 35,702 | 17 | אין | `props.py` |
+| nature.glb | 1050 | 38,960 | 21 | אין | `props.py` |
 | otter.glb | 298 | 11,822 | 2 | 30 | `beasts.py` |
 | pocket.glb | 399 | 13,884 | 7 | אין | `humanoid.py` |
 | rabbit.glb | 296 | 11,441 | 2 | 30 | `beasts.py` |
@@ -59,7 +59,7 @@
 | wares.glb | 1965 | 71,798 | 30 | אין | `humanoid.py` |
 | wolf.glb | 948 | 36,053 | 2 | 30 | `beasts.py` |
 
-סך הכול 3,437,578 משולשים בקבצים, לפני שכפול מופעים בעולם.
+סך הכול 3,440,836 משולשים בקבצים, לפני שכפול מופעים בעולם.
 
 ## תמונות
 

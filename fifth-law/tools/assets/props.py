@@ -378,6 +378,8 @@ def nature():
     def pu(v,n,c): st=np.clip(.5+.9*fbm(v*np.array([1,.45,1]),3.2,4,2)[:,None]+.18*np.sin(v[:,1:2]*30+fbm(v,2,3,2)[:,None]*5),0,1);a=rgb('#7d7384')*(1-st)+rgb('#cdb594')*st;return a*(.75+.5*np.clip(1+v[:,1:2],0,1))
     P['underside']=bake_ao(m.paint(pu),24,.5,.6)
     for i in range(4): P[f'cliff{i}_lo']=lite(P[f'cliff{i}'],1100)
+    for i in range(3): P[f'rock{i}_lo']=lite(P[f'rock{i}'],220)
+    P['underside_lo']=lite(P['underside'],2600)
     write_glb(OUT+'nature.glb',P)
 def village():
     P={'house_a':house(5,6,2.9,RF,.4,True,1),'house_b':house(4.6,5.2,2.6,BL,.35,True,2),'house_c':house(6.4,5.4,3.3,RF,.5,True,4),'home':home(),'stall_a':stall(['#8a3fb8','#f1e4f6'],['#e8553a','#f2a93a','#7fb83a','#f4d35e'],5),'stall_b':stall(['#e08a2e','#fbf0dc'],['#5fc8ff','#b07bff','#ff8fd0','#9fe88f'],6),'stall_c':stall(['#2f62c4','#eef2fb'],['#c98a4a','#e9d9b0','#b5653a'],7)}

@@ -55,7 +55,7 @@ export function buildSettlement(v: Pack, w: Pack, l: Pack, home: Pack, mat: Stan
   for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const x = -69.4 + j * 4.7, z = -77 + i * 3.4; put(i % 2 ? 'crop_b' : 'crop_a', x, z, 0, 1, heightAt(x, z) + 0.02); }
   for (let i = 0; i < 9; i++) { for (const z of [-80.6, -60]) { const x = -73 + i * 2.7; if (z === -60 && (i === 4 || i === 5)) continue; const y = put('fence', x, z); col.box(x, z, 1.35, 0.1, 0, y - 1, y + 1.1); } if (i < 8) for (const x of [-74.4, -50.1]) { const z = -79.2 + i * 2.6, y = put('fence', x, z, Math.PI / 2); col.box(x, z, 0.1, 1.35, 0, y - 1, y + 1.1); } }
   for (const [k, L] of Object.entries(big)) w.stamp(k, wave, L, { cell: 60 });
-  for (const [k, L] of Object.entries(P)) v.stamp(k, k === 'banner' || k === 'gate' || k.startsWith('stall') || k.startsWith('crop') ? wave : mat, L, { cell: k === 'fence' || k === 'lamp' ? 90 : undefined });
+  for (const [k, L] of Object.entries(P)) v.stamp(k, k === 'banner' || k === 'gate' || k.startsWith('stall') || k.startsWith('crop') ? wave : mat, L, { cell: 90, cast: !k.startsWith('crop') });
   // landmarks on the isles
   const C = ISLES[0], T = ISLES[1]; l.stamp('castle', wave, [{ x: C.x, y: C.y - 0.3, z: C.z, ry: Math.PI }]); l.stamp('temple', mat, [{ x: T.x, y: isleHeight(T, T.x, T.z) + 0.1, z: T.z }]);
   col.circle(C.x, C.z, 33, C.y - 4, C.y + 60); col.platform({ x: T.x, z: T.z, r: 11, h: (x, z) => { const d = Math.hypot(x - T.x, z - T.z), y = T.y + 0.1; return d < 1.45 ? y + 1.82 : d < 8.2 ? y + 0.72 : d < 9.1 ? y + 0.32 : d < 10 ? y - 0.08 : null; } });

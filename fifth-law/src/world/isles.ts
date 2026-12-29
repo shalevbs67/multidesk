@@ -16,5 +16,5 @@ export function buildIsles(stage: Stage, nature: Pack, ground: StandardMaterial,
     for (let i = 0; i < X.length; i += 3) [X[i], X[i + 1]] = [X[i + 1], X[i]];
     const m = new Mesh('isle', stage.scene), v = new VertexData(); v.positions = P; v.normals = N; v.colors = C; v.indices = X; v.applyToMesh(m); m.hasVertexAlpha = false; m.material = ground; m.receiveShadows = true; m.isPickable = false; m.freezeWorldMatrix(); stage.cast(m); out.push(m);
   }
-  return out.concat(nature.stamp('underside', rock, list.map(I => ({ x: I.x, y: I.y - I.r * 0.135, z: I.z, s: I.r, sy: I.depth, ry: I.seed * 2.1 })), { cell: 100, cast: false }));
+  return out.concat(nature.stamp('underside', rock, list.map(I => ({ x: I.x, y: I.y - I.r * 0.135, z: I.z, s: I.r, sy: I.depth, ry: I.seed * 2.1 })), { cell: 100, cast: false, lod: 150 }));
 }

@@ -60,7 +60,7 @@ export class Vegetation {
       for (let i = 0; i < I.r * 0.45; i++) { const a = r() * 6.283, R = I.r * (0.86 + r() * 0.14); rk('rock' + ((r() * 3) | 0), { x: I.x + Math.cos(a) * R, y: isleHeight(I, I.x + Math.cos(a) * R * 0.97, I.z + Math.sin(a) * R * 0.97), z: I.z + Math.sin(a) * R, s: I.r * (0.03 + r() * 0.05), ry: r() * 6 }); }
     }
     for (const [k, L] of Object.entries(T)) { const tr = !/great|bush|pine/.test(k); this.trees.stamp(k, k.startsWith('wood') ? this.wood : this.leaf, L, { cell: 80, lod: tr ? 85 : undefined, far: k.includes('bush') ? 230 : undefined }); }
-    for (const [k, L] of Object.entries(N)) this.nature.stamp(k, this.rock, L, { cell: 140, lod: k.startsWith('cliff') ? 62 : undefined, far: k.startsWith('rock') ? 420 : k.startsWith('crystal') ? 300 : undefined });
+    for (const [k, L] of Object.entries(N)) this.nature.stamp(k, this.rock, L, { cell: k.startsWith('cliff') ? 62 : 80, lod: k.startsWith('cliff') ? 48 : k.startsWith('rock') ? 40 : undefined, far: k.startsWith('rock') ? 420 : k.startsWith('crystal') ? 300 : undefined });
     return pts;
   }
   /** Grows one cell in slices; yields so the caller can spread the work over frames. */

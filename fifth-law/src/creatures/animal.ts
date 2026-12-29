@@ -1,3 +1,4 @@
+import { Beat } from '../rendering/globals';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -28,7 +29,7 @@ export function paint(m: Model, [lo, mid, hi]: number[][]) { coat(m, [1, 1, 1]);
 const tack = (m: Model, on: boolean) => [...m.meshes, ...m.lows, ...m.inks].forEach(x => { if (x.name.includes('tack')) x.setEnabled(on); });
 /** A four-legged body that moves over the island: steers around trouble, follows the slope, leaps and swims. */
 export class Animal {
-  pos = V3(); yaw = 0; v = 0; vy = 0; aloft = false; on = false; private want = 0; private pitch = 0; private turn = 0; private dodge = 0; private rot = new Quaternion(); wet = 0; saddled = true;
+  private beat = new Beat(); pos = V3(); yaw = 0; v = 0; vy = 0; aloft = false; on = false; private want = 0; private pitch = 0; private turn = 0; private dodge = 0; private rot = new Quaternion(); wet = 0; saddled = true;
   constructor(public w: World, public model: Model, public kind: Kind, public scale: number, public body = new BeastBody(model, kind, scale)) { model.root.rotationQuaternion = new Quaternion(); }
   get size() { return this.scale * ({ horse: 1.42, stag: 1.12, wolf: .8, rabbit: .235, otter: .30, beaver: .34, giant: 2.3, longneck: 2.4, frillhorn: 1.75 })[this.kind]; }
   gear(on: boolean) { if (on !== this.saddled) { this.saddled = on; tack(this.model, on); } }
@@ -51,7 +52,7 @@ export class Animal {
   /** Places and animates the body; far away nothing is computed. */
   draw(dt: number, eye: Vector3, far = 95) {
     const r = this.model.root, d2 = Vector3.DistanceSquared(this.pos, eye), R = far * (.6 + .4 * Math.min(1.2, this.size)), on = this.on && d2 < R * R; r.setEnabled(on); if (!on) return; const p = this.pos, s = Math.sin(this.yaw), c = Math.cos(this.yaw), S = this.size, G = (x: number, z: number) => this.w.col.ground(p.x + x * c + z * s, p.z - x * s + z * c, p.y + .3, .6), flat = this.aloft || this.body.p.swim > 0, k = .55 * S, sl = flat ? 0 : clamp((G(0, k) - G(0, -k)) / (2 * k), -.6, .6); this.pitch += ((this.aloft ? 0 : -Math.atan(sl) * .85) - this.pitch) * damp(9, dt); const tn = Math.tan(-this.pitch);
-    Quaternion.RotationYawPitchRollToRef(this.yaw, this.pitch, 0, this.rot); r.position.copyFrom(p); r.rotationQuaternion!.copyFrom(this.rot); this.body.update(dt, flat || d2 > 45 * 45 ? undefined : (x, z) => G(x, z) - p.y - z * tn);
+    Quaternion.RotationYawPitchRollToRef(this.yaw, this.pitch, 0, this.rot); r.position.copyFrom(p); r.rotationQuaternion!.copyFrom(this.rot); const b = this.beat.step(dt, p, d2, S); if (b) this.body.update(b, flat || d2 > 45 * 45 ? undefined : (x, z) => G(x, z) - p.y - z * tn);
   }
   /** Where a rider's hips go, in the world. */
   seat(out: Vector3, down: number) { this.body.saddle(out); out.y -= down; out.rotateByQuaternionToRef(this.rot, out); return out.addInPlace(this.pos); }

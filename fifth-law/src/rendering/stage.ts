@@ -18,7 +18,7 @@ import '@babylonjs/core/Shaders/default.vertex';
 import '@babylonjs/core/Shaders/default.fragment';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { V3 } from '../core/math';
-import { G } from './globals';
+import { G, VIEW } from './globals';
 import { QUALITY, type Quality, type QualityName } from './quality';
 
 import { surfaces } from './surfaces';
@@ -46,7 +46,7 @@ export class Stage {
     for (const n of ['grass', 'soil', 'detail', 'leaves', 'clouds', 'noise', 'sprites']) {
       const t = this.tex[n] = new Texture(asset(`tex/${n}.webp`), s, false, false, Texture.TRILINEAR_SAMPLINGMODE); t.anisotropicFilteringLevel = 4; if (n === 'leaves' || n === 'clouds' || n === 'sprites') { t.hasAlpha = true; t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; }
     }
-    s.getActiveMeshCandidates = () => this.candidates(); lightResolve(this.engine);
+    VIEW.sees = (p, r) => this.sees(p as Vector3, r); s.getActiveMeshCandidates = () => this.candidates(); lightResolve(this.engine);
     this.tex.mats = surfaces(s) as unknown as Texture;
     this.applyQuality(qname); addEventListener('resize', () => { fillScreen(); this.resize(); }); fillScreen();
   }
@@ -61,6 +61,7 @@ export class Stage {
     i.colorCurvesEnabled = true; void import('@babylonjs/core/Materials/colorCurves').then(({ ColorCurves }) => { const c = new ColorCurves(); c.globalSaturation = 6; c.shadowsHue = 232; c.shadowsDensity = 14; c.highlightsHue = 38; c.highlightsDensity = 16; i.colorCurves = c; });
     this.resize();
   }
+  /** Small things with many faces: they cast a shadow only near the viewer. */ close = new Set<AbstractMesh>();
   cast(...m: AbstractMesh[]) { this.casters.push(...m); }
   uncast(m: AbstractMesh) { this.ranges = this.ranges.filter(r => r.m !== m); this.casters = this.casters.filter(x => x !== m); this.lists.forEach(l => { const i = l.indexOf(m); if (i >= 0) l.splice(i, 1); }); }
   /** Enable a mesh only while its bounds are between a and b metres from the viewer (LOD and distance culling). */
@@ -71,13 +72,18 @@ export class Stage {
   cull(eye: Vector3, force = false) {
     if (!force && this.tick++ % 8 !== 0) return; const gap = (m: AbstractMesh) => { const s = m.getBoundingInfo().boundingSphere; return Vector3.Distance(s.centerWorld, eye) - s.radiusWorld; }, k = this.qname === 'low' ? 0.6 : this.qname === 'medium' ? 0.8 : 1;
     for (const r of this.ranges) { if (r.on === false) r.of.computeWorldMatrix(); /* hidden things may have been moved */ const s = r.of.getBoundingInfo().boundingSphere, d = Math.max(0, Vector3.Distance(s.centerWorld, eye) - s.radiusWorld * 0.5); const on = r.on, w = on === undefined ? 0 : on ? 2.5 : -2.5; /* a small dead zone, so meshes at the limit do not blink */ r.m.setEnabled(r.on = d >= r.a * k - (r.a ? w : 0) && d < r.b * k + w); }
-    const D = this.q.shadowDist + 12; this.near = this.casters.filter(m => m.isEnabled() && gap(m) < D);
+    const D = this.q.shadowDist + 12; this.near = this.casters.filter(m => m.isEnabled() && gap(m) < D); this.survey();
   }
   private near: AbstractMesh[] = []; private found = new SmartArray<AbstractMesh>(2048); private pl = new Float32Array(16); private turn = 0; private stand?: Mesh; private fwd = V3(); private drawn = 0;
+  private pool: AbstractMesh[] = []; private known = -1; private drawnBones: unknown = null;
+  /** Everything that could be seen soon: whatever distance hides is left out until the next look around. */
+  private survey() { const off = new Set<AbstractMesh>(); for (const r of this.ranges) if (r.on === false) off.add(r.m); this.pool = this.scene.meshes.filter(m => !off.has(m)); this.known = this.scene.meshes.length; }
+  /** Is a point, with room around it, inside the picture? People and animals outside it move their bodies less often. */
+  sees(p: Vector3, r: number) { const P = this.pl; for (let i = 0; i < 16; i += 4) if (P[i] * p.x + P[i + 1] * p.y + P[i + 2] * p.z + P[i + 3] < -r) return false; return true; }
   /** What the engine should look at this frame: enabled meshes whose bounds touch the view. Thousands of hidden or static ones never reach its slower checks. */
   private candidates() {
     const s = this.scene, F = s.frustumPlanes, out = this.found, P = this.pl; out.reset(); for (let i = 0; i < 4; i++) { const p = F[i + 2]; P[i * 4] = p.normal.x; P[i * 4 + 1] = p.normal.y; P[i * 4 + 2] = p.normal.z; P[i * 4 + 3] = p.d; }
-    for (const m of s.meshes) { if (!m.isEnabled()) continue; if (m.isWorldMatrixFrozen && !m.alwaysSelectAsActiveMesh) { const b = m.getBoundingInfo().boundingSphere, c = b.centerWorld, r = -b.radiusWorld - .5; let off = false; for (let i = 0; i < 16 && !off; i += 4) off = P[i] * c.x + P[i + 1] * c.y + P[i + 2] * c.z + P[i + 3] < r; if (off) continue; } out.push(m); }
+    if (this.known !== s.meshes.length) this.survey(); for (const m of this.pool) { if (!m.isEnabled()) continue; if (m.skeleton ? m.alwaysSelectAsActiveMesh : m.isWorldMatrixFrozen && !m.alwaysSelectAsActiveMesh) { const k = m.skeleton ? 1.7 : 1; if (k > 1) { m.computeWorldMatrix(); if (m.layerMask === 0x10000000) continue; /* the twin that is not drawn now, though it may still cast the shadow */ } const b = m.getBoundingInfo().boundingSphere, c = b.centerWorld, r = -b.radiusWorld * k - (k > 1 ? 1.2 : .5); let off = false; for (let i = 0; i < 16 && !off; i += 4) off = P[i] * c.x + P[i + 1] * c.y + P[i + 2] * c.z + P[i + 3] < r; if (off) continue; } out.push(m); }
     this.shade(); return out;
   }
   /** One caster list per cascade: only what can throw a shadow into the part of the view that the cascade covers. */
@@ -85,7 +91,7 @@ export class Stage {
     const g = this.shadow as any, n = this.q.cascades, P = this.pl, Z = g._viewSpaceFrustumsZ as number[], e = this.camera.globalPosition, f = this.fwd, d = this.light.direction, low = e.y - 28, up = 1 / Math.max(.16, -d.y); this.drawn = this.turn++; this.camera.getDirectionToRef(AHEAD, f); const side = [0, 4, 8, 12].map(i => Math.max(0, P[i] * d.x + P[i + 1] * d.y + P[i + 2] * d.z)), fd = f.x * d.x + f.y * d.y + f.z * d.z;
     this.lists.forEach(l => (l.length = 0)); for (const m of this.near) { if (!m.isEnabled()) continue; const b = m.getBoundingInfo().boundingSphere, c = b.centerWorld, r = b.radiusWorld + .6, L = Math.min(150, Math.max(2, (c.y + r - low) * up)); /* how far its shadow can fall */ let off = false; for (let i = 0; i < 4 && !off; i++) off = P[i * 4] * c.x + P[i * 4 + 1] * c.y + P[i * 4 + 2] * c.z + P[i * 4 + 3] + side[i] * L < -r; if (off) continue;
       const x = c.x - e.x, y = c.y - e.y, z = c.z - e.z, a = f.x * x + f.y * y + f.z * z, lo = a - r + Math.min(0, fd * L), hi = a + r + Math.max(0, fd * L), far = Math.sqrt(x * x + y * y + z * z);
-      for (let i = 0; i < n; i++) { if (this.waits(i)) continue; const z0 = i ? Z[i - 1] * .86 : 0, z1 = Z[i]; if (hi < z0 || lo > z1 || (i && b.radiusWorld < far * .011)) continue; this.lists[i].push(m); } }
+      for (let i = 0; i < n; i++) { if (this.waits(i)) continue; const z0 = i ? Z[i - 1] * .86 : 0, z1 = Z[i]; if (hi < z0 || lo > z1 || (i && (this.close.has(m) || b.radiusWorld < far * .018 || m.getTotalIndices() > 45000 * b.radiusWorld))) continue; if (m.skeleton && this.drawnBones !== m.skeleton) { this.drawnBones = m.skeleton; m.skeleton.prepare(); } this.lists[i].push(m); } }
     const map = this.shadow.getShadowMap(); if (map && !map.getCustomRenderList) { map.renderList = [this.stand ??= new Mesh('stand', this.scene)]; /* the engine watches this array and re-examines every material when it changes, so it never does */ map.getCustomRenderList = layer => this.lists[layer] ?? null; }
   }
   /** The nearest shadows are redrawn every frame; the distant ones take turns, so no frame pays for all of them. */

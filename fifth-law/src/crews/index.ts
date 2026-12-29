@@ -63,12 +63,14 @@ export class Crews {
     if (L.length) l.steps = this.pack.stamp('k_step' + this.wayOf('paths'), this.g.world.mats.prop, L, { far: 80, cast: false });
   }
   /** Benches, lamps, young trees, the broken fence and what the explorers marked. */
-  private corners() {
+  private corners() { this.drawn = this.look();
     const L = this.f.life, s = this.s, P = { pack: this.pack }; [...this.small, ...this.trees].forEach(m => L.drop(m)); this.small = []; this.trees = []; if (this.rail) { L.drop(this.rail); this.rail = null; } for (const w of this.bits) this.g.world.col.remove(w); this.bits = [];
     s.nooks.forEach((n, i) => { const [x, z, r] = cornerOf(i), y = heightAt(x, z); this.small.push(L.put('k_nook' + n, x, z, r, { ...P, far: 100 })); this.floor(x, z, 2.4, true); const [a, b] = this.of([x, z, r], 0, -.6); this.bits.push(this.g.world.col.box(a, b, 1.7, .35, r, y - 1, y + .7)); }); for (let i = 0; i < s.lamps; i++) { const [x, z, r] = lampOf(i), [a, b] = this.of([x, z, r], 2.1, .4); this.small.push(L.put('k_lamp' + this.wayOf('lamps'), a, b, r + 1.2, { ...P, far: 130 })); this.bits.push(this.g.world.col.circle(a, b, .16)); }
     s.trees.forEach((q, i) => { const [x, z] = GROVE[q.at]; this.trees.push(L.put('k_tree' + q.kind, x, z, i * 2.1, { ...P, far: 170, wave: true, live: true, s: this.size(q.h) })); }); if (s.broken) { const [x, z, r] = BREAKS[s.broken.at]; this.rail = L.put('k_broken', x, z, r, { ...P, far: 90 }); }
     for (const id of s.finds) if (!this.cairns.has(id)) { const q = FINDS.find(x => x.id === id)!; this.cairns.set(id, L.put('k_cairn', q.x, q.z, q.x, { ...P, far: 190 })); }
   }
+  /** What the corners look like now, in words: they are laid out again only when this changes, since hours also pass one frame at a time. */
+  private look() { const s = this.s; return `${s.nooks}|${s.lamps},${this.wayOf('lamps')}|${s.trees.map(q => `${q.at}.${q.kind}.${Math.round(this.size(q.h) * 40)}`)}|${s.broken?.at}|${s.finds}`; } private drawn = '';
   private bits: (Box | Circle)[] = []; private size(h: number) { return .45 + 1.75 * Math.min(1, h / GROW); }
   // ---------------------------------------------------------------- finding a place
   /** Dry, flat, open and away from roads, doors and other people's houses. */
@@ -132,7 +134,7 @@ export class Crews {
   /** What the teams get done while hours pass. */
   pass(h: number) {
     if (!this.open) return; const s = this.s, S = this.c.s, M = S.mine; for (const id of this.folk) if (!s.who[id]) { s.who[id] = suggest(s, id, this.folk)[0]; note(s, this.f.s.day, 'joined', s.who[id]); this.g.ui.toast(t('crew.news.joined', { n: t('crew.team.' + s.who[id]) })); } const o = () => ({ folk: this.folk, stone: M.ore[0], craft: 1 + .15 * S.q.craft + (goalAt(S, 'tools') ? .25 : 0), day: this.f.s.day, ok: this.free }), stone = (n: number) => { M.ore[0] = clamp(M.ore[0] + n, 0, 60); }; for (let left = h; left > 0; left -= 6) { const r = pass(s, Math.min(6, left), o()); stone(r.stone); this.tell(r.news); }
-    if (s.day !== this.f.s.day) { const r = dawn(s, o()); stone(r.stone); this.tell(r.news); if (r.train && this.f.s.horses.length) drill(stud(this.f.more, this.f.s.mount), r.train as 'speed', 1); if (r.joy) this.c.deed(1); } if (s.gifts.nectar + s.gifts.lure + s.gifts.shards > 0) this.gifts = true; this.corners();
+    if (s.day !== this.f.s.day) { const r = dawn(s, o()); stone(r.stone); this.tell(r.news); if (r.train && this.f.s.horses.length) drill(stud(this.f.more, this.f.s.mount), r.train as 'speed', 1); if (r.joy) this.c.deed(1); } if (s.gifts.nectar + s.gifts.lure + s.gifts.shards > 0) this.gifts = true; if (this.look() !== this.drawn) this.corners();
   }
   gifts = false; private name(k: string, n = '') { return ['placed', 'begun', 'built', 'chosen'].includes(k) ? t('crew.project.' + n) : ['launched', 'returned', 'laid', 'sailed'].includes(k) ? t('crew.ship.' + n) : k === 'joined' ? t('crew.team.' + n) : ''; }
   private tell(L: News[]) {

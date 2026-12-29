@@ -186,10 +186,12 @@ if(!(dot(c,c)<1e6))c=vec3(0.0);gl_FragColor=vec4(min(c,vec3(4.0)),1.0);}
     };
   }
 }
+/** The engine asks every surface whether it is ready, every frame. Once it was, nothing has been marked as changed and it is drawn the same way, the answer stands. */
+function quick(m: StandardMaterial) { const ask = m.isReadyForSubMesh.bind(m); m.isReadyForSubMesh = (mesh, sub, inst) => { const d = sub.materialDefines as any, w = (sub as any)._drawWrapper; if (d && !d.isDirty && w?.effect && w._wasPreviouslyReady && w._wasPreviouslyUsingInstances === !!inst) return true; const ok = ask(mesh, sub, inst); if (ok) { w._wasPreviouslyReady = true; w._wasPreviouslyUsingInstances = !!inst; } return ok; }; }
 export type Mats = Record<string, StandardMaterial>;
 export function makeMaterial(scene: Scene, name: string, kind: Kind, tex: Record<string, BaseTexture>, o: { twoSided?: boolean; wave?: boolean; decal?: FLPlugin['decal'] } = {}) {
   const m = new StandardMaterial(name, scene); m.specularColor.set(0, 0, 0); m.backFaceCulling = !o.twoSided; m.maxSimultaneousLights = 1; m.fogEnabled = false;
   if (kind === 'leaf') { m.diffuseTexture = tex.leaves; m.useAlphaFromDiffuseTexture = false; }
-  new FLPlugin(m, kind, TEX[kind].map(n => tex[n]), !!o.wave, o.decal ?? null); return m;
+  new FLPlugin(m, kind, TEX[kind].map(n => tex[n]), !!o.wave, o.decal ?? null); quick(m); return m;
 }
 export const instanceable = (m: AbstractMesh) => { m.isPickable = false; m.doNotSyncBoundingInfo = true; };
