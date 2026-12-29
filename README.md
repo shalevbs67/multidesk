@@ -1,8 +1,7 @@
-# MultiDesk Pro
+# החוק החמישי
 
-מערכת מסחר ולמידה בעברית: גרף חי ומפות, איתותים ממנוע של 200+ אסטרטגיות, ועדת AI, אקדמיה, יומן וביצועים.
-אתר סטטי שעובד גם כאפליקציה (PWA).
+משחק הרפתקאות תלת־ממדי בעברית, שרץ בדפדפן. כל הקוד נמצא ב-[fifth-law](fifth-law/).
 
-- הרצה מקומית: `npm install` ואז `npm run serve`
-- בדיקות: `npm test`
-- מבנה הקוד וכללי העבודה: [CLAUDE.md](CLAUDE.md)
+- הרצה מקומית: `cd fifth-law`, ואז `npm install` ו-`npm run dev`
+- בדיקות: `npm test` ו-`npm run test:e2e`
+- כללי העבודה: [fifth-law/CLAUDE.md](fifth-law/CLAUDE.md)

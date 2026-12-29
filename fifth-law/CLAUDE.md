@@ -1,6 +1,6 @@
 # החוק החמישי: כללי עבודה
 
-משחק הרפתקאות תלת־ממדי בדפדפן, בעברית. התיקייה `fifth-law/` עצמאית: שאר המאגר הוא אתר מסחר נפרד, ואין לגעת בו מכאן.
+משחק הרפתקאות תלת־ממדי בדפדפן, בעברית. זה הפרויקט היחיד במאגר.
 
 ## כללים שלא משנים בלי אישור המשתמש
 
@@ -34,7 +34,7 @@ npm run build:pages  # play/, הגרסה שנשמרת במאגר ל-GitHub Pages
 npm run assets       # בנייה מחדש של כל הנכסים (Python, ראו tools/assets/requirements.txt)
 ```
 
-לפני commit: `npm test`, `npm run build:pages`, `npm run test:e2e`, וגם `npm test` בשורש המאגר.
+לפני commit: `npm test`, `npm run build:pages`, `npm run test:e2e`.
 אחרי שינוי בנכסים: `python3 tools/assets/manifest.py`.
 
 ## לאן פונים

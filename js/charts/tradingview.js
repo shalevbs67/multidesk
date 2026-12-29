@@ -1,4 +1,0 @@
-/* גרפים · גרף TradingView החי והחלפת טיים-פריים */
-function loadTradingViewChart(){const c=$('tradingview_widget');if(!c||typeof TradingView==='undefined')return;c.innerHTML='';const p=ASSET_PROFILES[currentAsset];$('chartTitle').innerText='גרף חי: '+p.name;
- try{new TradingView.widget({autosize:true,symbol:p.tv,interval:currentTimeframe,timezone:'Asia/Jerusalem',theme:'dark',style:'1',locale:'he_IL',toolbar_bg:'#080b10',enable_publishing:false,hide_side_toolbar:false,allow_symbol_change:true,container_id:'tradingview_widget'});}catch(e){c.innerHTML='<div style="padding:20px" class="muted">לא ניתן לטעון את הגרף כרגע.</div>';}}
-function changeTimeframe(tf,btn){currentTimeframe=tf;document.querySelectorAll('#chartTf .tf-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');loadTradingViewChart();}

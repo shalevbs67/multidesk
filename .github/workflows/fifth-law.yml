@@ -1,5 +1,5 @@
 name: החוק החמישי
-# בדיקות המשחק. רץ רק כשמשהו ב-fifth-law/ משתנה, ולא נוגע באתר המסחר ובפרסום שלו.
+# בדיקות המשחק. רץ רק כשמשהו ב-fifth-law/ משתנה.
 on:
   push:
     paths: ['fifth-law/**', '.github/workflows/fifth-law.yml']
