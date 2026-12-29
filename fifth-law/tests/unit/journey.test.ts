@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILD_COST, BUILDS, CRYSTAL_GIFTS, CRYSTALS, GROWTH, item, ITEMS, medalOf, needCount, PAIRS, pairOf, RACES, SHOPS, SIDES } from '../../src/data/content';
 import { Journey, newJourney, validJourney } from '../../src/quests/journey';
 describe('content', () => {
-  it('gives every treasure exactly one way to be earned or bought', () => { expect(new Set(ITEMS.map(i => i.id)).size).toBe(ITEMS.length); for (const i of ITEMS) if (i.price) expect(SHOPS, i.id).toContain(i.shop); });
+  it('gives every treasure exactly one way to be earned or bought', () => { expect(new Set(ITEMS.map(i => i.id)).size).toBe(ITEMS.length); for (const i of ITEMS) if (i.price) expect([...SHOPS, 'q_craft', 'q_trade', 'q_nature'], i.id).toContain(i.shop); });
   it('has rewards that exist', () => { for (const r of RACES) if (r.gift) expect(item(r.gift), r.id).toBeTruthy(); for (const [, g] of CRYSTAL_GIFTS) expect(item(g), g).toBeTruthy(); expect(CRYSTAL_GIFTS.at(-1)![0]).toBeLessThanOrEqual(CRYSTALS.length); });
   it('orders medals from easy to hard', () => { for (const r of RACES) { const m = r.medals; expect([...m].sort((a, b) => b - a), r.id).toEqual([...m]); expect(medalOf(r, m[3] - .1)).toBe(4); expect(medalOf(r, m[0] + 1)).toBe(0); } });
   it('joins all six pairs of elements', () => { expect(PAIRS).toHaveLength(6); expect(pairOf('water', 'air')!.id).toBe('storm'); expect(pairOf('earth', 'fire')!.id).toBe(pairOf('fire', 'earth')!.id); });

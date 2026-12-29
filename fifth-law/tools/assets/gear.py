@@ -59,8 +59,17 @@ def hero():
     for s in(1,-1):
         p=ring(by+.034,.016,1,s*.40,s*.40+.01)[0];Q=rot('y',s*23)@rot('x',-14);L+= [q.tf(p,Q@rot('x',90)) for q in(lathe([(.050,-.02),(.054,-.005),(.054,.022),(.046,.030),(.041,.026)],20,GOLD,m=1.),lathe([(.044,.018),(.030,.027),(0,.031)],18,'#58c8f0',e=.35))]
     L.append(tube([ring(by+.034,.03,1,x,x+.01)[0] for x in(-.14,0,.14)],.008,6,GOLD,m=1.));put('head_goggles','head',L,P)
+    # gifts of the wanted creatures: antlers of dawn silver and a moon crescent
+    L=[tube(ring(by+y,.008),.008,6,'#dfe6f2',closed=True,m=1.) for y in(-.010,.016)]
+    for s in(1,-1):
+        p=ring(by+.004,.012)[int(round((s*.95%6.2832)/6.2832*48))%48];K=curve([p,p+V(s*.05,.09,0),p+V(s*.13,.17,-.02),p+V(s*.15,.29,.0),p+V(s*.10,.40,.03)],22);L.append(tube(K,np.linspace(.015,.004,22),7,'#e6ecf6',m=.8))
+        for i,d,l in((6,V(s*.25,.7,.75),.10),(11,V(s*.9,.55,-.1),.11),(16,V(s*-.35,.8,.3),.08)): e=K[i]+norm(d[None])[0]*l;L.append(tube(curve([K[i],(K[i]+e)/2+V(0,.012,0),e],8),np.linspace(.010,.003,8),6,'#e6ecf6',m=.8));L.append(blob(e,.009,ICE,e=.9))
+    L+=jewel(ring(by+.004,.016,1,0,.01)[0],.022,ICE);put('head_antlers','head',L,P)
+    L=[tube(ring(by,.007),.008,6,GOLD,closed=True,m=1.)];c=ring(by+.045,.022,1,0,.01)[0];A=np.linspace(-2.25,2.25,24);L.append(tube([c+V(np.sin(a+np.pi)*.055,np.cos(a+np.pi)*.055+.02,0) for a in A],.0135*(np.cos(A/2.25*1.45)+.10),7,'#fff2c4',e=.85))
+    for i,p in enumerate(ring(by,.012,13)[1:]): L.append(blob(p,.009,'#cfe0ff',e=.7))
+    put('head_moon','head',L,P)
     # shoulders: three overlapping plates that follow the mantle
-    for name,cols,leaf in(('sh_leaf',('#5d8f3c','#79ad4c','#a5cf6a'),True),('sh_drake',('#3a3f72','#54589a','#7f86cf'),False)):
+    for name,cols,leaf in(('sh_leaf',('#5d8f3c','#79ad4c','#a5cf6a'),True),('sh_drake',('#3a3f72','#54589a','#7f86cf'),False),('sh_frost',('#4f86c8','#8fc4f0','#dff2ff'),False)):
         for s,j in((1,'uarmL'),(-1,'uarmR')):
             o=P[j]+V(-s*.055,-.045,0);L=[]
             for k in range(3):
@@ -82,6 +91,8 @@ def weapons():
     def tide(c): return [tube(curve([(0,.70,0),(.10,.78,0),(.12,.90,0),(.04,1.0,0),(-.06,.97,0),(-.075,.88,0),(-.02,.84,0)],30),np.linspace(.018,.007,30),8,'#bfe9ee',m=.35)]+jewel((.018,.895,0),.040,c,(1,1,1),.9)+[blob((.12*np.cos(a),.88+.12*np.sin(a),.0),.009,'#f2fbff') for a in np.linspace(-.9,1.6,7)]
     def starry(c): return [tube([(np.cos(a)*.105,.88+np.sin(a)*.105,0) for a in np.linspace(0,6.283,30,endpoint=False)],.008,6,GOLD,closed=True,m=1.),tube([(np.cos(a)*.085,.88+np.sin(a)*.05,np.sin(a)*.07) for a in np.linspace(0,6.283,26,endpoint=False)],.005,5,STEEL,closed=True,m=1.),star((0,.88,0),.070,5,c,.35,e=.9),lathe([(.012,.70),(.010,.775)],8,GOLD,m=1.)]
     staff('staff_oak@hand','#6d4b2d','#ffe08a',oak);staff('staff_ember@hand','#3a2320','#ff7a2e',ember);staff('staff_tide@hand','#41717c','#4fd8ec',tide);staff('staff_star@hand','#2f2f57','#cfe2ff',starry)
+    def bloom(c): return [tube(curve([(0,.70,0),(s*.07,.80,.02*s),(s*.095,.92,0),(s*.05,1.04,-.02*s)],14),np.linspace(.015,.004,14),7,'#dfe6ee',m=.5) for s in(1,-1)]+[gem(.17,.036,6,c,.55,e=.95).tf((0,.80,0))]+[gem(.075,.016,5,c,.6,e=.8).tf((s*.095,.90,0),rot('z',-s*35)) for s in(1,-1)]+[sheet(lambda u,v,a=a:[np.cos(a)*(.03+.07*u),.75+.05*np.sin(u*2.6),np.sin(a)*(.03+.07*u)+(v-.5)*.045*np.sin(u*3.14)],6,4,'#8fd06a') for a in(.4,2.0,3.6,5.2)]
+    staff('staff_bloom@hand','#cfd8e0','#7fffc0',bloom)
     def blade(L_,w,col,e,wavy=0.):
         n=26;t=np.linspace(0,1,n);W=w*(1-.25*t)*np.where(t>.86,np.sqrt(np.clip((1-t)/.14,0,1)),1);X=wavy*np.sin(t*12);v=[];f=[]
         for i in range(n): y=.13+L_*t[i];v+=[(X[i]-W[i],y,0),(X[i],y,.008*(1-t[i]*.6)),(X[i]+W[i],y,0),(X[i],y,-.008*(1-t[i]*.6))]
@@ -91,6 +102,7 @@ def weapons():
     def sword(name,L_,w,col,e,guard,wavy=0.): R[name+'@hand']=join(blade(L_,w,col,e,wavy)+[lathe([(.014,-.10),(.017,0),(.014,.10)],10,DARK,d=LEATHER)]+grip('#2a1812')+[lathe([(0,-.145),(.022,-.13),(.026,-.115),(.018,-.10)],12,GOLD,m=1.)]+jewel((0,-.128,.0),.018,e,(1,1,1.5))+guard)
     wing=lambda c:[tube(curve([(0,.115,0),(s*.06,.12,0),(s*.115,.155,0),(s*.13,.20,0)],12),np.linspace(.015,.004,12),7,c,m=1.) for s in(1,-1)]
     sword('sword_dawn',.72,.030,'#eee6d2','#ffd46a',wing(GOLD)+[star((0,.125,0),.045,8,GOLD,.5,m=1.)]);sword('sword_tide',.70,.032,'#cfeef2','#4fdcef',[tube(curve([(0,.115,0),(s*.07,.10,0),(s*.12,.13,0),(s*.09,.17,0),(s*.06,.145,0)],16),np.linspace(.015,.005,16),7,'#e9c26a',m=1.) for s in(1,-1)]+jewel((0,.12,.012),.026,'#58e0e6'),.010)
+    sword('sword_ember',.76,.036,'#ffcfa0','#ff6a24',[tube(curve([(0,.115,0),(s*.06,.13,0),(s*.12,.12,0),(s*.17,.19,0)],14),np.linspace(.017,.003,14),7,'#c9542a',m=1.) for s in(1,-1)]+jewel((0,.12,.014),.024,'#ff8a3a'),.013)
     sword('sword_storm',.80,.034,'#aab6d8','#7fb4ff',[gem(.13,.020,4,'#7f8fd0',.6,m=.8).tf((s*.012,.115,0),rot('z',-s*72)) for s in(1,-1)]+[gem(.07,.014,4,'#a9c4ff',.6,e=.6).tf((s*.012,.11,0),rot('z',-s*118)) for s in(1,-1)]+jewel((0,.12,.014),.022,'#bfe0ff'))
 def dragon():
     P,T=load('aetherion','aetherion');nk=[f'neck{i}' for i in range(5)];tl=[f'tail{i}' for i in range(8)]
@@ -115,7 +127,7 @@ def dragon():
         put(name,'chest',L,P)
     # crown between the horns
     H=P['head'];S=1.36
-    for name,c1,c2,n in(('crown_gold',GOLD,'#ff6f61',7),('crown_star','#dfe9ff','#9fd8ff',9)):
+    for name,c1,c2,n in(('crown_gold',GOLD,'#ff6f61',7),('crown_star','#dfe9ff','#9fd8ff',9),('crown_storm','#5b6aa8','#d9c8ff',11)):
         A=np.linspace(-.95,.95,25);o=H+V(0,.02,.16)*S;D=np.stack([np.sin(A),np.cos(A),A*0+.30],1);D=norm(D);r=hits(T,o,D);r=np.where(np.isnan(r),np.nanmedian(r),r);r=gaussian_filter(median_filter(r,9,mode='nearest'),2,mode='nearest')+.02;B=o+D*r[:,None];L=[tube(B+V(0,0,d),.018,6,c1,m=1.) for d in(-.03,.03)]
         for i,k in enumerate(np.linspace(2,22,n)): k=int(round(k));h=(.34-.045*abs(i-n//2)*(7/n))*1.05;d=norm((D[k]*.6+V(0,.55,.12))[None])[0];x=norm(np.cross(d,V(0,0,1))[None])[0];Q=np.stack([x,d,np.cross(x,d)],1);L+= [gem(h,h*.15,5,c1 if name=='crown_gold' else c2,.6,m=1. if name=='crown_gold' else .2,e=0. if name=='crown_gold' else .5).tf(B[k]-d*.02,Q)]+jewel(B[k]+D[k]*.02+V(0,0,.03),.034,c2)
         if name=='crown_star': k=12;L.append(star(B[k]+V(0,.44,.03),.13,5,'#fff2c4',.35,e=.8))

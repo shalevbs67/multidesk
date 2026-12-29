@@ -1,10 +1,11 @@
 import { FIRST_PARTS, FISH, HORSE_MAX, plant, type Plant, PLANTS, WEAVE_MAX, WEAVE_STEPS } from '../data/frontier';
+import type { Settle } from './settle';
 /** What the founder has in the open world. Pure logic, saved inside the journey. */
 export interface Horse { coat: number; name: number; care: number }
 export interface Weave { /** index into WEAVE_ELEMENTS */ e: number; /** x, y, z of every step, in decimetres */ p: number[]; dome: boolean }
 export interface Bed { plant: string | null; /** hours grown */ h: number }
 export interface Sword { blade: string; guard: string; core: string; stars: number }
-export interface FrontState { day: number; horses: Horse[]; mount: number; rod: boolean; fish: Record<string, number>; lures: number; weaves: Weave[]; ship: [number, number, number, number] | null; beds: Bed[]; cabin: Bed; parts: string[]; sword: Sword | null; met: Record<string, number>; feasts: string[]; called: number }
+export interface FrontState { day: number; horses: Horse[]; mount: number; rod: boolean; fish: Record<string, number>; lures: number; weaves: Weave[]; ship: [number, number, number, number] | null; beds: Bed[]; cabin: Bed; parts: string[]; sword: Sword | null; met: Record<string, number>; feasts: string[]; called: number; /** the growing town; missing in older saves */ settle?: Settle }
 export const BEDS = 4;
 export const newFront = (): FrontState => ({ day: 1, horses: [], mount: 0, rod: false, fish: {}, lures: 1, weaves: [], ship: null, beds: [{ plant: 'sun', h: 6 }, { plant: 'berry', h: 14 }, { plant: 'sun', h: 1 }, { plant: 'pumpkin', h: 12 }], cabin: { plant: null, h: 0 }, parts: [...FIRST_PARTS], sword: null, met: {}, feasts: [], called: -1 });
 const num = (v: any) => typeof v === 'number' && Number.isFinite(v), strs = (v: any) => Array.isArray(v) && v.every((x: any) => typeof x === 'string'), nums = (v: any) => !!v && typeof v === 'object' && Object.values(v).every(num), bed = (b: any) => !!b && num(b.h) && (b.plant === null || !!plant(b.plant));

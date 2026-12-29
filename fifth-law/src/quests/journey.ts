@@ -1,4 +1,5 @@
 import { validFront, type FrontState } from './frontier';
+import { validSettle } from './settle';
 import { BUILDS, CRYSTAL_GIFTS, CRYSTALS, DAILY, DAILY_PAY, DEFAULT_ON, GROWTH, item, MEDAL_PAY, medalOf, needCount, type Need, PAIRS, RACES, SHARD, SIDES, type Side, type SlotId } from '../data/content';
 /** Everything beside the main chapter: treasures, requests, races, buildings and the second dragon. Pure logic, no rendering. */
 export type JEvent = 'talk' | 'pick' | 'cast' | 'combo' | 'break' | 'calm' | 'medal' | 'birds' | 'crystal' | 'race' | 'care';
@@ -13,7 +14,7 @@ const num = (v: any) => typeof v === 'number' && Number.isFinite(v) && v >= 0, s
 export const validJourney = (j: any): j is JourneyState => !!j && num(j.shards) && num(j.nectar) && strs(j.own) && !!j.on && Object.values(j.on).every(x => typeof x === 'string') && strs(j.decor) && strs(j.crystals) && !!j.side && Object.values(j.side).every((s: any) => s && num(s.need) && strs(s.hits) && typeof s.done === 'boolean') && !!j.best && Object.values(j.best).every(num) && Array.isArray(j.builds) && j.builds.length === 3 && j.builds.every((b: any) => b === null || typeof b === 'string') && strs(j.combos) && num(j.calmed) && num(j.broken) && !!j.aqua && num(j.aqua.trust) && num(j.aqua.care) && ['aetherion', 'aquaris'].includes(j.rider) && strs(j.tips) && !!j.daily && typeof j.daily.day === 'string' && num(j.daily.n) && typeof j.daily.done === 'boolean';
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 export class Journey {
-  constructor(public s: JourneyState = newJourney()) { if (s.front && !validFront(s.front)) delete s.front; }
+  constructor(public s: JourneyState = newJourney()) { if (s.front && !validFront(s.front)) delete s.front; if (s.front?.settle && !validSettle(s.front.settle)) delete s.front.settle; }
   owns(id: string) { return this.s.own.includes(id); }
   /** Adds an item once; an already owned gift turns into shards. */
   give(id: string, out: Note[] = []) { if (!item(id)) return out; if (this.owns(id)) { this.pay(10, out); return out; } this.s.own.push(id); out.push({ kind: 'gift', id }); return out; }

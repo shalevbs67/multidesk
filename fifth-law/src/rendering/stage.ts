@@ -50,7 +50,7 @@ export class Stage {
     this.resize();
   }
   cast(...m: AbstractMesh[]) { this.casters.push(...m); }
-  uncast(m: AbstractMesh) { this.casters = this.casters.filter(x => x !== m); this.lists.forEach(l => { const i = l.indexOf(m); if (i >= 0) l.splice(i, 1); }); }
+  uncast(m: AbstractMesh) { this.ranges = this.ranges.filter(r => r.m !== m); this.casters = this.casters.filter(x => x !== m); this.lists.forEach(l => { const i = l.indexOf(m); if (i >= 0) l.splice(i, 1); }); }
   /** Enable a mesh only while its bounds are between a and b metres from the viewer (LOD and distance culling). */
   /** Show m between a and b metres. A light twin measures from its full mesh (of), so the pair never both hide. */
   range(m: AbstractMesh, a: number, b: number, of = m) { this.ranges.push({ m, a, b, of }); }

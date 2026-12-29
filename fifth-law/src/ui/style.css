@@ -78,3 +78,5 @@ kbd{font-family:Heebo,sans-serif;font-size:.8rem;font-weight:700;min-width:1.6re
 @media(orientation:portrait) and (max-width:600px){.touch.loom .p-weave{right:calc(24px + env(safe-area-inset-right));bottom:calc(240px + env(safe-area-inset-bottom))}.meters{width:74vw!important;inset-block-end:42%}}
 .mounted .spells,.mounted .energy,.mounted .p-weave{visibility:hidden}
 @media(max-height:480px) and (orientation:landscape){.touch.loom .p-weave{bottom:calc(94px + env(safe-area-inset-bottom))}.touch .meters{inset-block-end:calc(4.6rem + env(safe-area-inset-bottom));left:42%}}
+/* the town's page in the journal */
+.q.town>div{flex:1}.q.town .mt{height:9px;margin-block:.45rem .3rem;max-width:22rem}.q.take{width:100%;font:inherit;color:inherit;background:none;border-inline:0;border-block-start:0;text-align:start;cursor:pointer;min-height:44px}.q.take.on{background:linear-gradient(270deg,rgba(233,192,106,.16),transparent)}.q.take:not(.on)>i{background:none;box-shadow:none}
