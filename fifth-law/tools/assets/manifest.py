@@ -2,7 +2,7 @@
 import glob,json,os,struct
 from PIL import Image
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..');A=os.path.join(R,'public','assets')
-SRC=dict(aetherion='dragon.py',fox='fox.py',trinkets='fox.py',village='props.py',landmarks='props.py',nature='props.py',trees='props.py',ground='props.py')
+SRC=dict(aetherion='dragon.py',aquaris='dragon.py',gear='gear.py',extras='extras.py',realm='extras.py',fox='fox.py',trinkets='fox.py',village='props.py',landmarks='props.py',nature='props.py',trees='props.py',ground='props.py')
 def glb(p):
     b=open(p,'rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);acc=j['accessors'];t=sum(acc[q['indices']]['count']//3 for m in j['meshes'] for q in m['primitives'] if 'indices' in q);return t,len(j['meshes']),len(j['skins'][0]['joints']) if j.get('skins') else 0
 O=["# מצאי הנכסים","","נוצר אוטומטית: `python3 tools/assets/manifest.py`. לא לערוך ידנית.","","**מקור ורישיון:** כל הנכסים נוצרו בקוד של הפרויקט (`tools/assets/`). אין מודל, טקסטורה או צליל של צד שלישי. הגופנים (Cinzel, Heebo, Suez One) מגיעים מחבילות fontsource ברישיון SIL Open Font License 1.1.","","**אנימציה:** התנועה מחושבת בקוד בזמן אמת על עצמות אמיתיות, ולכן אין קליפים בתוך הקבצים.","","**אישור אמנותי:** ממתין לאישור המשתמש לכל הנכסים.","","## מודלים","","| קובץ | גודל (KB) | משולשים | רשתות | עצמות | נוצר על ידי |","|---|---:|---:|---:|---:|---|"]

@@ -38,7 +38,7 @@ export class Caster {
   private enter(d: SpellDef, ph: Phase) {
     const fx = this.w.fx, p = this.pl.pos, rg = this.reach; if (ph === 'gather') this.onSound(d.family + '_gather', p);
     if (ph === 'manifest') { this.org.copyFrom(p); const x = p.x + this.dir.x * rg, z = p.z + this.dir.z * rg; this.end.set(x, this.w.col.ground(x, z, p.y + 3, 3), z); if (this.end.y < p.y - 8) this.end.y = p.y; if (d.family === 'air') { this.pl.launch(14.6 * (this.upgraded ? 1.18 : 1)); G.gust[0] = p.x; G.gust[1] = p.z; G.gust[2] = 0.5; this.gust = 1.5; this.onSound('air_cast', p); for (let i = 0; i < 46; i++) { const a = r() * 6.283, s = 4 + r() * 5; fx.emit({ p: V3(p.x + Math.cos(a) * 0.5, p.y + 0.15, p.z + Math.sin(a) * 0.5), v: V3(Math.cos(a) * s, 0.5 + r() * 1.2, Math.sin(a) * s), life: 0.9 + r() * 0.5, s0: 0.25, s1: 1.2, c: [0.85, 0.95, 0.95].map(v => v * (0.4 + G.sunCol.x * 0.4)), a: 0.22, spr: Spr.Puff, drag: 3 }); } this.onHit({ spell: d, pos: p.clone(), radius: 6 }); } else this.onSound(d.family + '_cast', p); if (d.family === 'earth') this.raise(p, rg); }
-    if (ph === 'action' && d.family === 'earth') this.onShake(0.5);
+    if (ph === 'action' && d.family === 'earth') { this.onShake(0.5); const q = p.add(this.dir.scale(5.2)); q.y = this.w.col.ground(q.x, q.z, p.y + 1.6, 1.5); this.onHit({ spell: d, pos: q, radius: 4.4 }); }
   }
   /** Fire: three braided tongues uncurl from the hand, race forward and burst. */
   private fireFx(dt: number, on: boolean) {

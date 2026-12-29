@@ -1,0 +1,36 @@
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { clamp, damp, smooth, V3, wrapPi } from '../core/math';
+import { G } from '../rendering/globals';
+import { Spr } from '../rendering/fx';
+import type { World } from '../world/world';
+import type { Family } from '../data/spells';
+import type { DragonBody } from './dragon';
+import { DRIVE } from './dragon';
+import { Shots, TONE } from '../magic/shots';
+export type WildState = 'patrol' | 'warn' | 'duel' | 'calm' | 'away';
+export interface WildDef { id: string; home: [number, number, number]; r: number; f: Family; /** orbs per volley, seconds between volleys, damage */ volley: number; gap: number; bite: number; need: number; seed: number }
+/** Two roamers over Elyndor and the guardian of the sky region. They are never harmed: a full calm meter wins their respect. */
+export const WILDS: WildDef[] = [{ id: 'ember', home: [70, 86, -170], r: 58, f: 'fire', volley: 2, gap: 3.4, bite: 13, need: 100, seed: 1 }, { id: 'storm', home: [-170, 118, 150], r: 70, f: 'electricity', volley: 3, gap: 3.0, bite: 15, need: 140, seed: 4 }, { id: 'guardian', home: [2950, 152, -170], r: 50, f: 'air', volley: 4, gap: 2.8, bite: 16, need: 210, seed: 7 }];
+export class Wild {
+  pos = V3(); vel = V3(); yaw = 0; pitch = 0; roll = 0; drive = DRIVE(); state: WildState = 'patrol'; calm = 0; t = 0; private a: number; private shoot = 2; private left = 0; private tell = 0; private hitT = 0; private side = 1; enabled = true; private roarT = 0;
+  onCalm: (w: Wild) => void = () => {}; onSound: (n: string, p: Vector3) => void = () => {}; onWarn: (w: Wild) => void = () => {};
+  constructor(public def: WildDef, public body: DragonBody, private w: World, private shots: Shots) { this.a = def.seed; this.place(); }
+  place() { const [x, y, z] = this.def.home; this.pos.set(x + Math.cos(this.a) * this.def.r, y, z + Math.sin(this.a) * this.def.r); this.vel.setAll(0); this.state = 'patrol'; this.calm = 0; this.t = 0; }
+  get center() { return this.pos.add(V3(0, 2.4, 0)); }
+  get engaged() { return this.state === 'duel' || this.state === 'warn'; }
+  hit(n: number, p: Vector3) { if (this.state === 'calm' || this.state === 'away') return false; if (this.state === 'patrol') this.warn(); this.calm = Math.min(this.def.need, this.calm + n); this.hitT = .5; this.shots.burst(p, 'nature', .9); if (this.calm >= this.def.need) { this.state = 'calm'; this.t = 0; this.roarT = 1.6; this.onSound('purr', this.pos); this.onCalm(this); } return true; }
+  private warn() { this.state = 'warn'; this.t = 0; this.roarT = 1.9; this.onSound('roar', this.pos); this.onWarn(this); }
+  /** The rider withdrew or was driven off. */
+  release() { if (this.engaged) { this.state = 'away'; this.t = 0; } }
+  update(dt: number, rider: Vector3 | null, vel: Vector3, eye: Vector3) {
+    const D = this.drive, p = this.pos, [hx, hy, hz] = this.def.home, root = this.body.model.root; this.t += dt; this.hitT = Math.max(0, this.hitT - dt); this.roarT = Math.max(0, this.roarT - dt); const see = this.enabled && Vector3.Distance(eye, p) < 420; root.setEnabled(see); if (!this.enabled) return;
+    const d = rider ? Vector3.Distance(rider, p) : 1e9; if (this.state === 'patrol' && d < 62) this.warn(); if (this.state === 'warn' && this.t > 2.2) { this.state = 'duel'; this.shoot = 1; } if (this.engaged && (d > 190 || Math.hypot(p.x - hx, p.z - hz) > 260)) this.release(); if (this.state === 'away' && this.t > 14) { this.state = 'patrol'; this.calm *= .5; } if (this.state === 'calm' && this.t > 26) { this.state = 'away'; this.t = -210; this.calm = 0; }
+    let g: Vector3, sp = 15; if (this.engaged && rider) { if (Math.random() < dt * .12) this.side = -this.side; const a = Math.atan2(p.x - rider.x, p.z - rider.z) + .7 * this.side, R = 34 + 8 * Math.sin(G.time * .3 + this.def.seed); g = V3(rider.x + Math.sin(a) * R + vel.x * .8, Math.max(rider.y + 5 + 7 * Math.sin(G.time * .5 + this.def.seed), hy * .35), rider.z + Math.cos(a) * R + vel.z * .8); sp = clamp(Vector3.Distance(g, p) * .7, 11, 30); }
+    else if (this.state === 'calm' && rider) { g = rider.add(V3(Math.sin(G.time * .3) * 13, 3, Math.cos(G.time * .3) * 13)); sp = clamp(Vector3.Distance(g, p) * .6, 6, 26); } else { this.a += dt * .16; g = V3(hx + Math.cos(this.a + .35) * this.def.r, hy + Math.sin(this.a * 2.3) * 9, hz + Math.sin(this.a + .35) * this.def.r); }
+    const gy = this.w.col.ground(p.x, p.z, p.y + 6); if (g.y < gy + 9) g.y = gy + 9; const w = wrapPi(Math.atan2(g.x - p.x, g.z - p.z) - this.yaw), turn = clamp(w * 1.5, -1.15, 1.15); D.turn += (turn - D.turn) * damp(3, dt); this.yaw = wrapPi(this.yaw + D.turn * dt); const kx = Math.sin(this.yaw) * sp, kz = Math.cos(this.yaw) * sp; this.vel.x += (kx - this.vel.x) * damp(1.6, dt); this.vel.z += (kz - this.vel.z) * damp(1.6, dt); this.vel.y += (clamp((g.y - p.y) * .55, -10, 9) - this.vel.y) * damp(1.5, dt); p.addInPlace(this.vel.scale(dt)); if (p.y < gy + 3) p.y = gy + 3;
+    // telegraph, then a volley that leads the target
+    this.tell = Math.max(0, this.tell - dt); D.spit = this.tell > 0 || this.left > 0 ? 1 : 0; const h = see ? this.body.head(V3()) : p.clone(); if (this.state === 'duel' && rider) { this.shoot -= dt; if (this.shoot <= 0 && !this.left && !this.tell && d < 95) { this.tell = .95; this.left = this.def.volley; this.onSound('charge', p); } if (this.tell > 0) { const k = 1 - this.tell / .95, [a, b] = TONE[this.def.f]; this.w.fx.sprite(h.x, h.y, h.z, 1 + 3.4 * k, a, .9 * k, Spr.Puff, 1); this.w.fx.sprite(h.x, h.y, h.z, 4.4 - 3 * k, b, .9, Spr.Ring, 1, G.time * 3); this.w.ambient.lights.push({ p: h, r: 16, c: a.map(v => v * k) }); } else if (this.left > 0 && (this.shoot -= dt) <= 0) { this.left--; this.shoot = this.left ? .24 : this.def.gap * (1 + .25 * Math.random()) * (this.calm > this.def.need * .6 ? .8 : 1); const T = d / 36, aim = rider.add(vel.scale(T * .85)).add(V3(0, 2, 0)); this.shots.add({ p: h.clone(), v: aim.subtract(h).normalize().scale(36), f: this.def.f, mine: false, r: 3.4, power: this.def.bite, life: 4.2, size: 1.3 }); this.onSound('orb', p); } } else { this.left = 0; this.tell = 0; }
+    if (!see) return; D.air = 1; D.speed = Math.hypot(this.vel.x, this.vel.z); D.climb = this.vel.y; D.flap = clamp(.42 + this.vel.y * .1 + Math.abs(D.turn) * .2 + .25 * Math.sin(G.time * .45 + this.def.seed), .04, 1); D.bank = clamp(-D.turn * .8, -.95, .95); D.pitch = clamp(-this.vel.y / 16, -.6, .6); D.roar = this.roarT > 0 ? smooth(0, .3, this.roarT) * smooth(1.9, 1.5, this.roarT) : 0; this.pitch += (D.pitch * .6 - this.pitch) * damp(2.4, dt); this.roll += (D.bank + this.hitT * Math.sin(G.time * 24) * .3 - this.roll) * damp(2.8, dt); D.rx = this.pitch; D.rz = this.roll; const s = Math.sin(this.yaw), c = Math.cos(this.yaw); D.look = rider && d < 90 ? V3((rider.x - p.x) * c - (rider.z - p.z) * s, rider.y - p.y + 2, (rider.x - p.x) * s + (rider.z - p.z) * c) : null; this.body.pose(p, this.yaw, this.pitch, this.roll); this.body.update(dt, D);
+    if (this.state === 'calm' && Math.random() < dt * 24) this.w.fx.emit({ p: p.add(V3((Math.random() - .5) * 6, 2 + Math.random() * 2, (Math.random() - .5) * 6)), v: V3(0, 1, 0), life: 1.6, s0: .22, s1: .02, c: [1.2, 2.4, 1], add: 1, spr: Spr.Spark });
+  }
+}

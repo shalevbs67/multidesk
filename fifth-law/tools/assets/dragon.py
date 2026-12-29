@@ -1,10 +1,21 @@
-"""Aetherion, celestial air dragon. ~9 m nose to tail before scaling. Layers: hide, belly, crystal feathers, gold horns/claws, wing arms + membranes."""
+"""Aetherion, celestial air dragon, and Aquaris, water dragon on the same skeleton (fins, sail and coral antlers instead of crystal and gold).
+~9 m nose to tail before scaling. Layers: hide, belly, crystal feathers, gold horns/claws, wing arms + membranes. usage: dragon.py [aquaris]"""
 import sys,os; sys.path.insert(0,os.path.dirname(__file__))
 from kit import *
 OUT=os.path.join(os.path.dirname(__file__),'../../public/assets/')
 HIDE,HIDE2,LAV,GOLD,BLUE,ICE='#e9dcc8','#cfc4dc','#5058b8','#ecbe5a','#1f8cff','#6fdcff'
 LEATHER,SM=.625,.125
 from kit import _flat
+AQ='aquaris' in sys.argv
+def sea(c):
+    """Aetherion's painted palette moved under water: violet and blue become teal, gold becomes coral and pearl."""
+    import colorsys
+    o=np.empty_like(c)
+    mx=c.max(1);mn=c.min(1);d=np.maximum(mx-mn,1e-6);r,g,b=c.T;h=np.where(mx==r,((g-b)/d)%6,np.where(mx==g,(b-r)/d+2,(r-g)/d+4))/6;s_=d/np.maximum(mx,1e-6)
+    cool=np.clip((h-.50)/.06,0,1)*np.clip((.95-h)/.08,0,1);warm=np.clip((.17-h)/.04,0,1)
+    h2=np.where(cool>.5,.485+(h-.62)*.35,np.where(warm>.5,np.where(s_>.45,.985,.44),h))%1.;sat=np.where(cool>.5,np.clip(s_*1.12,0,1),np.where(warm>.5,np.where(s_>.45,s_*.72,s_*.9),s_));val=np.where(warm>.5,np.where(s_>.45,mx*.95,mx*.98),mx*np.where(s_>.5,1.05,1.))
+    i=np.floor(h2*6).astype(int)%6;f=h2*6-np.floor(h2*6);p=val*(1-sat);q=val*(1-f*sat);t=val*(1-(1-f)*sat)
+    return np.clip(np.stack([np.choose(i,[val,q,p,p,t,val]),np.choose(i,[t,val,val,q,p,p]),np.choose(i,[p,p,t,val,val,q])],1),0,1)
 def build():
     r=Rig();A=r.add
     A('root',(0,0,0));A('body',(0,1.72,0),'root',(0,1.75,.7))
@@ -95,16 +106,51 @@ def build():
         if np.sum(fn*(m.v[m.f].mean(1)-m.v.mean(0)))<0: m.f=m.f[:,::-1];fn=-fn
         cc=m.c[m.f].reshape(-1,3);ee=np.array(em)[m.f].ravel();return Mesh(m.v[m.f].reshape(-1,3),np.arange(len(m.f)*3),np.repeat(fn,3,0),np.clip(cc*np.repeat(.86+.28*(np.arange(len(m.f))%2),3)[:,None],0,1),ee,.0)
     top=curve([(0,3.62,1.98,.62),(0,3.34,1.74,.74),(0,3.02,1.54,.74),(0,2.72,1.30,.66),(0,2.56,1.0,.56),(0,2.42,.60,.40),(0,2.28,.16,.32),(0,2.14,-.40,.46),(0,2.05,-.9,.56),(0,1.88,-1.5,.62),(0,1.66,-2.05,.60),(0,1.45,-2.6,.56),(0,1.25,-3.1,.52),(0,1.10,-3.6,.50),(0,1.0,-4.1,.50),(0,1.0,-4.6,.52)],25);sb=['hipb','chest']+nb+tb
-    for i in range(len(top)-1):
+    for i in range(0 if AQ else len(top)-1):
         p=top[i,:3];d=norm(top[i+1,:3]-p);ln=top[i,3]*(1+.14*np.sin(i*2.1));up=norm(np.cross(V(1,0,0),d)*-1);up=up if up[1]>-.2 else -up
         L.append(r.bind(blade(p-up*.10,d*1.0+up*.62,ln*1.2,ln*.17,(1,0,0),c1=ICE if i%2 else '#4fb6ff',e=.62),sb,6))
         for s in(1,-1): L.append(r.bind(blade(p-up*.16+V(s*.11,0,0),d+up*.30+V(s*.55,0,0),ln*.95,ln*.15,np.cross(d,up)+up*.4*s,c1=('#4aa8ff' if i%2 else ICE),e=.55),sb,6))
-    for s in(1,-1): # long tail plumes
+    def fin(root,tip,nu=9,nv=7,joints=None,rays=6,c0='#5058b8',c1=ICE,one=None,ray='#ecbe5a'):
+        """Translucent webbed fin between a root curve and a tip curve, with raised rays."""
+        f=lambda u,v:V(*root(u))*(1-v)+V(*tip(u))*v+V(0,0,0)
+        scal=lambda u:1-.13*abs(np.sin(np.pi*u*rays))**.6
+        ff=lambda u,v:f(u,v*(1.13-.26*(1-abs(np.sin(np.pi*u*rays+np.pi/2)))))
+        m=sheet(ff,nu,nv,'#ffffff',True);q=np.vstack([m.uv]*2)[:,1];m.c=np.outer(1-q,rgb(c0))+np.outer(q,rgb(c1));m.c*=(.82+.25*np.abs(np.cos(np.pi*np.vstack([m.uv]*2)[:,0]*rays)))[:,None];m.e=.10+.45*q**2;m.d[:]=SM;P_=[m]
+        for i in range(rays+1):
+            u=i/rays;P_.append(tube([ff(u,x) for x in np.linspace(0,1.0,7)],.020*(1-np.linspace(0,1,7))**.7+.004,5,ray,d=SM))
+        for x in P_: L.append(r.bind(x,joints,5) if one is None else x.bind(r.i(one)))
+    if AQ:
+        n_=len(top);tp=lambda u:np.array([np.interp(u*(n_-1),range(n_),top[:,k]) for k in range(4)])
+        upv=lambda u:(lambda d:norm(np.cross(V(1,0,0),d)*-1))(norm(tp(min(u+.02,1))[:3]-tp(max(u-.02,0))[:3]))
+        hgt=lambda u:.30+.62*np.exp(-((u-.12)/.10)**2)+.42*np.exp(-((u-.50)/.16)**2)+.25*np.exp(-((u-.8)/.1)**2)
+        for a,b,nr in((.0,.30,7),(.30,.42,3),(.42,.74,9),(.74,.97,7)):
+            g_=lambda t,a=a,b=b:a+(b-a)*t
+            fin(lambda t:tp(g_(t))[:3]-upv(g_(t))*.10,lambda t:tp(g_(t))[:3]+(lambda o:o if o[1]>-.2 else -o)(upv(g_(t)))*hgt(g_(t))+norm(tp(min(g_(t)+.02,1))[:3]-tp(max(g_(t)-.02,0))[:3])*hgt(g_(t))*.55,nr*3+1,6,sb,nr)
+        for s in(1,-1):
+            # fluke: two broad lobes, side fins on the tail and hips, whisker barbels
+            fin(lambda t:V(0,1.0,-4.35-.75*t),lambda t:V(s*(.55+1.05*np.sin(np.pi*min(t*.75+.12,1))),1.02+.16*t,-4.55-1.55*t),16,7,None,5,one='tail7')
+            fin(lambda t:V(s*.10,1.30-.05*t,-2.4-.5*t),lambda t:V(s*(.62-.1*t),1.38,-3.0-.55*t),10,6,['tail3','tail4'],3)
+            for j in range(2):
+                t=np.linspace(0,1,14);a0=h_=hd+V(s*.075,-.05-.03*j,.74-.14*j);q=[a0+V(s*(.50+.18*j)*np.sin(u*1.7),-.10*u-.35*u*u+.22*u**3,-.55*u-(.35+.2*j)*u*u) for u in t];m=tube(q,.022*(1-t)**.7+.004,6,'#ecbe5a',d=SM);m.e=np.append(np.repeat(t,6),[0,1])*.5;L.append(m.bind(r.i('head')))
+    for s in(() if AQ else(1,-1)): # long tail plumes
         for j,a in enumerate((6,20,36,54)): L.append(blade(V(0,1.02+.01*j,-4.80-.10*(3-j)),V(s*np.sin(np.radians(a)),.30+.05*j,-np.cos(np.radians(a))),1.25-.16*j,.075,(np.cos(np.radians(a)),0,s*np.sin(np.radians(a))),c1=ICE,e=.65,n=7).bind(r.i('tail7' if j<3 else 'tail6')))
         for j in range(3):
             a0=V(s*.05,1.0,-4.3-.25*j);t=np.linspace(0,1,14);q=[a0+V(s*(.55+.18*j)*np.sin(u*2.3),.10*u+(.45+.2*j)*u*u,-(1.55-.2*j)*u) for u in t];m=tube(q,.030*(1-t)**.8+.003,6,'#f3dfb0',e=0.,d=SM);m.c=np.clip(np.outer(1-np.repeat(t,6).tolist().__len__()*0-np.append(np.repeat(t,6),[0,1]),rgb('#f3dfb0'))+np.outer(np.append(np.repeat(t,6),[0,1]),rgb(ICE)),0,1);m.e=np.append(np.repeat(t,6),[0,1])*.6;L.append(m.bind(r.i('tail7' if j==0 else 'tail6')))
     # crown: swept gold horns + crystal mane + cheek blades
-    for s in(1,-1):
+    if AQ:
+        h=hd
+        for s in(1,-1):
+            # coral antlers: a curved beam with forked tines
+            for (o,d0,d1,ln,w,forks) in(((.11,.22,.04),(.30,.55,-1),(.42,.95,-.75),.98,.055,(.42,.66,.84)),((.18,.15,-.04),(.60,.10,-1),(.66,.45,-1),.60,.040,(.5,.78))):
+                a=h+V(s*o[0],o[1],o[2]);d0=norm(V(s*d0[0],d0[1],d0[2]));d1=norm(V(s*d1[0],d1[1],d1[2]));t=np.linspace(0,1,14);pt=[a-d0*.08+(d0*(u-u*u*.5)+d1*u*u*.5)*ln for u in t];L.append(tube(pt,w*(1-t)**.6+.006,8,GOLD,d=SM).bind(r.i('head')))
+                for q,f_ in enumerate(forks):
+                    b=pt[int(f_*13)];dd=norm(d1*.5+V(s*(.55 if q%2 else -.10),.75,.35 if q%2 else -.1));u=np.linspace(0,1,7);m=tube([b+dd*.27*(1-.2*q)*x+V(0,.05*x*x,0) for x in u],w*.62*(1-u)**.6+.005,6,GOLD,d=SM);m.e=np.append(np.repeat(u,6),[0,1])*.35;L.append(m.bind(r.i('head')))
+            # ear fans and cheek frills
+            fin(lambda t:h+V(s*(.19-.03*t),.13-.24*t,-.02-.02*t),lambda t:h+V(s*(.52+.24*np.sin(np.pi*t)),.52-.78*t,-.50-.28*np.sin(np.pi*t)),16,7,None,5,one='head')
+            fin(lambda t:h+V(s*.12,-.15-.03*t,.05+.32*t),lambda t:h+V(s*(.33-.10*t),-.46+.06*t,-.26+.36*t),10,5,None,3,one='jaw')
+            for pts,w in(([(.070,.150,.56),(.150,.205,.38),(.215,.268,.16),(.235,.345,-.16)],.034),):
+                q=curve([h+V(s*a,b,c_) for a,b,c_ in pts],14);u=np.linspace(0,1,len(q));L.append(tube(q,w*np.sin(np.pi*np.clip(u*.8+.16,0,1))**.8+.002,8,'#dfe6ff',d=SM).bind(r.i('head')))
+    for s in(() if AQ else(1,-1)):
         for (o,dirs,ln,w) in(((.115,.22,.04),[(.25,.35,-1),(.32,.62,-1)],1.10,.062),((.185,.14,-.04),[(.55,.06,-1),(.55,.22,-1)],.80,.050),((.19,.02,-.02),[(.65,-.20,-1),(.60,-.10,-1)],.52,.038)):
             a=h+V(s*o[0],o[1],o[2]);d0=norm(V(s*dirs[0][0],dirs[0][1],dirs[0][2]));d1=norm(V(s*dirs[1][0],dirs[1][1],dirs[1][2]));t=np.linspace(0,1,14);pt=[a-d0*.08+(d0*(u-u*u*.5)+d1*u*u*.5)*ln for u in t];m=tube(pt,w*(1-t)**.75+.002,8,GOLD,m=.85);m.c*=np.where(np.repeat(np.arange(14)%2,8).tolist()+[0,0],.80,1.06)[:,None];L.append(m.bind(r.i('head')))
         for j in range(8): # swept mane, two rows
@@ -117,7 +163,7 @@ def build():
         for j in range(4): L.append(blade(h+V(s*.215,.045-.055*j,.10-.05*j),V(s*.55,-.08-.18*j,-1),.40-.04*j,.058,(0,1,0),c0='#f0be62',c1='#fff0c0',e=0.).bind(r.i('head')))
         # brow armour and nose horn
         for j in range(3): L.append(blade(h+V(s*(.105+.028*j),.205+.004*j,.40-.12*j),V(s*(.10+.12*j),.42,-1),.30+.07*j,.044,(1,0,0),c0='#f2c877',c1='#ffe6a8',e=0.).bind(r.i('head')))
-    L.append(blade(h+V(0,.135,.74),V(0,.80,-.55),.15,.060,(1,0,0),c0='#f2c877',c1='#fff0c8',e=0.).bind(r.i('head')));L.append(blade(h+V(0,.165,.55),V(0,.7,-.7),.17,.038,(1,0,0),c0='#f2c877',c1='#fff0c8',e=0.).bind(r.i('head')))
+    if not AQ: L.append(blade(h+V(0,.135,.74),V(0,.80,-.55),.15,.060,(1,0,0),c0='#f2c877',c1='#fff0c8',e=0.).bind(r.i('head')));L.append(blade(h+V(0,.165,.55),V(0,.7,-.7),.17,.038,(1,0,0),c0='#f2c877',c1='#fff0c8',e=0.).bind(r.i('head')))
     # limb crystals: shoulders, elbows, hocks
     def armor(pts,w,bones,bend=.02):
         """Gold filigree strip hugging the hide."""
@@ -127,6 +173,16 @@ def build():
         u=np.linspace(0,1,14);return r.bind(tube(P_,w*np.sin(np.pi*np.clip(u*.86+.10,0,1))**.7+.004,7,GOLD,m=.85),bones,4)
     for s,k in((1,'L'),(-1,'R')):
         BF=['chest','fu'+k,'fl'+k];BB=['hipb','bu'+k,'bl'+k]
+        if AQ:
+            for a,b,j_,bn in((P('fl'+k),P('fm'+k),'fl'+k,.40),(P('bl'+k),P('bm'+k),'bl'+k,.44)): fin(lambda t,a=a,b=b:a+(b-a)*(.02+.75*t)+V(s*.03,0,-.10),lambda t,a=a,b=b,bn=bn:a+(b-a)*(.02+.75*t)+V(s*.16,.20-.22*t,-.12-bn*np.sin(np.pi*min(t*.7+.2,1))),13,5,None,4,one=j_)
+            for n in('fp','bp'):
+                p=P(n+k)
+                for a in(-34,-11,12,34):
+                    d=rot('y',a*1.)@V(0,0,1);b=p+d*.36+V(0,-.035,.05);u=np.linspace(0,1,7);L.append(tube([b-d*.05+V(0,.025,0)+d*.20*x+V(0,-.08*x*x+.02*x,0) for x in u],.046*(1-u)**.65+.002,8,'#e8f4ff',d=SM).bind(r.i(n+k)))
+            # glowing lateral line: rows of light spots, like deep sea animals
+            for j,z in enumerate(np.linspace(1.15,-3.4,24)):
+                y=np.interp(z,C[::-1,2],C[::-1,1]);R_=np.interp(z,C[::-1,2],C[::-1,3]);L.append(r.bind(blob((s*(R_+.012)*.97,y+R_*.22,z),.030+.014*(j%3==0),'#8fd4ff',(.5,1,1.3),e=.8),['hipb','chest']+nb+tb,5))
+            continue
         for j in range(2):
             L.append(blade(P('fu'+k)+V(s*.22,.18-.34*j,-.06-.05*j),V(s*.40,.30-.1*j,-1),.52-.06*j,.085,(0,1,0),c1=ICE,e=.55).bind(r.i('fu'+k)));L.append(blade(P('bu'+k)+V(s*.27,.20-.30*j,-.10),V(s*.36,.22-.08*j,-1),.55-.07*j,.085,(0,1,0),c1='#4fb6ff',e=.55).bind(r.i('bu'+k)))
         for j in range(4): L.append(blade(P('fl'+k)+V(s*.05,.02-.15*j,-.14+.05*j),V(s*.25,.45,-1),.50-.07*j,.062,(1,0,0),c1=ICE,e=.6).bind(r.i('fl'+k)))
@@ -157,7 +213,7 @@ def build():
             u=np.linspace(0,1,12);m=tube([fing(i,x) for x in u],.082*(1-u)**.65+.010,8,GOLD,m=.85);r.bind(m,[f'f{i}'+k,f'g{i}'+k],6);L.append(m)
         # beaked wrist crest
         u=np.linspace(0,1,10);bk=curve([w2+V(-s*.10,.0,-.10),w2+V(s*.0,.16,.08),w2+V(s*.10,.24,.32),w2+V(s*.12,.16,.58),w2+V(s*.11,.02,.70)],10);L.append(tube(bk,.115*(1-u)**.6+.004,9,'#f0cf90',d=SM).bind(r.i('w1'+k)));L.append(tube(bk+V(0,.065,0)*(1-u)[:,None],.050*(1-u)**.6+.004,7,GOLD,m=.9).bind(r.i('w1'+k)))
-        for j in range(4): L.append(blade(w2+V(s*(.04-.05*j),.08,-.02),V(s*(.55-.25*j),.65,-.75),.62-.07*j,.062,(1,0,.3*s),c1=ICE,e=.6).bind(r.i('w1'+k)))
+        for j in range(0 if AQ else 4): L.append(blade(w2+V(s*(.04-.05*j),.08,-.02),V(s*(.55-.25*j),.65,-.75),.62-.07*j,.062,(1,0,.3*s),c1=ICE,e=.6).bind(r.i('w1'+k)))
         for a,b,j_,rr in((w0,w1,'w0'+k,.205),(w1,w2,'w1'+k,.140)):
             q=[a+(b-a)*x+V(0,rr*.62,rr*.60) for x in np.linspace(.04,.98,12)];L.append(tube(q,.040*np.sin(np.pi*np.linspace(.12,.9,12))+.012,7,GOLD,m=.85).bind(r.i(j_)))
         root=V(s*.34,1.86,-.62)
@@ -187,11 +243,12 @@ def build():
             t=f2(v) if u>=.999 else p;b=np.clip((u-.72)/.28,0,1)**2;return p*(1-b)+(f2(v)*b if b>0 else 0)-V(0,.16*np.sin(np.pi*u)*np.sin(np.pi*v),0)
         m=sheet(inner,21,13,'#ffffff',True);tint(m,np.vstack([m.uv]*2),4,.55);J_=['chest','hipb','w0'+k,'w1'+k,'f2'+k,'g2'+k];r.bind(m,J_,3);L.append(m);trim(inner,J_,4,4)
         # crystal flight feathers fringe the rim and leading edge
-        for i in range(3):
+        for i in range(0 if AQ else 3):
             for u in np.linspace(.40,1.,6):
                 p=fing(i,u);d=norm(tips[i]-w2);L.append(blade(p,d*1.+V(0,.12,-.25 if i==0 else -.1),.42+.42*u,.075,V(0,0,1) if i==0 else np.cross(d,V(0,1,0)),c1=(BLUE if i else ICE),e=.55).bind(r.i(f'g{i}'+k if u>.5 else f'f{i}'+k)))
-        for u in np.linspace(.05,.95,8): p=armc(u);L.append(blade(p+V(0,.08,-.04),V(s*.45,.34,-1),.62,.095,(1,0,.3*s),c1='#58b0ff').bind(r.i('w0'+k if u<.5 else 'w1'+k)))
+        for u in np.linspace(.05,.95,0 if AQ else 8): p=armc(u);L.append(blade(p+V(0,.08,-.04),V(s*.45,.34,-1),.62,.095,(1,0,.3*s),c1='#58b0ff').bind(r.i('w0'+k if u<.5 else 'w1'+k)))
     # ---- saddle ----
+    keep=len(L)
     sd=body.u(union(limbs[:6],.09),.13).grow(.05).also(rbox((0,2.40,.02),(.44,.52,.36),.12),.03);sm=sculpt(sd,(-.62,1.6,-.5),(.62,2.6,.6),.022,1800,'#3a4a9a',d=CLOTH);L.append(r.bind(sm,['chest','hipb'],3))
     st=union([ell((0,2.30,.02),(.24,.085,.34)),ell((0,2.40,-.27),(.22,.13,.07)),ell((0,2.38,.30),(.09,.12,.06))],.09);L.append(r.bind(sculpt(st,(-.4,2.1,-.5),(.4,2.65,.5),.018,1800,'#6a3d22',d=CLOTH),['chest','hipb'],3))
     L.append(r.bind(tube([(np.sin(a)*.215,2.41+.12*max(np.cos(a),0)**.6,-.275-.03*np.cos(a)) for a in np.linspace(-1.5,1.5,16)],.016,6,GOLD,m=1.),['chest','hipb'],3));L.append(lathe([(0,-.03),(.03,-.02),(.036,.0),(.03,.02),(0,.03)],12,GOLD,(0,2.53,.31),m=1.).bind(r.i('chest')))
@@ -200,6 +257,9 @@ def build():
     for m in L:
         if m.wt is not None and np.all(m.wt[:,0]>.99) and set(np.unique(m.j[:,0]))<=hb: m.v=(m.v-hd)*HS+hd
     for n in('jaw','eyeL','eyeR'): r.pos[r.i(n)]=(r.pos[r.i(n)]-hd)*HS+hd
+    if AQ: # the saddle is a separate mesh: it appears only once she lets someone ride
+        for q in L[:keep]: q.c=sea(q.c)
+        M=join(L[:keep]);S_=join(L[keep:]);M.f_=0;print(len(M.f));bake_ao(M,48,.8,.80);write_glb(OUT+'aquaris.glb',{'aquaris_body':M,'aquaris_saddle':S_},r);return
     M=join(L);print(len(M.f));bake_ao(M,48,.8,.80)
     write_glb(OUT+'aetherion.glb',{'aetherion_body':M},r)
 build()

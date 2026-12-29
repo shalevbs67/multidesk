@@ -1,19 +1,20 @@
+import { type JourneyState, newJourney, validJourney } from '../quests/journey';
 import { type QuestState, validQuest } from '../quests/quests';
-export const SAVE_VERSION = 2, DB = 'the-fifth-law', STORE = 'slots';
+export const SAVE_VERSION = 3, DB = 'the-fifth-law', STORE = 'slots';
 export type Slot = 'auto' | 'manual' | 'backup';
-export interface SaveData { version: number; at: number; played: number; pos: [number, number, number]; yaw: number; hour: number; quest: QuestState; lit: boolean[]; bloom: boolean[]; creature: { trust: number; flights: number; dist: number; pos: [number, number, number]; yaw: number }; safe: [number, number, number] }
+export interface SaveData { version: number; at: number; played: number; pos: [number, number, number]; yaw: number; hour: number; quest: QuestState; lit: boolean[]; bloom: boolean[]; creature: { trust: number; flights: number; dist: number; pos: [number, number, number]; yaw: number }; safe: [number, number, number]; journey: JourneyState }
 export interface Envelope { app: 'fifth-law'; sum: string; data: SaveData }
 /** FNV-1a over canonical JSON: detects truncation and hand edits, it is not a security feature. */
 export const checksum = (s: string) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); };
 export const pack = (data: SaveData): Envelope => ({ app: 'fifth-law', sum: checksum(JSON.stringify(data)), data });
 export class SaveError extends Error { constructor(public code: 'bad' | 'newer') { super(code); } }
 const num = (v: any) => typeof v === 'number' && Number.isFinite(v), vec = (v: any) => Array.isArray(v) && v.length === 3 && v.every(num), flags = (v: any, n: number) => Array.isArray(v) && v.length === n && v.every(b => typeof b === 'boolean');
-/** v1 (internal builds) stored no safe position and no flight distance. */
-const MIGRATE: Record<number, (d: any) => any> = { 1: d => ({ ...d, version: 2, safe: d.pos, creature: { dist: 0, ...d.creature } }) };
+/** v1 (internal builds) stored no safe position and no flight distance. v2 had eight steps: the sky bells came in at 4, the flight grew from 5 to 14 rings and a second part follows. */
+const MIGRATE: Record<number, (d: any) => any> = { 1: d => ({ ...d, version: 2, safe: d.pos, creature: { dist: 0, ...d.creature } }), 2: d => { const q = d.quest ?? {}; return { ...d, version: 3, quest: { step: q.step >= 4 ? q.step + 1 : q.step, hits: q.step === 6 ? [] : q.hits }, journey: { ...newJourney(), tips: q.step > 0 ? ['done'] : [] } }; } };
 export function unpack(e: any): SaveData {
   if (!e || e.app !== 'fifth-law' || !e.data || typeof e.sum !== 'string') throw new SaveError('bad'); if (num(e.data.version) && e.data.version > SAVE_VERSION) throw new SaveError('newer'); if (checksum(JSON.stringify(e.data)) !== e.sum) throw new SaveError('bad');
   let d = e.data; while (d.version < SAVE_VERSION) { const m = MIGRATE[d.version]; if (!m) throw new SaveError('bad'); d = m(d); } const c = d.creature;
-  if (!num(d.at) || !num(d.played) || !vec(d.pos) || !vec(d.safe) || !num(d.yaw) || !num(d.hour) || !validQuest(d.quest) || !flags(d.lit, 4) || !flags(d.bloom, 3) || !c || !num(c.trust) || !num(c.flights) || !num(c.dist) || !vec(c.pos) || !num(c.yaw)) throw new SaveError('bad'); return d;
+  if (!num(d.at) || !num(d.played) || !vec(d.pos) || !vec(d.safe) || !num(d.yaw) || !num(d.hour) || !validQuest(d.quest) || !flags(d.lit, 4) || !flags(d.bloom, 3) || !c || !num(c.trust) || !num(c.flights) || !num(c.dist) || !vec(c.pos) || !num(c.yaw) || !validJourney(d.journey)) throw new SaveError('bad'); return d;
 }
 const req = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 export class SaveStore {

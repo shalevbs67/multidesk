@@ -13,40 +13,58 @@
 | קובץ | גודל (KB) | משולשים | רשתות | עצמות | נוצר על ידי |
 |---|---:|---:|---:|---:|---|
 | aetherion.glb | 3719 | 96,241 | 2 | 53 | `dragon.py` |
+| aquaris.glb | 2362 | 93,640 | 4 | 53 | `dragon.py` |
 | engineer.glb | 1736 | 69,599 | 2 | 26 | `humanoid.py` |
+| extras.glb | 1212 | 36,688 | 20 | אין | `extras.py` |
 | fox.glb | 1191 | 47,871 | 2 | 13 | `fox.py` |
+| gear.glb | 1486 | 53,009 | 26 | אין | `gear.py` |
 | ground.glb | 114 | 3,722 | 10 | אין | `props.py` |
 | hero.glb | 3049 | 123,433 | 2 | 26 | `humanoid.py` |
-| landmarks.glb | 1825 | 78,714 | 5 | אין | `props.py` |
+| landmarks.glb | 2033 | 73,690 | 5 | אין | `props.py` |
 | manager.glb | 2273 | 91,146 | 2 | 26 | `humanoid.py` |
 | merchant.glb | 1952 | 78,798 | 2 | 26 | `humanoid.py` |
-| nature.glb | 569 | 26,453 | 15 | אין | `props.py` |
+| nature.glb | 981 | 35,702 | 17 | אין | `props.py` |
+| realm.glb | 4376 | 118,305 | 13 | אין | `extras.py` |
 | researcher.glb | 2208 | 88,327 | 2 | 26 | `humanoid.py` |
 | tailor.glb | 1670 | 66,761 | 2 | 26 | `humanoid.py` |
 | tamer.glb | 2297 | 91,641 | 2 | 26 | `humanoid.py` |
+| town.glb | 7341 | 231,240 | 13 | אין | `humanoid.py` |
 | trees.glb | 732 | 24,850 | 23 | אין | `props.py` |
 | trinkets.glb | 41 | 1,806 | 2 | אין | `fox.py` |
-| village.glb | 6019 | 196,824 | 22 | אין | `props.py` |
+| village.glb | 4101 | 114,156 | 18 | אין | `props.py` |
 | villager_a.glb | 1360 | 55,228 | 2 | 26 | `humanoid.py` |
 | villager_b.glb | 1769 | 70,987 | 2 | 26 | `humanoid.py` |
 
-סך הכול 1,212,401 משולשים בקבצים, לפני שכפול מופעים בעולם.
+סך הכול 1,666,840 משולשים בקבצים, לפני שכפול מופעים בעולם.
 
 ## תמונות
 
 | קובץ | גודל (KB) | רזולוציה | שימוש |
 |---|---:|---|---|
 | assets/aetherion.webp | 151 | 960×720 | דיוקן בחלון היצור, צולם מתוך המשחק |
-| assets/tex/clouds.webp | 58 | 1024×1024 | טקסטורה |
+| assets/tex/clouds.webp | 46 | 1024×1024 | טקסטורה |
 | assets/tex/detail.webp | 34 | 512×512 | טקסטורה |
 | assets/tex/grass.webp | 57 | 512×512 | טקסטורה |
 | assets/tex/leaves.webp | 98 | 1024×1024 | טקסטורה |
+| assets/tex/m_bark.webp | 65 | 512×512 | טקסטורה |
+| assets/tex/m_cloth.webp | 38 | 512×512 | טקסטורה |
+| assets/tex/m_cobble.webp | 54 | 512×512 | טקסטורה |
+| assets/tex/m_cutstone.webp | 31 | 512×512 | טקסטורה |
+| assets/tex/m_grain.webp | 31 | 512×512 | טקסטורה |
+| assets/tex/m_masonry.webp | 30 | 512×512 | טקסטורה |
+| assets/tex/m_planks.webp | 21 | 512×512 | טקסטורה |
+| assets/tex/m_plaster.webp | 14 | 512×512 | טקסטורה |
+| assets/tex/m_rock.webp | 73 | 512×512 | טקסטורה |
+| assets/tex/m_soil.webp | 37 | 512×512 | טקסטורה |
+| assets/tex/m_tiles.webp | 22 | 512×512 | טקסטורה |
+| assets/tex/m_turf.webp | 143 | 512×512 | טקסטורה |
 | assets/tex/noise.webp | 11 | 256×256 | טקסטורה |
 | assets/tex/path.webp | 29 | 512×512 | טקסטורה |
 | assets/tex/rock.webp | 39 | 512×512 | טקסטורה |
 | assets/tex/soil.webp | 36 | 512×512 | טקסטורה |
 | assets/tex/sprites.webp | 16 | 512×256 | טקסטורה |
 | assets/world-map.webp | 364 | 1600×950 | מפת העולם, בלי טקסט בתוך התמונה |
+| icons/apple-180.png | 46 | 180×180 | טקסטורה |
 | icons/icon-192.png | 60 | 192×192 | סמל האפליקציה |
 | icons/icon-512-maskable.png | 189 | 512×512 | סמל האפליקציה |
 | icons/icon-512.png | 286 | 512×512 | סמל האפליקציה |

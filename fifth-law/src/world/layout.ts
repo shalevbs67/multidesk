@@ -17,6 +17,7 @@ export const ROADS: { w: number; p: P2[] }[] = [
   { w: 2.3, p: [[14, 4], [30, 11], [44, 15], [60, 15], [78, 22], [98, 30], [116, 34]] }, // bridge and the dragon perch
   { w: 2.0, p: [[-6, -14], [-16, -34], [-34, -52], [-52, -62]] }, // farm
   { w: 1.7, p: [[-34, -52], [-52, -92], [-60, -120], [-58, -140]] }, // lake shore
+  { w: 1.8, p: [[-80, -8], [-97, -28], [-116, -42], [-128, -48]] }, // dragon meadow
 ];
 export const PLAZA = 17;
 export const SPOTS = { village: [0, 0, 10], home: [-97, -6, 14.5], perch: [122, 36, 21], farm: [-62, -66, 9.2], gate: [0, 60, 17], garden: [-38, 22, 10.2], stones: [78, -42, 9.4] } as const;
@@ -62,6 +63,13 @@ export const ISLES: Isle[] = [
   { x: 150, y: 128, z: 330, r: 15, depth: 1.8, kind: 'wild', seed: 7, land: true }, { x: -95, y: 104, z: 300, r: 12, depth: 1.9, kind: 'wild', seed: 8, land: true }, { x: 330, y: 150, z: 420, r: 40, depth: 1.3, kind: 'wild', seed: 9, fall: 1, land: true }, { x: -420, y: 150, z: 520, r: 60, depth: 1.1, kind: 'wild', seed: 10, fall: 2, land: true },
   { x: 60, y: 60, z: -380, r: 26, depth: 1.5, kind: 'wild', seed: 11, land: true }, { x: -260, y: 40, z: -330, r: 46, depth: 1.2, kind: 'wild', seed: 12, fall: 1, land: true },
 ];
+/** Aetheria, the sky region: far enough east that nothing of Elyndor is drawn from it. The first four matter to the story. */
+export const AETHER: Isle[] = [
+  { x: 3000, y: 60, z: 0, r: 58, depth: 1.0, kind: 'castle', seed: 21, fall: 2, land: true }, { x: 2880, y: 72, z: 60, r: 24, depth: 1.3, kind: 'temple', seed: 22, fall: 1, land: true }, { x: 3040, y: 96, z: 150, r: 26, depth: 1.3, kind: 'temple', seed: 23, fall: 1, land: true }, { x: 3150, y: 84, z: -40, r: 24, depth: 1.3, kind: 'temple', seed: 24, fall: 1, land: true }, { x: 2950, y: 120, z: -170, r: 36, depth: 1.2, kind: 'castle', seed: 25, fall: 2, land: true },
+  { x: 2800, y: 50, z: -80, r: 18, depth: 1.6, kind: 'wild', seed: 26, land: true }, { x: 3100, y: 130, z: 90, r: 12, depth: 1.9, kind: 'wild', seed: 27, land: true }, { x: 2900, y: 110, z: 170, r: 16, depth: 1.6, kind: 'wild', seed: 28, land: true }, { x: 3220, y: 60, z: 80, r: 30, depth: 1.3, kind: 'wild', seed: 29, fall: 1, land: true }, { x: 2840, y: 140, z: -30, r: 10, depth: 2.0, kind: 'wild', seed: 30, land: true }, { x: 3060, y: 40, z: -140, r: 20, depth: 1.5, kind: 'wild', seed: 31, fall: 1, land: true }, { x: 2720, y: 90, z: 200, r: 44, depth: 1.3, kind: 'wild', seed: 32, fall: 2, land: true }, { x: 3340, y: 120, z: -180, r: 52, depth: 1.2, kind: 'wild', seed: 33, fall: 2, land: true }];
+export const ALL_ISLES = [...ISLES, ...AETHER];
+/** Which of the two built regions a point belongs to, and the middle of its flying space. */
+export const realmAt = (x: number) => (x > 1500 ? 'aetheria' : 'elyndor') as 'aetheria' | 'elyndor', REALM = { elyndor: { x: 0, z: 90, r: 760 }, aetheria: { x: 3000, z: 0, r: 420 } };
 /** Local height above an isle's reference plane. */
 export const isleHeight = (I: Isle, x: number, z: number) => { const d = Math.hypot(x - I.x, z - I.z) / I.r; if (d > 1) return -1e4; const flatR = I.kind === 'castle' ? 0.62 : I.kind === 'temple' ? 0.5 : 0.15, e = smooth(flatR, 1, d), n = fbm2((x + I.seed * 90) * 3.2 / I.r, z * 3.2 / I.r, 3, I.seed); return I.y + n * I.r * 0.14 * smooth(flatR * 0.7, flatR * 1.3, d) - e * e * I.r * 0.10; };
 /** Thin veil falls along the northern cliff. They turn to mist above the ground, so they need no pool. */

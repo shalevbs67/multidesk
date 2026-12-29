@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SPELLS } from '../../src/data/spells';
 import { GARDEN, NPCS, PLACES, REGIONS, RINGS } from '../../src/data/world';
 import { CHAPTER, QuestLog, validQuest } from '../../src/quests/quests';
-import { heightAt, ISLES, isleHeight, riverAt, SPOTS } from '../../src/world/layout';
+import { ALL_ISLES, heightAt, isleHeight, riverAt, SPOTS } from '../../src/world/layout';
 import { fromTo, rng, Spring, V3, wrapPi } from '../../src/core/math';
 import { Quaternion } from '@babylonjs/core/Maths/math.vector';
 describe('quests', () => {
@@ -18,8 +18,8 @@ describe('magic', () => {
 });
 describe('world', () => {
   it('stands people, beds and landmarks on dry ground', () => { for (const n of NPCS) { const [d, w] = riverAt(n.x, n.z); expect(heightAt(n.x, n.z), n.id).toBeGreaterThan(5); expect(d, n.id).toBeGreaterThan(w); } for (const [x, z] of GARDEN) expect(heightAt(x, z)).toBeGreaterThan(5); });
-  it('keeps the eight approved regions on the map, one open', () => { expect(REGIONS).toHaveLength(8); expect(REGIONS.filter(r => r.open).map(r => r.id)).toEqual(['elyndor']); });
-  it('places every landmark inside the island or on an isle', () => { for (const p of PLACES) { const isle = ISLES.some(I => isleHeight(I, p.x, p.z) > -1000); expect(isle || heightAt(p.x, p.z) > -30, p.id).toBe(true); } });
+  it('keeps the eight approved regions on the map, two open', () => { expect(REGIONS).toHaveLength(8); expect(REGIONS.filter(r => r.open).map(r => r.id)).toEqual(['elyndor', 'aetheria']); });
+  it('places every landmark inside the island or on an isle', () => { for (const p of PLACES) { const isle = ALL_ISLES.some(I => isleHeight(I, p.x, p.z) > -1000); expect(isle || heightAt(p.x, p.z) > -30, p.id).toBe(true); } });
   it('hangs the flight rings in clear air', () => { for (const [x, y, z] of RINGS) expect(y - Math.max(heightAt(x, z), 0)).toBeGreaterThan(9); });
   it('is deterministic', () => { expect(heightAt(12.5, -40)).toBe(heightAt(12.5, -40)); const a = rng(5), b = rng(5); expect([a(), a()]).toEqual([b(), b()]); expect(heightAt(SPOTS.home[0], SPOTS.home[1])).toBeGreaterThan(10); });
 });

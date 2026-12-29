@@ -14,7 +14,7 @@ const q = new Quaternion(), M = new Matrix(), one = new Vector3(1, 1, 1);
 /** Everything that moves by itself: birds, butterflies, airship, sails, smoke, mist, petals, fireflies, flames, portal. */
 export class Ambient {
   /** Dynamic lights added by spells and creatures; cleared each frame. */
-  lights: Light[] = []; lit: boolean[]; private flames: Mesh; private flamePower: number[]; private birds: { c: Vector3; r: number; y: number; s: number; a: number; mesh: Mesh }[] = []; private acc = 0; private bf: Mesh; private bfd: { h: Vector3; a: number; s: number }[] = []; private bfb = new Float32Array(26 * 16); private r = rng(5); private slots: (Light | null)[] = new Array(MAX_LIGHTS).fill(null);
+  lights: Light[] = []; lit: boolean[]; private flames: Mesh; private flamePower: number[]; birds: { c: Vector3; r: number; y: number; s: number; a: number; mesh: Mesh }[] = []; private acc = 0; private bf: Mesh; private bfd: { h: Vector3; a: number; s: number }[] = []; private bfb = new Float32Array(26 * 16); private r = rng(5); private slots: (Light | null)[] = new Array(MAX_LIGHTS).fill(null);
   constructor(stage: Stage, private set: Placed, land: Pack, prop: StandardMaterial, birdMat: StandardMaterial, private fx: Particles) {
     this.lit = set.braziers.map(() => false); this.flamePower = set.braziers.map(() => 0); const s = stage.scene;
     // three crossed cards per brazier

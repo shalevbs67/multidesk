@@ -6,7 +6,7 @@ import type { Humanoid } from './humanoid';
 /** Townsfolk: stand at their post or walk a short daily loop, notice the player, face whoever speaks to them. */
 export class Npc {
   pos: Vector3; yaw: number; speed = 0; talking = false; private leg = 0; private wait = 0; private turn = 0; private home: number;
-  constructor(public def: NpcDef, public body: Humanoid, private col: Collision) { this.pos = V3(def.x, col.ground(def.x, def.z, 40, 0), def.z); this.pos.y = col.ground(def.x, def.z, this.pos.y + 1); this.yaw = this.home = def.face; body.idleStyle = def.idle; if (!def.route) col.circle(def.x, def.z, 0.34, this.pos.y - 1, this.pos.y + 2); }
+  constructor(public def: NpcDef, public body: Humanoid, private col: Collision) { this.pos = V3(def.x, col.ground(def.x, def.z, def.x > 1500 ? 200 : 40, 0), def.z); this.pos.y = col.ground(def.x, def.z, this.pos.y + 1); this.yaw = this.home = def.face; body.idleStyle = def.idle; if (!def.route) col.circle(def.x, def.z, 0.34, this.pos.y - 1, this.pos.y + 2); }
   update(dt: number, pl: Vector3, eye: Vector3) {
     const dx = pl.x - this.pos.x, dz = pl.z - this.pos.z, d = Math.hypot(dx, dz), far = Vector3.DistanceSquared(this.pos, eye) > 85 * 85, near = d < 4.2 && Math.abs(pl.y - this.pos.y) < 3; let want = 0, aim: number | null = null; const R = this.def.route;
     if (this.talking || (near && d < 2.4)) aim = Math.atan2(dx, dz); else if (R) { if (this.wait > 0) this.wait -= dt; else { const g = R[this.leg], gx = g[0] - this.pos.x, gz = g[1] - this.pos.z; if (Math.hypot(gx, gz) < 0.5) { this.leg = (this.leg + 1) % R.length; this.wait = this.leg % 2 ? 2.5 + Math.random() * 3 : 0; } else { aim = Math.atan2(gx, gz); want = 1.35; } } } else aim = this.home;

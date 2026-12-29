@@ -1,4 +1,4 @@
-import { heightAt, ISLES, isleHeight } from './layout';
+import { ALL_ISLES, heightAt, isleHeight } from './layout';
 export interface Circle { x: number; z: number; r: number; y0: number; y1: number }
 export interface Box { x: number; z: number; hx: number; hz: number; a: number; y0: number; y1: number }
 /** Walkable surface patch: returns height or null when outside. */
@@ -16,7 +16,7 @@ export class Collision {
   /** Highest walkable surface at or below y + step. -400 means open sky. */
   ground(x: number, z: number, y: number, step = 0.55) {
     let g = heightAt(x, z); if (g > y + 40) g = heightAt(x, z);
-    for (const I of ISLES) if (Math.abs(x - I.x) < I.r && Math.abs(z - I.z) < I.r) { const h = isleHeight(I, x, z); if (h > g && h <= y + Math.max(step, 2)) g = h; }
+    for (const I of ALL_ISLES) if (Math.abs(x - I.x) < I.r && Math.abs(z - I.z) < I.r) { const h = isleHeight(I, x, z); if (h > g && h <= y + Math.max(step, 2)) g = h; }
     for (const p of this.platforms) if (Math.abs(x - p.x) < p.r && Math.abs(z - p.z) < p.r) { const h = p.h(x, z); if (h !== null && h > g && h <= y + step) g = h; }
     return g;
   }
@@ -36,7 +36,7 @@ export class Collision {
   /** Distance the camera may travel from a to b before touching terrain or a building. */
   sight(a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }, r = 0.35) {
     const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), n = Math.max(4, Math.ceil(L / 0.45));
-    for (let i = 1; i <= n; i++) { const t = i / n, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, z = a.z + (b.z - a.z) * t; const h = heightAt(x, z); if (h > y - r && h > -300) return Math.max(0, (i - 1) / n); for (const c of this.grid.get(this.key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []) { if ('r' in c || y > c.y1 || y < c.y0) continue; const s = Math.sin(c.a), k = Math.cos(c.a), dx = x - c.x, dz = z - c.z; if (Math.abs(dx * k - dz * s) < c.hx + r && Math.abs(dx * s + dz * k) < c.hz + r) return Math.max(0, (i - 1) / n); } }
+    for (let i = 1; i <= n; i++) { const t = i / n, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, z = a.z + (b.z - a.z) * t; const h = heightAt(x, z); if (h > y - r && h > -300) return Math.max(0, (i - 1) / n); if (y > 30) for (const I of ALL_ISLES) if (Math.abs(x - I.x) < I.r && Math.abs(z - I.z) < I.r && Math.abs(y - I.y) < I.r * .5) { const q = isleHeight(I, x, z); if (q > y - r && q < y + 6) return Math.max(0, (i - 1) / n); } for (const c of this.grid.get(this.key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []) { if ('r' in c || y > c.y1 || y < c.y0) continue; const s = Math.sin(c.a), k = Math.cos(c.a), dx = x - c.x, dz = z - c.z; if (Math.abs(dx * k - dz * s) < c.hx + r && Math.abs(dx * s + dz * k) < c.hz + r) return Math.max(0, (i - 1) / n); } }
     return 1;
   }
 }

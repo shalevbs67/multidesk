@@ -298,7 +298,7 @@ def lite(m,tris):
     return Mesh(v,f,norm(n+m.n[k]),m.c[k],m.e[k],m.m[k],m.w[k],m.d[k],m.ao[k],*((m.j[k],m.wt[k]) if m.j is not None else (None,None)))
 def write_glb(path,parts,rig=None,empties=None):
     """parts: {name: Mesh}. empties: {name:(x,y,z)} exported as nodes for sockets and anchors."""
-    if rig: parts={**parts,**{n+'_lo':lite(m,int(np.clip(len(m.f)*.17,8000,20000))) for n,m in parts.items()}}
+    if rig: parts={**parts,**{n+'_lo':lite(m,int(np.clip(len(m.f)*.17,8000,20000)) if len(m.f)>9000 else max(200,len(m.f)//2)) for n,m in parts.items()}}
     buf=bytearray();views=[];acc=[]
     def put(a,ct,ty,norm_=False,target=34962,mm=False):
         while len(buf)%4: buf.append(0)

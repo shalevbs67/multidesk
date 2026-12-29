@@ -17,6 +17,7 @@ import { Ambient } from './ambient';
 /** Composition root of the environment. Gameplay talks to it through collision, fx, water and ambient. */
 export class World {
   sky!: Sky; terrain!: Terrain; veg!: Vegetation; water!: Water; col = new Collision(); placed!: Placed; ambient!: Ambient; fx!: Particles; mats!: Record<'prop' | 'wave' | 'skin' | 'ink' | 'terrain' | 'leaf' | 'grass' | 'bird', StandardMaterial>; packs!: Record<'village' | 'town' | 'landmarks' | 'nature' | 'trees' | 'ground', Pack>;
+  /** false while the player is indoors or in the sky region: ground and plants of Elyndor stay as they are */ outside = true;
   constructor(public stage: Stage) {}
   async load(progress: (k: number) => void) {
     const st = this.stage, t = st.tex, s = st.scene, mk = (n: string, k: 'prop' | 'char' | 'ink' | 'terrain' | 'leaf' | 'grass', o = {}) => makeMaterial(s, n, k, t, o);
@@ -28,6 +29,6 @@ export class World {
   }
   update(dt: number, player: Vector3) {
     G.time += dt; updateAtmosphere(G.hour); const e = this.stage.camera.globalPosition; G.player[0] = player.x; G.player[1] = player.y; G.player[2] = player.z; G.player[3] = this.stage.q.grassDist;
-    this.stage.sync(); this.stage.cull(e); this.sky.update(); this.water.update(dt); this.terrain.update(e.x, e.z, this.stage.q.view); this.veg.update(player.x, player.z, player.y); this.ambient.update(dt, e, player); this.fx.update(dt);
+    this.stage.sync(); this.stage.cull(e); this.sky.update(); this.water.update(dt); if (this.outside) { this.terrain.update(e.x, e.z, this.stage.q.view); this.veg.update(player.x, player.z, player.y); } this.ambient.update(dt, e, player); this.fx.update(dt);
   }
 }

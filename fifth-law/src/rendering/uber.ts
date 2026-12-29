@@ -105,11 +105,11 @@ if(li>=0.0&&li<12.0){
  alb*=mix(vec3(0.30,0.26,0.30),vec3(1.72,1.76,1.72),tone);gls=li==5.0?0.34:li==3.0||li==4.0?0.12:li==0.0?0.10:li==10.0?0.0:0.05;}
 if(met<0.1&&emi<0.1){float g1=texture2D(t_soil,vPositionW.xz*0.043+vPositionW.y*0.031).g,g2=texture2D(t_soil,vPositionW.zy*0.11+vPositionW.x*0.05).g;alb*=0.80+0.40*mix(g1,g2,0.4);alb=mix(alb,alb*vec3(1.10,0.98,0.84),smoothstep(0.35,0.7,g1)*0.5);}
 #elif defined(FL_CHAR)
-alb=sq(vC.rgb)*vIC.rgb;ao=vC.a;emi=vX.x;met=vX.y;float dk=vX.w;vec3 rn=normalize(vRN);bool skin=dk>0.08&&dk<0.2,hairy=dk>0.3&&dk<0.45,lea=dk>0.55&&dk<0.7,clo=dk>0.7&&dk<0.94;
+alb=sq(vC.rgb)*vIC.rgb;ao=vC.a;emi=vX.x;met=vX.y;float dk=vX.w,scl=0.0;vec3 rn=normalize(vRN);bool skin=dk>0.08&&dk<0.2,hairy=dk>0.3&&dk<0.45,lea=dk>0.55&&dk<0.7,clo=dk>0.7&&dk<0.94;
 if(clo){float q=flTri(t_detail,vR,rn,1.4).b;alb*=mix(0.72,1.30,q);}
 if(lea){vec3 dt=flTri(t_detail,vR,rn,2.3);alb*=mix(0.70,1.36,dt.r*0.6+dt.g*0.4);}
 if(dk>0.8&&dk<0.94){vec2 p=vec2(abs(rn.x)>0.6?vR.z:vR.x,vR.y)*15.0;vec2 a=abs(fract(p)-0.5);float s=max(smoothstep(0.30,0.36,a.x),smoothstep(0.30,0.36,a.y));alb=mix(alb,alb*vec3(0.74,0.72,0.78),s*0.45);}
-if(dk>0.94){vec2 p=vec2(vR.z*11.0,(vR.y+abs(vR.x)*0.6)*13.0);float r0=floor(p.y);p.x+=mod(r0,2.0)*0.5;vec2 f=fract(p)-vec2(0.5,0.0);float sc=length(vec2(f.x*1.1,f.y*0.92));float e=smoothstep(0.42,0.60,sc)-smoothstep(0.60,0.86,sc)*0.6;alb*=1.06-0.42*e+0.18*(0.5-f.y);alb+=vec3(0.035,0.05,0.10)*smoothstep(0.62,0.50,sc)*smoothstep(0.30,0.48,sc)*0.6;}
+if(dk>0.94){scl=0.55;vec2 p=vec2(vR.z*11.0,(vR.y+abs(vR.x)*0.6)*13.0);float r0=floor(p.y);p.x+=mod(r0,2.0)*0.5;vec2 f=fract(p)-vec2(0.5,0.0);float sc=length(vec2(f.x*1.1,f.y*0.92));float e=smoothstep(0.42,0.60,sc)-smoothstep(0.60,0.86,sc)*0.6;alb*=1.06-0.42*e+0.18*(0.5-f.y);alb+=vec3(0.035,0.05,0.10)*smoothstep(0.62,0.50,sc)*smoothstep(0.30,0.48,sc)*0.6;scl=0.35+0.65*smoothstep(0.60,0.30,sc);vec3 q1=dFdx(vPositionW),q2=dFdy(vPositionW);vec3 sg=q1*dFdx(sc)+q2*dFdy(sc);float sl=dot(sg,sg);if(sl>1e-12)N=normalize(N+normalize(sg)*smoothstep(0.10,0.50,sc)*0.30*(1.0-smoothstep(12.0,30.0,length(vEyePosition.xyz-vPositionW))));}
 if(hairy){float st=sin(vR.x*520.0+vR.z*430.0+sin(vR.y*60.0)*2.0);alb*=1.0+0.045*st;}
 #elif defined(FL_TERRAIN)
 vec3 p=vPositionW;float ds=length(vEyePosition.xyz-p);vec3 g1=sq(texture2D(t_grass,p.xz*0.17).rgb),g2=sq(texture2D(t_grass,p.zx*0.041+0.3).rgb);vec3 gr=mix(g1,g2,0.35+0.45*smoothstep(20.0,120.0,ds));gr=mix(gr,vec3(dot(gr,vec3(0.33))),0.26);
@@ -126,7 +126,7 @@ ao=vC.a;rimK=0.25;
 float tl=dot(flLeaf.rgb,vec3(0.34));alb=sq(vIC.rgb)*mix(vec3(0.40,0.46,0.62),vec3(1.16,1.10,0.96),smoothstep(0.35,1.0,tl))*(0.55+0.55*flLeaf.rgb)*(0.80+0.40*texture2D(t_leaves,vX.xy*0.5+0.1).g);ao=vC.a;wrap=0.38;trans=0.55;rimK=0.35;
 if(!gl_FrontFacing&&false)N=-N;
 #else
-float h=vX.z;alb=mix(sq(vC.rgb)*vIC.rgb,sq(vC.rgb),vX.w);alb*=mix(0.62,1.28,h);ao=mix(0.6,1.0,h);N=normalize(mix(vec3(0.0,1.0,0.0),N,0.25));wrap=0.35;trans=0.6*h;emi=vX.x;rimK=0.0;
+float h=vX.z;alb=mix(sq(vC.rgb)*vIC.rgb,sq(vC.rgb),vX.w);alb*=mix(0.62,1.28,h);ao=mix(0.6,1.0,h);N=normalize(mix(vec3(0.0,1.0,0.0),N,0.25));wrap=0.35;trans=0.6*h;emi=vX.x;float nb=smoothstep(7.5,0.5,length(vPositionW-flPl.xyz))*flSunCol.w;emi=max(emi,nb*smoothstep(0.45,1.0,h)*0.62);alb=mix(alb,alb*vec3(0.55,1.5,1.7)+vec3(0.0,0.02,0.03),nb*h);rimK=0.0;
 #endif
 float nl=dot(N,L);float w=(nl+wrap)/(1.0+wrap);float ramp=smoothstep(-0.02,0.20,w)*0.62+smoothstep(0.30,0.72,w)*0.38;float lit=ramp*mix(shd,1.0,0.0);
 
@@ -141,6 +141,7 @@ vec3 H=normalize(L+V+vec3(0.0,0.35,0.0));
 if(hairy){float th=dot(N,normalize(V+vec3(0.0,0.55,0.0)));float b=smoothstep(0.90,0.955,th)*(1.0-smoothstep(0.965,0.995,th))+smoothstep(0.93,0.99,dot(N,H))*0.5*shd;c+=(alb*1.6+0.035)*b*(amb+key*0.6)*(0.9+0.12*sin(vR.x*700.0+vR.z*600.0));}
 if(lea){float sp=smoothstep(0.72,0.95,dot(N,H));c+=(alb*0.9+0.03)*sp*(0.35+shd*lit)*flSunCol.rgb*0.55;}
 if(met>0.02){vec3 R=reflect(-V,N);float bandm=smoothstep(-0.15,0.05,R.y)*(1.0-smoothstep(0.30,0.55,R.y));float sp=smoothstep(0.80,0.93,max(dot(R,L),0.0));vec3 mc=alb*alb*(0.55+amb*0.9)+alb*(0.40+0.9*smoothstep(0.10,0.75,R.y))*(amb*0.75+flSunCol.rgb*0.42)-alb*bandm*0.16*al;mc+=(alb*0.7+vec3(0.35,0.30,0.18))*sp*flSunCol.rgb*(0.35+shd);c=mix(c,mc*mix(ao,1.0,0.45),met);}
+if(scl>0.0){vec3 R=reflect(-V,N);float g=1.0-nv,s1=pow(max(dot(N,normalize(L+V)),0.0),64.0);vec3 e=flSky(vec3(R.x,abs(R.y),R.z),flHor.rgb,flZen.rgb,flGlow.rgb,L);vec3 ir=0.5+0.5*cos(6.283*(vec3(0.0,0.33,0.62)+nv*0.9+vR.z*0.25));c+=e*(0.06+0.42*g*g)*scl*mix(vec3(1.0),ir*1.5,0.35)*ao;c+=flSunCol.rgb*s1*1.15*scl*(0.12+shd);} // wet scales: sky sheen, faint colour shift, sharp sun glint
 // edge light: warm on the sun side, cool sky on the other
 float fr=1.0-nv;float side=dot(N,normalize(cross(V,vec3(0.0,1.0,0.0))));vec3 sr=normalize(L-V*dot(L,V)+1e-4);float back=smoothstep(-0.2,0.8,dot(N,sr));float rim=smoothstep(0.56,0.80,fr);
 c+=flSunCol.rgb*vec3(1.0,0.86,0.62)*rim*back*(0.05+alb*0.95)*(0.35+0.65*shd)*0.85*mix(ao,1.0,0.25);c+=as*vec3(0.55,0.72,1.25)*smoothstep(0.62,0.88,fr)*(1.0-back)*(0.05+alb*0.55)*0.75*ao;
