@@ -80,7 +80,25 @@ KIND=dict(
   head=(0,1.92,1.46),muz=(0,1.42,2.00),hr=(.255,.145),jaw=.20,
   fore=[(.36,1.36,.66),(.37,1.00,.58),(.36,.58,.63),(.36,.19,.60),(.36,.0,.68)],fr=[.27,.185,.135,.115,.150],
   hind=[(.32,1.42,-.86),(.36,1.02,-.64),(.34,.64,-.96),(.33,.20,-.88),(.33,.0,-.80)],hrd=[.33,.215,.130,.110,.145],
-  tail=(0,1.80,-1.36),tlen=.85,ear=(.215,2.06,1.36),earL=.24,tris=(6000,3400)))
+  tail=(0,1.80,-1.36),tlen=.85,ear=(.215,2.06,1.36),earL=.24,tris=(6000,3400)),
+ # Verdania: gentle giants of the forest. Neck, back and tail carry what grows on them.
+ longneck=dict(coat='#3f9a86',belly='#f1e2a6',dark='#2a6b8c',mane='#ff9a5c',mane2='#ffd873',eye='#2a1408',
+  spine=[(0,2.16,-1.10),(0,2.34,-.62),(0,2.40,-.05),(0,2.38,.46),(0,2.42,.86)],
+  body=[((0,1.62,-.98),.50),((0,1.60,-.50),.66),((0,1.62,.02),.70),((0,1.74,.50),.62),((0,1.88,.86),.46)],
+  neck=[((0,2.00,.84),.42),((0,2.60,1.34),.30),((0,3.34,1.72),.225),((0,4.02,1.98),.185)],
+  head=(0,4.10,2.06),muz=(0,3.93,2.52),hr=(.200,.120),jaw=.12,
+  fore=[(.40,1.50,.62),(.42,1.06,.56),(.41,.58,.62),(.41,.17,.60),(.41,.0,.68)],fr=[.29,.205,.165,.150,.185],
+  hind=[(.38,1.56,-.88),(.42,1.08,-.70),(.40,.62,-.96),(.40,.18,-.90),(.40,.0,-.82)],hrd=[.36,.24,.175,.155,.195],
+  tail=(0,1.62,-1.40),tlen=2.6,tdir=(.30,1.),ear=(.150,4.22,1.98),earL=.16,tris=(7000,3000)),
+ frillhorn=dict(coat='#d8764e',belly='#ffe3b4',dark='#7a2f5c',mane='#5fd0c0',mane2='#fff0a0',eye='#1c0f0a',
+  spine=[(0,1.62,-.94),(0,1.78,-.56),(0,1.80,-.05),(0,1.72,.40),(0,1.66,.72)],
+  body=[((0,1.20,-.84),.40),((0,1.18,-.42),.52),((0,1.16,.04),.55),((0,1.18,.46),.48),((0,1.22,.74),.38)],
+  neck=[((0,1.28,.72),.37),((0,1.32,.96),.32),((0,1.34,1.14),.28)],
+  head=(0,1.36,1.24),muz=(0,1.02,1.80),hr=(.260,.120),jaw=.17,
+  fore=[(.36,1.02,.52),(.40,.72,.46),(.38,.42,.52),(.38,.13,.50),(.38,.0,.57)],fr=[.23,.160,.130,.120,.150],
+  hind=[(.32,1.14,-.74),(.37,.80,-.56),(.35,.48,-.80),(.35,.14,-.74),(.35,.0,-.66)],hrd=[.29,.190,.135,.120,.155],
+  tail=(0,1.26,-1.18),tlen=1.05,tdir=(.42,1.),ear=(.215,1.44,1.12),earL=.13,tris=(6500,3400)))
+DINO=('longneck','frillhorn')
 def build(name):
     C=KIND[name];r=Rig();A=r.add;P=lambda q:V(*q);h=P(C['head']);mz=P(C['muz']);sp=[P(q) for q in C['spine']];big=name=='horse';sc=h[1]/1.90
     A('root',(0,0,0));hip=V(0,C['hind'][0][1],C['hind'][0][2]);ch=V(0,C['fore'][0][1],C['fore'][0][2]);mid=(hip+ch)/2;A('hips',hip,'root',mid);A('chest',mid,'hips',ch);n0=P(C['neck'][0][0]);n1=P(C['neck'][len(C['neck'])//2][0]);A('neck',n0,'chest',n1);A('neck2',n1,'neck',h);A('head',h,'neck2',mz)
@@ -113,6 +131,9 @@ def build(name):
         if name=='wolf': b=np.clip((v[:,1]-(np.interp(v[:,2],[-.5,0,.4,.7],[.735,.72,.80,.98])))/.06,0,1)[:,None]*.75;q=q*(1-b)+dark*b;w=np.clip((C['fore'][1][1]-v[:,1])/.2,0,1)[:,None]*.6;q=q*(1-w)+belly*w
         if name=='stag': # pale rump and dapples
             u=np.clip((-.50*1-v[:,2])/.05,0,1)[:,None]*np.clip((v[:,1]-.78)/.1,0,1)[:,None];q=q*(1-u)+rgb('#fff3da')*u
+        if name in DINO: # broad painted bands over the back, spots along the flank, warm throat
+            b=np.clip(np.sin(v[:,2]*(5.2 if name=='longneck' else 7.)+v[:,1]*(2.6 if name=='longneck' else 1.)+1.2*fbm(v,.9,2,3))*2.2-.9,0,1)*np.clip(n[:,1]*1.2+.45,0,1);b=b[:,None]*.85;q=q*(1-b)+dark*b
+            sp_=np.clip((fbm(v,2.6,2,8)-.20)*9,0,1)*np.clip(1-np.abs(n[:,1])*1.6,0,1);sp_=sp_[:,None]*.7;q=q*(1-sp_)+rgb(C['mane2'])*sp_
         return q*(1+.07*fbm(v,9/sc,3,5)[:,None]*2)
     m.paint(skin)
     if name=='stag':
@@ -121,12 +142,12 @@ def build(name):
     legs=[a+b+k for a in('f','h') for b in('up','lo','can','toe') for k in 'LR'];r.bind(m,['hips','chest','neck','neck2','head']+legs,4.)
     for pre,Q,to in(('f',C['fore'],'chest'),('h',C['hind'],'hips')):
         y0,y1=Q[0][1],Q[1][1];k=np.clip((m.v[:,1]-(y1+.10*(y0-y1)))/((y0-y1)*.95),0,1);k=k*k*(3-2*k);ups=[r.i(pre+'up'+x) for x in 'LR'];mv=np.where(np.isin(m.j,ups),m.wt*k[:,None],0);m.wt=m.wt-mv;i=np.argmin(m.wt,1);q=np.arange(len(i));has=(m.j==r.i(to));hi_ex=has.any(1);col=np.where(hi_ex,has.argmax(1),i);tot=mv.sum(1);keep=np.where(hi_ex,m.wt[q,col],0);m.wt[q,col]=keep+tot;m.j[q,col]=np.where(tot+keep>0,r.i(to),m.j[q,col])
-    m.wt=m.wt/m.wt.sum(1,keepdims=True);L.append(relax(m,len(r.names),dict(horse=14,stag=12,wolf=12,rabbit=16,giant=14).get(name,14)))
+    m.wt=m.wt/m.wt.sum(1,keepdims=True);L.append(relax(m,len(r.names),dict(horse=14,stag=12,wolf=12,rabbit=16,giant=14,longneck=16,frillhorn=14).get(name,14)))
     # ---- hooves ----
-    if name in('horse','stag','giant'):
+    if name in('horse','stag','giant')+DINO:
         for s,k in((1,'L'),(-1,'R')):
             for pre,Q,z in(('f',C['fore'],C['fr'][4]),('h',C['hind'],C['hrd'][4])):
-                t=P(Q[4])*V(s,1,1);hf=lathe([(0,.0),(z*1.10,.0),(z*1.16,.012*sc),(z*.86,.085*sc),(z*.60,.098*sc),(0,.098*sc)],16,'#3b2c2a' if big or name=='giant' else '#2c211e');hf.v[:,2]*=1.12;hf.v[:,2]+=(.098*sc-hf.v[:,1])*.28;L.append(hf.tf(t).bind(r.i(pre+'toe'+k)))
+                t=P(Q[4])*V(s,1,1);hf=lathe([(0,.0),(z*1.10,.0),(z*1.16,.012*sc),(z*.86,.085*sc),(z*.60,.098*sc),(0,.098*sc)],16,'#f2e6c8' if name in DINO else '#3b2c2a' if big or name=='giant' else '#2c211e');hf.v[:,2]*=1.12;hf.v[:,2]+=(.098*sc-hf.v[:,1])*.28;L.append(hf.tf(t).bind(r.i(pre+'toe'+k)))
                 if big: # feathered fetlock
                     f=P(Q[3])*V(s,1,1)
                     for a in np.linspace(0,2*np.pi,11,endpoint=False): d=V(np.sin(a),0,np.cos(a));L.append(lockk([f+d*.030+V(0,.02,0),f+d*.062+V(0,-.045,0),f+d*(.080+.015*g.random())+V(0,-.115,.02)],.020,.010,'#fff4df','#e9d3ae',f,6).bind(r.i(pre+'toe'+k)))
@@ -135,11 +156,13 @@ def build(name):
     if name=='wolf': bump=[ell(h+V(s*.062,-.030,.03),(.055,.060,.075)) for s in(1,-1)]
     if name=='rabbit': bump=[ell(h+V(s*.026,-.016,.03),(.026,.024,.030)) for s in(1,-1)]
     if name in('otter','beaver'): bump=[ell(mz+V(s*b*.62,-b*.16,-b*.35),(b*.78,b*.66,b*.86)) for s in(1,-1)]+([ell(h+V(s*.040,-.026,.022),(.036,.034,.044)) for s in(1,-1)] if name=='beaver' else [])
+    if name=='longneck': bump=[ell(h+V(0,.10,.0),(.12,.10,.17)),ell(mz+V(0,.0,-.04),(.135,.085,.12))]
+    if name=='frillhorn': bump=[ell(mz+V(0,.01,-.10),(.13,.15,.19)),ell(jp+V(0,-.02,.10),(.17,.10,.20))]
     if name=='giant': bump=[ell(h+V(0,.16,.02),(.21,.15,.19)),ell(mz+V(0,.0,-.04),(.17,.13,.15))]
     if big: bump=[ell(jp+V(s*.030,.0,-.02),(.052,.098,.105)) for s in(1,-1)]
     if name=='stag': bump=[ell(jp+V(s*.018,.004,-.01),(.034,.050,.060)) for s in(1,-1)]
     snout=chain([h+V(0,.012*sc,0),h*.62+mz*.38+V(0,.006*sc,0),h*.25+mz*.75,mz],[a,a*.80,b*1.18,b*1.10 if big else b],.045*sc);pits=[ell(P(r.pos[r.i('eye'+k)])+V(s*.004*sc,0,0),V(.026,.026,.036)*(a/.112)*(1.25 if name!='horse' else 1.)) for s,k in((1,'L'),(-1,'R'))]
-    hd=union([snout]+bump+([ell(mz+V(0,-.012,-.02),(.056,.050,.062))] if big else []),.040*sc).cut(union(pits,0),.016*sc).cut(union([ell(mz+ax*b*.62+V(s*b*.55,b*.30,0),(b*.17,b*.30,b*.30)) for s in(1,-1)],0) if name in('horse','stag','giant') else ball((0,-9,0),.1),.010*sc)
+    hd=union([snout]+bump+([ell(mz+V(0,-.012,-.02),(.056,.050,.062))] if big else []),.040*sc).cut(union(pits,0),.016*sc).cut(union([ell(mz+ax*b*.62+V(s*b*.55,b*.30,0),(b*.17,b*.30,b*.30)) for s in(1,-1)],0) if name in('horse','stag','giant')+DINO else ball((0,-9,0),.1),.010*sc)
     w_=a*1.9;m=sculpt(hd,np.minimum(h,mz)-w_,np.maximum(h,mz)+w_,.0085*sc*(1.2 if name=='rabbit' else 1),C['tris'][1],C['coat'],d=SM)
     def face(v,n,c):
         u=((v-h)@ax)/np.linalg.norm(mz-h);
@@ -148,6 +171,7 @@ def build(name):
         elif name=='wolf': b_=np.clip(np.abs(v[:,0])/.07-.45+(-n[:,1])*.9,0,1)*np.clip(1-(v[:,1]-h[1]+.035)/.045,0,1)*np.clip((u+.15)/.35,0,1);k=np.clip((u-1.02)/.06,0,1)
         elif name=='otter': b_=np.clip((-n[:,1]*1.1+.15)+np.clip((u-.62)/.25,0,1)*.9,0,1)*np.clip(1-(v[:,1]-h[1]+.004)/.022,0,1);k=u*0
         elif name=='beaver': b_=.55*np.clip(-n[:,1]*1.2+.1+np.clip((u-.70)/.25,0,1)*.6,0,1);k=u*0
+        elif name in DINO: b_=.7*np.clip(-n[:,1]*1.5+.2,0,1);k=u*0
         elif name=='giant': b_=.35*np.clip((u-.72)/.2,0,1);k=np.clip((u-.94)/.12,0,1)
         else: b_=np.clip(-n[:,1]*1.4+.1,0,1);k=u*0
         b_=b_[:,None];k=k[:,None]*.75;q=c*(1-b_)+rgb('#fff6e4' if name!='wolf' else '#e6eaf3')*b_;return (q*(1-k)+rgb('#4c3a38')*k)*(1-.12*np.clip(-n[:,1:2],0,1))
@@ -162,13 +186,13 @@ def build(name):
         L.append(tube(curve([mz+V(s*x_,-.028-.010*(x_<.03),z_) for s,x_,z_ in((1,.060,-.075),(1,.057,-.010),(1,.030,.040),(-1,.0,.050),(-1,.030,.040),(-1,.057,-.010),(-1,.060,-.075))],20),.0042,4,'#33201d').bind(jaw_))
     if name in('wolf','stag','rabbit','otter','beaver','giant'): L.append(blob(mz+ax*b*.88+V(0,b*.30,0),(b*.62,b*.46,b*.42),'#1d1720' if name!='rabbit' else '#d88b8b').bind(hi_))
     for s,k in((1,'L'),(-1,'R')):
-        c=P(r.pos[r.i('eye'+k)])*V(.93,1,1);z=a*(.27 if big else .33 if name=='stag' else .19 if name=='wolf' else .20 if name=='giant' else .23 if name in('otter','beaver') else .30);e=orb(c,(z*.62,z*.92,z),'#ffffff');f=norm(V(s*.86,.06,.50));q=(e.v-c)/z;d=q@f
+        c=P(r.pos[r.i('eye'+k)])*V(.93,1,1);z=a*(.27 if big else .33 if name=='stag' else .19 if name=='wolf' else .20 if name=='giant' else .24 if name in DINO else .23 if name in('otter','beaver') else .30);e=orb(c,(z*.62,z*.92,z),'#ffffff');f=norm(V(s*.86,.06,.50));q=(e.v-c)/z;d=q@f
         if name=='wolf': e.c=np.where((d>.35)[:,None],rgb('#ffc861'),rgb('#fdfdff'));e.c=np.where((d>.72)[:,None],rgb('#141018'),e.c)
         else: e.c=rgb('#160d0a')+(rgb('#8a5530')-rgb('#160d0a'))*np.clip(-q[:,1:2]*1.1+.15,0,1)*np.clip(d,0,1)[:,None]
         for hx,hs in((V(s*.62,.52,.42),.30),(V(s*.80,-.22,-.35),.15)): L.append(orb(c+norm(hx)*V(.62,.92,1)*z*.93,V(.5,1,1)*z*hs,'#ffffff',8,e=.55).bind(r.i('eye'+k)))
         L.append(e.bind(r.i('eye'+k)));L.append(tube([c+V(-s*z*.05,z*.55,z*1.05),c+V(s*z*.42,z*.98,z*.45),c+V(s*z*.45,z*.95,-z*.40),c+V(s*z*.05,z*.35,-z*1.12)],z*.17,5,'#241611').bind(hi_))
         # ears
-        E=P(C['ear'])*V(s,1,1);el=C['earL'];ew=el*(.62 if name in('otter','beaver') else .42 if name=='giant' else .34 if big else .40 if name=='stag' else .46 if name=='wolf' else .20);out=dict(horse=.18,stag=.85,wolf=.16,rabbit=.16,otter=.35,beaver=.35,giant=1.5)[name]
+        E=P(C['ear'])*V(s,1,1);el=C['earL'];ew=el*(.62 if name in('otter','beaver') else .42 if name=='giant' else .5 if name in DINO else .34 if big else .40 if name=='stag' else .46 if name=='wolf' else .20);out=dict(horse=.18,stag=.85,wolf=.16,rabbit=.16,otter=.35,beaver=.35,giant=1.5,longneck=1.6,frillhorn=1.2)[name]
         for q_,co,off in((1.,C['coat'],0.),(.72,'#e9b8a4' if name!='wolf' else '#54607c',.006*max(sc,.3))):
             sh=sheet(lambda u,v:E+V(s*(out*el*v)+(u-.5)*2*ew*np.sin(np.pi*min(1,.30+v*.70))**.8*q_,el*v*q_*(1-.35*out)-.012*sc,.40*ew*((u-.5)*2)**2+off-.10*el*v*v),7,8,co,True,d=HAIR);vv=np.tile(sh.uv[:,1:2],(2,1));sh.c=sh.c*(1-.55*vv)+dark*.55*vv;L.append(sh.bind(r.i('ear'+k)))
     # ---- hair ----
@@ -232,6 +256,36 @@ def build(name):
             for j in(2,5,8): L.append(tube([beam[j]+x_ for x_ in ring_(beam[j+1]-beam[j-1],rr[j]*1.10)],.012,5,'#e0ae4a',closed=True,m=.9).bind(hi_)) if False else None
         T=curve([t0+V(0,.05,.12),t0,t0+V(0,-.40,-.12),t0+V(0,-.78,-.10)],10);L.append(r.bind(tube(T,np.linspace(.07,.03,10),8,C['coat'],d=SM),['hips','tail0','tail1','tail2'],5))
         for i in range(12): a=i*.5236;d=V(np.cos(a),0,np.sin(a));L.append(r.bind(lockk([T[7],T[8]+d*.06,T[9]+d*.05+V(0,-.24,0)],.045,.022,'#5a3424','#c08650',T[8],6,.6,2.),['tail1','tail2'],4))
+    if name in DINO:
+        end=t0+V(0,-TL*td[0],-TL*td[1]);w0=.40 if name=='longneck' else .30;TP=curve([t0+V(0,.05,.30),t0+V(0,.02,.0),t0*.5+end*.5+V(0,-.10*TL,0),end+V(0,.10*TL,0)],26);m=tube(TP,np.linspace(w0,.045,26),14,C['coat'],d=SM);q=m.v;n_=normals(m.v,m.f);k=np.clip(-n_[:,1]*1.1,0,1)[:,None];b=(np.clip(np.sin(q[:,2]*5.2)*2.2-.9,0,1)*np.clip(n_[:,1]*1.2+.45,0,1))[:,None]*.85;m.c=(m.c*(1-k)+belly*k)*(1-b)+dark*b;L.append(r.bind(m,['hips','tail0','tail1','tail2'],3.2))
+        def leaf_(p,d,ln,w,c0,c1,bn,side=(1,0,0),jt=None):
+            d=norm(V(*d));sd=norm(V(*side)-d*(V(*side)@d));k_=np.cross(sd,d);m=sheet(lambda u,v:p+d*ln*v+k_*ln*.14*v*v+sd*w*(2*u-1)*np.sin(np.pi*min(1.,.14+v*.86))**.7,7,9,c0,True,d=SM);q=np.vstack([m.uv]*2);x=np.abs(q[:,0]*2-1);ve=np.clip(np.cos((q[:,1]*6-x*1.5)*2*np.pi),0,1)**3;m.c=np.clip((np.outer(1-q[:,1],rgb(c0))+np.outer(q[:,1],rgb(c1)))*(.80+.35*(1-x)**3+.2*ve)[:,None],0,1);m.e=.10*q[:,1];L.append(r.bind(m,jt,4) if jt else m.bind(r.i(bn)))
+        SP=C['spine'];ty=lambda z:np.interp(z,[p[2] for p in SP],[p[1] for p in SP])
+    if name=='longneck':
+        jt=['hips','chest','neck','neck2'];path=[V(0,ty(z)-.02,z) for z in np.linspace(-1.0,.78,9)]+[V(0,2.50,1.02),V(0,2.84,1.24),V(0,3.20,1.44),V(0,3.56,1.62),V(0,3.92,1.80)]
+        for i,p in enumerate(path): # a sail of leaves from the hips to the crown
+            l=(.34+.42*np.sin(np.pi*min(1,(i+1)/11)))*(.8 if i>10 else 1);up_=V(0,1,-.55) if i<9 else V(0,.55,-1);leaf_(p,up_,l,.15*l/.5+.05,'#2f8f4a' if i%2 else '#4fb65a','#d8f07a' if i%2 else '#ffb06a','',(0,0,1),jt)
+            for s in(1,-1): leaf_(p+V(s*.05,-.02,-.04),up_+V(s*.75,0,0),l*.72,.10,'#2a7a48','#a8e06a','',(0,0,1),jt)
+        for s in(1,-1):
+            b0=h+V(s*.09,.13,-.03);bm=curve([b0,b0+V(s*.03,.16,-.10),b0+V(s*.10,.30,-.24)],10);L.append(tube(bm,np.linspace(.040,.022,10),8,'#ffd08a',d=SM).bind(hi_));L.append(orb(bm[-1],(.050,.050,.050),'#ff9a5c',10,e=.5).bind(hi_))
+            L.append(tube([h*(1-u_)+mz*u_+V(s*(.17-.04*u_),-.075-.02*u_,.0) for u_ in np.linspace(.25,1.02,8)],.007,4,'#3a2a24').bind(hi_))
+        # a small garden rides on the shoulders
+        for i in range(26): a_=g.uniform(0,6.28);q_=g.uniform(0,.34);z=-.10+np.sin(a_)*q_*1.6;x=np.cos(a_)*q_;L.append(r.bind(orb((x,ty(z)-abs(x)*.42+.02,z),(.10,.06,.10),['#5fae45','#79bf52','#4f9a3a','#ffb3dc','#ffe27a'][min(4,int(i%7))],7),['hips','chest'],4))
+        T_=TP
+        for i in range(9): p=T_[4+2*i]+V(0,.30*(1-i/10),0);leaf_(p,V(0,.9,-.8),.40-.028*i,.12,'#2f8f4a','#d8f07a','',(0,0,1),['hips','tail0','tail1','tail2'])
+        for s in(-1,0,1): leaf_(T_[-2],V(s*.8,.15,-1),.62,.17,'#ff9a5c','#ffe27a','tail2')
+    if name=='frillhorn':
+        fc=h+V(0,.12,-.06) # the great frill: a flower of leaves behind the head
+        for row,(n_l,ln,w,c0,c1,tilt) in enumerate(((11,.86,.19,'#2c8f86','#7fe8cf',-.62),(9,.66,.17,'#d84f86','#ffc2d8',-.40),(7,.42,.13,'#ff9a5c','#fff0a0',-.18))):
+            for i in range(n_l): a_=(i/(n_l-1)-.5)*np.pi*1.28;d=V(np.sin(a_),np.cos(a_)*.95+.10,tilt);leaf_(fc+V(np.sin(a_)*.10,.02+np.cos(a_)*.08,.02*row),d,ln*(1.-.12*abs(a_)/2),w,c0,c1,'head',(np.cos(a_),-np.sin(a_),0))
+        for s in(1,-1):
+            b0=h+V(s*.14,.16,.12);bm=curve([b0,b0+V(s*.10,.16,.20),b0+V(s*.12,.24,.46),b0+V(s*.06,.42,.68)],16);L.append(tube(bm,np.linspace(.070,.010,16),9,'#fff0cc',d=.6).bind(hi_))
+            L.append(tube([h*(1-u_)+mz*u_+V(s*(.21-.10*u_),-.12+.02*u_,.02) for u_ in np.linspace(.20,1.02,8)],.008,4,'#3a2420').bind(hi_))
+        L.append(tube(curve([mz+V(0,.14,-.10),mz+V(0,.26,-.03),mz+V(0,.36,.08)],8),np.linspace(.055,.010,8),8,'#fff0cc',d=.6).bind(hi_));bk=sculpt(union([ell(mz+V(0,-.03,.06),(.095,.10,.12)),ell(mz+V(0,-.10,.13),(.045,.075,.05))],.05),mz-.25,mz+.32,.012,700,'#5a3a3c',d=SM);L.append(bk.bind(hi_))
+        for i in range(15): # leaf plates down the back and tail
+            z=.60-i*.118;p=V(0,ty(z)-.03,z) if z>-.94 else TP[int(np.clip((i-12)*4+5,0,24))]+V(0,.22-.05*(i-12),0)
+            for s in(1,-1): leaf_(p+V(s*.09,0,0),V(s*.35,1,-.55),.24+.16*np.sin(np.pi*i/14),.085,'#2c8f86','#fff0a0' if i%2 else '#7fe8cf','',(0,0,1),['hips','chest','tail0','tail1'])
+        for s in(-1,1): leaf_(TP[-2],V(s*.6,.2,-1),.34,.10,'#d84f86','#ffc2d8','tail2')
     if name=='rabbit':
         for i in range(26): a_=i*2.4;e=np.arcsin(1-2*(i+.5)/26);d=V(np.cos(a_)*np.cos(e),np.sin(e),np.sin(a_)*np.cos(e));L.append(lockk([t0+V(0,.01,.01),t0+V(0,.01,-.01)+d*.022,t0+V(0,.01,-.01)+d*.044],.016,.011,'#fffaf0','#ffffff',t0-d*.02,6).bind(r.i('tail0')))
     parts={name+'_body':join(L)}

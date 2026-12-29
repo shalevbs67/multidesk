@@ -1,8 +1,8 @@
 import { CHUNK, groundAtXZ, heightAt } from './layout';
 import { clamp } from '../core/math';
 /** Builds one terrain chunk off the main thread. Skirts hide cracks between detail levels. */
-self.onmessage = (e: MessageEvent<{ id: number; cx: number; cz: number; n: number }>) => {
-  const { id, cx, cz, n } = e.data, s = CHUNK / n, W = n + 3, H = new Float32Array(W * W); let any = false;
+self.onmessage = (e: MessageEvent<{ id: number; cx: number; cz: number; n: number; /** chunks per side */ k?: number }>) => {
+  const { id, n } = e.data, k0 = e.data.k ?? 1, cx = e.data.cx * k0, cz = e.data.cz * k0, s = CHUNK * k0 / n, W = n + 3, H = new Float32Array(W * W); let any = false;
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const h = H[j * W + i] = heightAt(cx * CHUNK + (i - 1) * s, cz * CHUNK + (j - 1) * s); if (h > -90) any = true; }
   if (!any) { (self as any).postMessage({ id, empty: true }); return; }
   const m = n + 1, N = m * m + 4 * m, P = new Float32Array(N * 3), Q = new Float32Array(N * 3), C = new Float32Array(N * 4), I: number[] = [];

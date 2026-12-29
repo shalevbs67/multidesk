@@ -6,7 +6,15 @@ OUT=os.path.join(os.path.dirname(__file__),'../../public/assets/')
 HIDE,HIDE2,LAV,GOLD,BLUE,ICE='#e9dcc8','#cfc4dc','#5058b8','#ecbe5a','#1f8cff','#6fdcff'
 LEATHER,SM=.625,.125
 from kit import _flat
-AQ='aquaris' in sys.argv
+AQ='aquaris' in sys.argv;VE='verdian' in sys.argv
+def grove(c,n):
+    """The same palette grown over by the forest: cream hide turns moss, blue skin turns to leaves, gold to old bronze bark."""
+    import colorsys
+    mx=c.max(1);mn=c.min(1);d=np.maximum(mx-mn,1e-6);r,g,b=c.T;h=np.where(mx==r,((g-b)/d)%6,np.where(mx==g,(b-r)/d+2,(r-g)/d+4))/6;s_=d/np.maximum(mx,1e-6);L=(c@V(.3,.59,.11))[:,None]
+    ramp=lambda ks:np.stack([np.interp(L[:,0],[0,.10,.32,.62,1],[rgb(k)[i] for k in ks]) for i in range(3)],1)
+    cool=(np.clip((h-.50)/.06,0,1)*np.clip((.95-h)/.08,0,1)*np.clip((s_-.18)/.2,0,1))[:,None];warm=(np.clip((.17-h)/.04,0,1)*np.clip((s_-.52)/.12,0,1))[:,None]
+    leaf=ramp(['#0e2a16','#1f6b2c','#4fae3a','#b8e05a','#f4ffc0']);bark=ramp(['#1e120c','#3f2917','#7a5230','#b98a52','#f0dcae']);k=np.clip(-n[:,1:2]*1.2+.25,0,1);hide=ramp(['#10201a','#1c4a36','#2c6a48','#4c8f58','#a8d088'])*(1-k)+ramp(['#2a2418','#6a5a38','#a8985e','#e0d49a','#fff8d8'])*k
+    return np.clip(hide*(1-cool)*(1-warm)+leaf*cool*(1-warm)+bark*warm,0,1)
 def sea(c):
     """Aetherion's painted palette moved under water: violet and blue become teal, gold becomes coral and pearl."""
     import colorsys
@@ -105,6 +113,14 @@ def build():
         m=Mesh(v,f,None,np.array(col));V_=m.v[m.f].reshape(-1,3);fn=norm(np.cross(m.v[m.f[:,1]]-m.v[m.f[:,0]],m.v[m.f[:,2]]-m.v[m.f[:,0]]));
         if np.sum(fn*(m.v[m.f].mean(1)-m.v.mean(0)))<0: m.f=m.f[:,::-1];fn=-fn
         cc=m.c[m.f].reshape(-1,3);ee=np.array(em)[m.f].ravel();return Mesh(m.v[m.f].reshape(-1,3),np.arange(len(m.f)*3),np.repeat(fn,3,0),np.clip(cc*np.repeat(.86+.28*(np.arange(len(m.f))%2),3)[:,None],0,1),ee,.0)
+    if VE:
+        lance=blade
+        def blade(p,d,ln,w,side,th=.10,c0='#f6f4ff',c1=BLUE,e=.5,n=5):
+            """A broad living leaf: cupped, with a midrib and side veins."""
+            if c0[:2]=='#f' and c0!='#f6f4ff': return lance(p,d,ln,w,side,th,c0,c1,e,n)
+            big=p[1]>2.9 and p[2]>1.2 and ln>.5;ln=ln*(.82 if big else 1.30);w=max(w*(1.7 if big else 3.1),ln*.17);d=norm(np.asarray(d,float));side=norm(np.asarray(side,float)-d*(np.asarray(side,float)@d));k=np.cross(side,d);p=np.asarray(p,float)
+            f=lambda u,v:p+d*ln*v+k*(ln*.16*v*v-.35*w*(2*u-1)**2+.0)+side*w*(2*u-1)*np.sin(np.pi*min(1.,.10+v*.90))**.75
+            m=sheet(f,7,9,'#ffffff',True,d=SM);q=np.vstack([m.uv]*2);x=np.abs(q[:,0]*2-1);ve=np.clip(np.cos((q[:,1]*7-x*1.6)*2*np.pi),0,1)**3;m.c=np.outer(1-q[:,1],rgb('#2b45b0'))+np.outer(q[:,1],rgb(c1));m.c=np.clip(m.c*(.72+.5*(1-x)**3+.25*ve)[:,None],0,1);m.e=.05+.10*e*q[:,1];return m
     top=curve([(0,3.62,1.98,.62),(0,3.34,1.74,.74),(0,3.02,1.54,.74),(0,2.72,1.30,.66),(0,2.56,1.0,.56),(0,2.42,.60,.40),(0,2.28,.16,.32),(0,2.14,-.40,.46),(0,2.05,-.9,.56),(0,1.88,-1.5,.62),(0,1.66,-2.05,.60),(0,1.45,-2.6,.56),(0,1.25,-3.1,.52),(0,1.10,-3.6,.50),(0,1.0,-4.1,.50),(0,1.0,-4.6,.52)],25);sb=['hipb','chest']+nb+tb
     for i in range(0 if AQ else len(top)-1):
         p=top[i,:3];d=norm(top[i+1,:3]-p);ln=top[i,3]*(1+.14*np.sin(i*2.1));up=norm(np.cross(V(1,0,0),d)*-1);up=up if up[1]>-.2 else -up
@@ -150,13 +166,32 @@ def build():
             fin(lambda t:h+V(s*.12,-.15-.03*t,.05+.32*t),lambda t:h+V(s*(.33-.10*t),-.46+.06*t,-.26+.36*t),10,5,None,3,one='jaw')
             for pts,w in(([(.070,.150,.56),(.150,.205,.38),(.215,.268,.16),(.235,.345,-.16)],.034),):
                 q=curve([h+V(s*a,b,c_) for a,b,c_ in pts],14);u=np.linspace(0,1,len(q));L.append(tube(q,w*np.sin(np.pi*np.clip(u*.8+.16,0,1))**.8+.002,8,'#dfe6ff',d=SM).bind(r.i('head')))
-    for s in(() if AQ else(1,-1)):
+    if VE:
+        h=hd
+        def raw(m): m.raw=True;return m
+        for s in(1,-1): # a young tree's crown: branching antlers with leaves and blossoms
+            for (o,d0,d1,ln,w,forks) in(((.12,.22,.02),(.55,.85,-.35),(.30,1.,-.55),1.35,.075,(.30,.48,.66,.82)),((.19,.12,-.06),(.95,.35,-.55),(.85,.75,-.55),.80,.050,(.45,.72))):
+                a=h+V(s*o[0],o[1],o[2]);d0=norm(V(s*d0[0],d0[1],d0[2]));d1=norm(V(s*d1[0],d1[1],d1[2]));t=np.linspace(0,1,16);pt=[a-d0*.08+(d0*(u-u*u*.5)+d1*u*u*.5)*ln+V(s*.05*np.sin(u*7),0,.04*np.sin(u*9)) for u in t];L.append(tube(pt,w*(1-t)**.55+.010,8,GOLD,d=SM).bind(r.i('head')))
+                tw=[(pt[-1],norm(d1))]
+                for q,f_ in enumerate(forks):
+                    b=pt[int(f_*15)];dd=norm(d1*.4+V(s*(.85 if q%2 else -.40),.60,.50 if q%2 else -.35));u=np.linspace(0,1,7);l=.46*(1-.12*q)*(ln/1.35)**.5;L.append(tube([b+dd*l*x+V(0,.10*x*x,0) for x in u],w*.62*(1-u)**.6+.007,6,GOLD,d=SM).bind(r.i('head')));tw.append((b+dd*l+V(0,.10,0),dd))
+                for q,(b,dd) in enumerate(tw):
+                    for j in range(4): a_=j*1.57+q;L.append(blade(b-dd*.05,dd*.5+V(np.cos(a_),.25,np.sin(a_)),.17,.030,(np.sin(a_),0,-np.cos(a_)),c1=ICE if j%2 else BLUE).bind(r.i('head')))
+                    if q%2==0:
+                        for j in range(5): a_=j*1.2566;L.append(raw(blob(b+V(np.cos(a_)*.062,.05,np.sin(a_)*.062),.052,'#ff9ccb',(1,.6,1),e=.25).bind(r.i('head'))))
+                        L.append(raw(blob(b+V(0,.075,0),.034,'#ffe27a',e=.7).bind(r.i('head'))))
+    for s in(() if AQ or VE else(1,-1)):
         for (o,dirs,ln,w) in(((.115,.22,.04),[(.25,.35,-1),(.32,.62,-1)],1.10,.062),((.185,.14,-.04),[(.55,.06,-1),(.55,.22,-1)],.80,.050),((.19,.02,-.02),[(.65,-.20,-1),(.60,-.10,-1)],.52,.038)):
             a=h+V(s*o[0],o[1],o[2]);d0=norm(V(s*dirs[0][0],dirs[0][1],dirs[0][2]));d1=norm(V(s*dirs[1][0],dirs[1][1],dirs[1][2]));t=np.linspace(0,1,14);pt=[a-d0*.08+(d0*(u-u*u*.5)+d1*u*u*.5)*ln for u in t];m=tube(pt,w*(1-t)**.75+.002,8,GOLD,m=.85);m.c*=np.where(np.repeat(np.arange(14)%2,8).tolist()+[0,0],.80,1.06)[:,None];L.append(m.bind(r.i('head')))
+    for s in(() if AQ else(1,-1)):
         for j in range(8): # swept mane, two rows
             a=-.30+j*.27;L.append(blade(h+V(s*(.13+.05*np.sin(max(a,0))),.17-.060*j,-.02+.012*j),V(s*(.28+.10*j),.62-.17*j,-1.1),.80-.045*j,.075,(0,1,.2),c1=(ICE if j%2 else '#4fb6ff'),e=.6).bind(r.i('head')))
             if j<6: L.append(blade(h+V(s*(.06+.05*np.sin(max(a,0))),.20-.05*j,-.12),V(s*(.16+.09*j),.50-.13*j,-1.1),.98-.05*j,.080,(0,1,.2),c1=(BLUE if j%2 else ICE),e=.6).bind(r.i('neck4')))
         for j in range(4): L.append(blade(h+V(s*.115,-.17,.06+.11*j),V(s*.42,-.60,-.75),.36-.045*j,.044,(0,1,0),c1=ICE,e=.5).bind(r.i('jaw')))
+        if VE:
+            for j in range(9): b=h+V(s*(.10+.012*j),-.20-.012*j,.62-.10*j);L.append(tube(curve([b,b+V(s*.04,-.14,-.05),b+V(s*(.02+.02*np.sin(j)),-.30-.05*(j%3),-.12)],7),np.linspace(.018,.004,7),5,'#4f7fe6' if j%2 else '#6fdcff',d=SM).bind(r.i('jaw')))
+            for x,y,z,q in((.20,.10,-.10,.07),(.17,.18,-.02,.05),(.24,.02,-.22,.06)): L.append(raw(lathe([(0,0),(q*.4,0),(q*.35,q*.8),(q*1.1,q*.9),(q*.7,q*1.4),(0,q*1.6)],10,'#ff8a5c',e=.15).tf(h+V(s*x,y,z),rot('z',-s*50)).bind(r.i('head'))))
+            continue
         # gold brow plate, cheek guard and snout filigree
         for pts,w,bn in(([(.070,.150,.56),(.150,.205,.38),(.215,.268,.16),(.235,.345,-.16)],.030,'head'),([(.150,.030,.50),(.215,.030,.24),(.235,.075,-.02),(.215,.16,-.20)],.024,'head'),([(.055,.125,.78),(.098,.085,.66),(.128,.050,.48)],.014,'head')):
             q=curve([h+V(s*a,b,c_) for a,b,c_ in pts],14);u=np.linspace(0,1,len(q));L.append(tube(q,w*np.sin(np.pi*np.clip(u*.8+.16,0,1))**.8+.002,8,GOLD,m=.9).bind(r.i(bn)))
@@ -260,6 +295,11 @@ def build():
     if AQ: # the saddle is a separate mesh: it appears only once she lets someone ride
         for q in L[:keep]: q.c=sea(q.c)
         M=join(L[:keep]);S_=join(L[keep:]);M.f_=0;print(len(M.f));bake_ao(M,48,.8,.80);write_glb(OUT+'aquaris.glb',{'aquaris_body':M,'aquaris_saddle':S_},r);return
+    if VE:
+        for q in L[:keep]:
+            if not getattr(q,'raw',False): q.c=grove(q.c,q.n)
+        for q in L[keep:]: q.c=grove(q.c,q.n)
+        M=join(L);print(len(M.f));bake_ao(M,48,.8,.80);write_glb(OUT+'verdian.glb',{'verdian_body':M},r);return
     M=join(L);print(len(M.f));bake_ao(M,48,.8,.80)
     write_glb(OUT+'aetherion.glb',{'aetherion_body':M},r)
 build()
