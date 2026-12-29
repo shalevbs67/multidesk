@@ -37,7 +37,7 @@ export class Game implements Host {
   constructor() { const c = document.getElementById('view') as HTMLCanvasElement; this.input = new Input(c); this.ui = new Ui(this.s, this, this.input); }
   // ---------------------------------------------------------------- boot
   async boot() {
-    const c = document.getElementById('view') as HTMLCanvasElement; if (!this.s.quality) this.s.quality = guessQuality(); else if (this.s.qv < 2 && this.input.touch) { const o: QualityName[] = ['low', 'medium', 'high', 'ultra'], g = guessQuality(); if (o.indexOf(g) > o.indexOf(this.s.quality as QualityName)) this.s.quality = g; } this.s.qv = 2; this.pace.start(this.s.pace); const forced = new URLSearchParams(location.search).get('q') as QualityName | null; if (forced && ['low', 'medium', 'high', 'ultra'].includes(forced)) this.s.quality = forced;
+    const c = document.getElementById('view') as HTMLCanvasElement; if (!this.s.quality) this.s.quality = guessQuality(); else if (this.s.qv < 3 && this.input.touch) { this.s.pace = 0;  const o: QualityName[] = ['low', 'medium', 'high', 'ultra'], g = guessQuality(); if (o.indexOf(g) > o.indexOf(this.s.quality as QualityName)) this.s.quality = g; } this.s.qv = 3; this.pace.start(this.s.pace - 2); /* every visit starts a little sharper than the last one ended */ const forced = new URLSearchParams(location.search).get('q') as QualityName | null; if (forced && ['low', 'medium', 'high', 'ultra'].includes(forced)) this.s.quality = forced;
     try { this.stage = new Stage(c, this.s.quality as QualityName); } catch { this.ui.error('webgl'); return; }
     const st = this.stage, ui = this.ui; ui.reveal(); ui.progress(0.02, 'load.start'); c.addEventListener('webglcontextlost', () => ui.toast(t('error.lost')));
     try {

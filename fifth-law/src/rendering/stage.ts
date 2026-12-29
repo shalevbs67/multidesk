@@ -10,6 +10,7 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { SmartArray } from '@babylonjs/core/Misc/smartArray';
 import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
@@ -72,7 +73,7 @@ export class Stage {
     for (const r of this.ranges) { if (r.on === false) r.of.computeWorldMatrix(); /* hidden things may have been moved */ const s = r.of.getBoundingInfo().boundingSphere, d = Math.max(0, Vector3.Distance(s.centerWorld, eye) - s.radiusWorld * 0.5); const on = r.on, w = on === undefined ? 0 : on ? 2.5 : -2.5; /* a small dead zone, so meshes at the limit do not blink */ r.m.setEnabled(r.on = d >= r.a * k - (r.a ? w : 0) && d < r.b * k + w); }
     const D = this.q.shadowDist + 12; this.near = this.casters.filter(m => m.isEnabled() && gap(m) < D);
   }
-  private near: AbstractMesh[] = []; private found = new SmartArray<AbstractMesh>(2048); private pl = new Float32Array(16); private turn = 0; private fwd = V3(); private drawn = 0;
+  private near: AbstractMesh[] = []; private found = new SmartArray<AbstractMesh>(2048); private pl = new Float32Array(16); private turn = 0; private stand?: Mesh; private fwd = V3(); private drawn = 0;
   /** What the engine should look at this frame: enabled meshes whose bounds touch the view. Thousands of hidden or static ones never reach its slower checks. */
   private candidates() {
     const s = this.scene, F = s.frustumPlanes, out = this.found, P = this.pl; out.reset(); for (let i = 0; i < 4; i++) { const p = F[i + 2]; P[i * 4] = p.normal.x; P[i * 4 + 1] = p.normal.y; P[i * 4 + 2] = p.normal.z; P[i * 4 + 3] = p.d; }
@@ -81,11 +82,11 @@ export class Stage {
   }
   /** One caster list per cascade: only what can throw a shadow into the part of the view that the cascade covers. */
   private shade() {
-    const g = this.shadow as any, n = this.q.cascades, P = this.pl, Z = g._viewSpaceFrustumsZ as number[], e = this.camera.globalPosition, f = this.fwd, d = this.light.direction, L = 150; this.drawn = this.turn++; this.camera.getDirectionToRef(AHEAD, f); const side = [0, 4, 8, 12].map(i => Math.max(0, P[i] * d.x + P[i + 1] * d.y + P[i + 2] * d.z) * L), fd = (f.x * d.x + f.y * d.y + f.z * d.z) * L;
-    this.lists.forEach(l => (l.length = 0)); for (const m of this.near) { if (!m.isEnabled()) continue; const b = m.getBoundingInfo().boundingSphere, c = b.centerWorld, r = b.radiusWorld + .6; let off = false; for (let i = 0; i < 4 && !off; i++) off = P[i * 4] * c.x + P[i * 4 + 1] * c.y + P[i * 4 + 2] * c.z + P[i * 4 + 3] + side[i] < -r; if (off) continue;
-      const x = c.x - e.x, y = c.y - e.y, z = c.z - e.z, a = f.x * x + f.y * y + f.z * z, lo = a - r + Math.min(0, fd), hi = a + r + Math.max(0, fd), far = Math.sqrt(x * x + y * y + z * z);
+    const g = this.shadow as any, n = this.q.cascades, P = this.pl, Z = g._viewSpaceFrustumsZ as number[], e = this.camera.globalPosition, f = this.fwd, d = this.light.direction, low = e.y - 28, up = 1 / Math.max(.16, -d.y); this.drawn = this.turn++; this.camera.getDirectionToRef(AHEAD, f); const side = [0, 4, 8, 12].map(i => Math.max(0, P[i] * d.x + P[i + 1] * d.y + P[i + 2] * d.z)), fd = f.x * d.x + f.y * d.y + f.z * d.z;
+    this.lists.forEach(l => (l.length = 0)); for (const m of this.near) { if (!m.isEnabled()) continue; const b = m.getBoundingInfo().boundingSphere, c = b.centerWorld, r = b.radiusWorld + .6, L = Math.min(150, Math.max(2, (c.y + r - low) * up)); /* how far its shadow can fall */ let off = false; for (let i = 0; i < 4 && !off; i++) off = P[i * 4] * c.x + P[i * 4 + 1] * c.y + P[i * 4 + 2] * c.z + P[i * 4 + 3] + side[i] * L < -r; if (off) continue;
+      const x = c.x - e.x, y = c.y - e.y, z = c.z - e.z, a = f.x * x + f.y * y + f.z * z, lo = a - r + Math.min(0, fd * L), hi = a + r + Math.max(0, fd * L), far = Math.sqrt(x * x + y * y + z * z);
       for (let i = 0; i < n; i++) { if (this.waits(i)) continue; const z0 = i ? Z[i - 1] * .86 : 0, z1 = Z[i]; if (hi < z0 || lo > z1 || (i && b.radiusWorld < far * .011)) continue; this.lists[i].push(m); } }
-    const map = this.shadow.getShadowMap(); if (map && !map.getCustomRenderList) { map.renderList = this.lists[n - 1]; map.getCustomRenderList = layer => this.lists[layer] ?? null; }
+    const map = this.shadow.getShadowMap(); if (map && !map.getCustomRenderList) { map.renderList = [this.stand ??= new Mesh('stand', this.scene)]; /* the engine watches this array and re-examines every material when it changes, so it never does */ map.getCustomRenderList = layer => this.lists[layer] ?? null; }
   }
   /** The nearest shadows are redrawn every frame; the distant ones take turns, so no frame pays for all of them. */
   private waits(i: number) { const n = this.q.cascades; return i > 0 && this.fresh <= 0 && this.drawn % (n - 1) !== i - 1; }

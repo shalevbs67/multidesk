@@ -52,7 +52,7 @@ test('letters wait in the box, bring gifts and point at places', async () => {
 });
 test('everyone who was called can be sent home, and the dragon no longer trails behind', async () => {
   const r = await run(async () => { const g = fifthLaw, D = g.dragon; F.s.horses = [{ coat: 0, name: 0, care: 5 }]; F.horses.sync(); put(40, 30); g.adv.homes?.(); D.home ??= D.pos.clone(); D.place(47, 34, 40, 0); D.mode = 'follow'; kit.wait(1); const d0 = D.pos.clone(); put(40, 60); kit.wait(6); const moved = Math.hypot(D.pos.x - d0.x, D.pos.z - d0.z); put(44, 36); F.horses.call(0); kit.wait(7); const near = F.nearby(); answers = ['-all']; await F.call(true); const leaving = D.leaving; kit.wait(45); return { moved, near, leaving, dragon: D.atHome, horse: F.horses.out(0), after: F.nearby() }; });
-  assert.ok(r.moved < 2, `trailed ${r.moved}`); assert.deepEqual([...r.near].sort(), ['dragon', 'h0']); assert.ok(r.leaving); assert.ok(r.dragon); assert.equal(r.horse, false); assert.deepEqual(r.after, []);
+  assert.ok(r.moved < 2, `trailed ${r.moved}`); assert.deepEqual([...r.near].sort(), ['aetherion', 'h0']); assert.ok(r.leaving); assert.ok(r.dragon); assert.equal(r.horse, false); assert.deepEqual(r.after, []);
 });
 test('older saves open with a fresh quiet life, and a broken one is dropped', async () => {
   const r = await run(async () => { const g = fifthLaw, s = JSON.parse(JSON.stringify(g.snapshot())); delete s.journey.front.life; g.restore(s); kit.wait(.5); const a = L.s.crows.trust; s.journey.front.life = { crows: 1 }; g.restore(s); kit.wait(.5); return { a, b: L.s.crows.trust, day: F.s.day }; });
