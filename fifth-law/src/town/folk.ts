@@ -20,7 +20,7 @@ export class Folk {
   /** The body of this person, placed at the given spot when it has just been taken. weak: residents, who give way to anyone with a story. */
   who(key: string, p: Stranger, x: number, z: number, face = 0, weak = false): Npc | null {
     const old = this.all.find(b => b.key === key); if (old) { old.used = G.time; return old.n; } const eye = this.f.g.player.pos, L = this.all.filter(b => b.woman === p.woman), far = (b: Body) => Math.hypot(b.n.pos.x - eye.x, b.n.pos.z - eye.z);
-    const b = L.find(q => !q.key) ?? (weak ? undefined : L.filter(q => q.key.startsWith('~') || far(q) > 90).sort((a, c) => far(c) - far(a))[0]); if (!b) return null;
+    const b = L.find(q => !q.key) ?? (weak ? undefined : L.filter(q => q.key.startsWith('~') || (q.key.startsWith('visit') && !key.startsWith('visit')) || far(q) > 90).sort((a, c) => far(c) - far(a))[0]); if (!b) return null;
     const n = b.n, d = p.dye.join(); if (b.dye !== d) { b.paint(p.dye); b.dye = d; } b.key = key; b.used = G.time; n.post = n.seat = null; n.body.overlay = null; n.talking = false; n.pos.set(x, this.f.g.world.col.ground(x, z, 60, 0), z); n.def.x = x; n.def.z = z; n.def.face = n.yaw = face; n.away = true; n.there = false; n.speed = 0; n.post = { x, z, face }; n.out = true; return n;
   }
   free(key: string) { const b = this.all.find(q => q.key === key); if (!b) return; b.key = ''; b.n.out = false; b.n.post = b.n.seat = null; b.n.talking = false; if (b.n.body.overlay) b.n.body.overlay = null; b.n.body.model.root.setEnabled(false); }

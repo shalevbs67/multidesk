@@ -11,6 +11,8 @@ export interface Placed { lamps: Vector3[]; braziers: Vector3[]; chimneys: Vecto
 export const PLANTERS: [number, number][] = []; export const POOLS = [-19, 13.7] as const;
 const lampAt = (L: Vector3[], p: Vector3 | null) => { if (p) L.push(p); };
 const face = (x: number, z: number, tx = 0, tz = 0) => Math.atan2(tx - x, tz - z);
+/** Ground plans of the houses, for the living map. */
+export const footprints: { x: number; z: number; ry: number; w: number; d: number; k: string }[] = [];
 /** Places the settlement, the founder's home, the farm and the landmarks, with matching colliders. */
 export function buildSettlement(v: Pack, w: Pack, l: Pack, home: Pack, mat: StandardMaterial, wave: StandardMaterial, col: Collision): Placed {
   const P: Record<string, Put[]> = {}, put = (k: string, x: number, z: number, ry = 0, s = 1, y = heightAt(x, z)) => { (P[k] ??= []).push({ x, y, z, ry, s }); return y; };
@@ -23,7 +25,7 @@ export function buildSettlement(v: Pack, w: Pack, l: Pack, home: Pack, mat: Stan
   const H: [string, number, number, number, number, number, number, number, number][] = [
     ['market', -25, 9.5, 4.2, 3.0, 10, -3.1, -1.2, 10.7], ['tailor', 25.5, 10.5, 3.5, 2.9, 10, -2.2, -1.2, 10.1], ['lodge', -24, -10.5, 3.3, 3.0, 13, 1.7, -1.4, 13.2], ['workshop', 25, -11, 3.4, 3.2, 9, 2.6, -1.6, 10.4],
     ['residence', -17.5, 27.5, 3.1, 3.2, 10, 1.5, -1.7, 10.6], ['library', 19, 28, 3.2, 3.2, 12, 0, 0, 0], ['cottage', 13.5, -28, 2.5, 2.7, 7, -1.2, -1.6, 8.6], ['residence', -11, -30, 3.1, 3.2, 10, 1.5, -1.7, 10.6], ['cottage', -35, 22, 2.5, 2.7, 7, -1.2, -1.6, 8.6], ['cottage', 36, -1, 2.5, 2.7, 7, -1.2, -1.6, 8.6]];
-  for (const [k, x, z, hx, hz, h, lx, lz, ly] of H) { const a = face(x, z), y = town(k, x, z, a); col.box(x, z, hx, hz, a, y - 2, y + h); keep(x, z, Math.max(hx, hz) + 1.7); if (k === 'library') { const [ax, az] = local(x, z, a, -3.4, -0.4); col.box(ax, az, 2, 2.1, a, y - 2, y + 6); keep(ax, az, 3.4); } if (ly) { const [cx, cz] = local(x, z, a, lx, lz); chimneys.push(V3(cx, y + ly, cz)); } }
+  for (const [k, x, z, hx, hz, h, lx, lz, ly] of H) { const a = face(x, z), y = town(k, x, z, a); footprints.push({ x, z, ry: a, w: hx, d: hz, k }); col.box(x, z, hx, hz, a, y - 2, y + h); keep(x, z, Math.max(hx, hz) + 1.7); if (k === 'library') { const [ax, az] = local(x, z, a, -3.4, -0.4); col.box(ax, az, 2, 2.1, a, y - 2, y + 6); keep(ax, az, 3.4); } if (ly) { const [cx, cz] = local(x, z, a, lx, lz); chimneys.push(V3(cx, y + ly, cz)); } }
   // the academy court: grand stair, retaining arcade with wall fountains, and the hall whose arch frames the portal
   { const T = TERRACE, y = T.h, z0 = 29.4, z1 = 43.6; town('stairs', 0, (z0 + z1) / 2, Math.PI, 10); col.platform({ x: 0, z: (z0 + z1) / 2, r: 8.2, h: (x, z) => Math.abs(x) < 5.05 && z > z0 && z < z1 + 1.2 ? 10 + 7 * clamp((z - z0) / (z1 - z0)) + 0.02 : null });
     for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const z = z0 + (i + 0.5) * (z1 - z0) / 7; col.box(s * 5.45, z, 0.45, 1.05, 0, 8, 11.9 + i); lampAt(lamps, i % 2 ? null : V3(s * 5.45, 10 + (i + 1) + 0.75 + 1.4, z - 0.4)); }

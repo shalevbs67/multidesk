@@ -25,6 +25,8 @@ export class Carts {
   /** Point and heading by metres from the yard. */
   point(s: number) { let i = 1; while (i < this.at.length - 1 && this.at[i] < s) i++; const a = this.path[i - 1], b = this.path[i], k = Math.max(0, Math.min(1, (s - this.at[i - 1]) / (this.at[i] - this.at[i - 1] || 1))); return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }; }
   /** Metres from the yard now, and whether it is on the way back. */
+  /** The road and how far along it, for the map. */
+  get trail() { const n = this.now(); return n ? { ...n, path: this.path } : null; }
   private now() { const r = this.m.run; if (!r) return null; const k = along(r); return { s: k < .5 ? k * 2 * this.length : (1 - k) * 2 * this.length, back: k >= .5 }; }
   sync() { this.said = false; const r = this.m.run; if (r && !this.f.s.horses[r.horse]) this.m.run = null; if (this.body) this.show(false); if (this.m.run) this.f.horses.harness(this.m.run.horse, true); }
   // ---------------------------------------------------------------- the yard

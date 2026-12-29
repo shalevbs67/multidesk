@@ -8,7 +8,7 @@ import { G } from '../rendering/globals';
 import { clamp, V3 } from '../core/math';
 const R = Math.random;
 type Mood = 'graze' | 'walk' | 'rest' | 'alert' | 'flee' | 'drink' | 'stalk' | 'chase' | 'watch' | 'howl';
-interface One { a: Animal; mood: Mood; t: number; to: Vector3; fear: Vector3 | null; hops: number }
+interface One { a: Animal; mood: Mood; t: number; to: Vector3; fear: Vector3 | null; hops: number; head?: number | null }
 interface Pack { kind: Kind; L: One[]; at: Vector3; /** spacing inside the group */ gap: number; prey: One | null; rest: number; t: number }
 /** Walking, running and startle distances, metres and metres per second. */
 const TUNE: Record<string, { walk: number; run: number; shy: number; r: number }> = { stag: { walk: 1.2, run: 10, shy: 13, r: 16 }, wolf: { walk: 1.6, run: 9.4, shy: 9, r: 10 }, rabbit: { walk: .7, run: 6.4, shy: 6.5, r: 7 } };
@@ -28,6 +28,10 @@ export class Wildlife {
   /** Starts a hunt right here, for a meeting on the road. */
   stage(p: Vector3) { const W = this.pack('wolf'), S = this.pack('stag'); if (!W || !S) return null; const c = this.find(p, 24, 38, 8); if (!c) return null; this.bring(S, c); const d = V3(c.x - p.x, 0, c.z - p.z).normalize(), w = V3(c.x + d.x * 17, 0, c.z + d.z * 17); w.y = heightAt(w.x, w.z); if (w.y < 3 || waterLevel(w.x, w.z) > w.y - .3) return null; this.bring(W, w); this.begin(W, S); return c; }
   private begin(W: Pack, S: Pack) { W.prey = S.L.reduce((a, b) => (V3(a.a.pos.x - W.at.x, 0, a.a.pos.z - W.at.z).length() < V3(b.a.pos.x - W.at.x, 0, b.a.pos.z - W.at.z).length() ? a : b)); W.t = 0; W.L.forEach(o => { o.mood = 'stalk'; o.t = 9; }); }
+  /** Where each of them is, for the living map. */
+  get roaming() { return this.packs.flatMap(P => P.L.filter(o => o.a.on).map((o, i) => ({ id: P.kind + i, kind: P.kind, x: o.a.pos.x, z: o.a.pos.z, yaw: o.a.yaw }))); }
+  /** While the founder watches the map indoors they keep strolling where they are. */
+  stroll(dt: number, eye: Vector3) { for (const P of this.packs) { if (!P.L[0].a.on) { const c = this.find(V3(P.kind === 'wolf' ? -120 : 30, 10, P.kind === 'rabbit' ? 40 : -90), 10, 70, 6); if (c) this.bring(P, c); continue; } for (const o of P.L) { o.t -= dt; if (o.t < 0) { o.t = 3 + R() * 7; o.fear = null; o.mood = 'graze'; o.head = R() < .45 ? null : Math.atan2(P.at.x - o.a.pos.x, P.at.z - o.a.pos.z) + (R() - .5) * 3; } let y = o.head ?? null; const p = o.a.pos; if (y !== null && !o.a.safe(p.x + Math.sin(y) * 3, p.z + Math.cos(y) * 3)) y = o.head = y + 1.9; o.a.go(dt, y, y === null ? 0 : P.kind === 'rabbit' ? 2.2 : 1.5); } } void eye; }
   update(dt: number, eye: Vector3, sky: boolean) {
     const g = this.f.g, P0 = g.player, p = P0.pos, flying = P0.state === 'riding' && g.dragon.drive.air > 0, pv = flying ? 12 : P0.state === 'foot' ? Math.hypot(P0.vel.x, P0.vel.z) : P0.airspeed, high = p.y - Math.max(heightAt(p.x, p.z), 0) > 45; if (sky) { this.packs.forEach(P => P.L.forEach(o => o.a.model.root.setEnabled(false))); return; }
     for (const P of this.packs) {

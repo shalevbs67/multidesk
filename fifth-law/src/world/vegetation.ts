@@ -20,13 +20,15 @@ const kept = (x: number, z: number, m = 0) => later.some(c => Math.hypot(x - c.x
 const blocked = (x: number, z: number, m = 0) => clear.some(c => Math.hypot(x - c.x, z - c.z) < c.r + m);
 
 interface Cell { m: Mesh[]; n: number[]; t: number[]; x: number; z: number; close?: boolean }
+/** Where the trees really stand, for the living map. */
+export const treeDots: { x: number; z: number; r: number; c: readonly number[] }[] = [];
 export class Vegetation {
   private cells = new Map<string, Cell>(); private growing: { k: string; g: Generator<void, Cell> } | null = null; private queue: string[] = []; static CELL = 24;
   constructor(private stage: Stage, private trees: Pack, private ground: Pack, private nature: Pack, private leaf: StandardMaterial, private wood: StandardMaterial, private grass: StandardMaterial, private rock: StandardMaterial, private col: Collision) {}
   /** Forests, blossom groves, cliffs, boulders and crystals: static, placed once. */
   populate() { shape.carve = false; try { this.plant(); } finally { shape.carve = true; } }
   private plant() {
-    const r = rng(1234), T: Record<string, Put[]> = {}, put = (k: string, p: Put) => (T[k] ??= []).push(p), tree = (kind: string, x: number, y: number, z: number, s: number, c: C3, solid = true) => { const p = { x, y: y - 0.12, z, s, ry: r() * 6.28, c }; if (kept(x, z, 1.3)) return; put('wood_' + kind, { ...p, c: [1, 1, 1] }); put('leaves_' + kind, p); if (solid) this.col.circle(x, z, (kind === 'great' ? 1.9 : 0.42) * s, y - 2, y + 9 * s); };
+    const r = rng(1234), T: Record<string, Put[]> = {}, put = (k: string, p: Put) => (T[k] ??= []).push(p), tree = (kind: string, x: number, y: number, z: number, s: number, c: C3, solid = true) => { const p = { x, y: y - 0.12, z, s, ry: r() * 6.28, c }; if (kept(x, z, 1.3)) return; put('wood_' + kind, { ...p, c: [1, 1, 1] }); put('leaves_' + kind, p); if (y < 90 && x < 1500) treeDots.push({ x, z, r: (kind === 'pine' ? 1.5 : 2.4) * s, c }); if (solid) this.col.circle(x, z, (kind === 'great' ? 1.9 : 0.42) * s, y - 2, y + 9 * s); };
     const pts: [number, number, number][] = [], far = (x: number, z: number, d: number) => { for (const p of pts) if (Math.hypot(p[0] - x, p[1] - z) < d + p[2]) return false; return true; };
     // the founder's great tree
     tree('great', SPOTS.home[0] - 8, heightAt(SPOTS.home[0] - 8, SPOTS.home[1] - 9) + 0.1, SPOTS.home[1] - 9, 1, [.60, .80, .32]); pts.push([SPOTS.home[0] - 8, SPOTS.home[1] - 9, 5]);

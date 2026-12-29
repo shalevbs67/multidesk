@@ -19,7 +19,7 @@ export class Works {
   async loadPack() { const st = this.f.g.stage; this.pack = new Pack(st, await loadModel(st, 'more.glb', null)); }
   load() { const w = this.f.g.world; this.put('hitchpost', DOOR.x, DOOR.z, DOOR.ry, { far: 110 }); const y = heightAt(DOOR.x, DOOR.z); w.col.box(DOOR.x, DOOR.z, 1.2, .12, DOOR.ry, y - 1, y + 1.1); this.track.build(); this.carts.build(); this.on = true; }
   put(name: string, x: number, z: number, ry = 0, o: { y?: number; s?: number; far?: number; live?: boolean; wave?: boolean } = {}) { return this.f.life.put(name, x, z, ry, { pack: this.pack, ...o }); }
-  sync() { if (!this.on) return; this.track.stop(); this.matters.sync(); this.carts.sync(); this.table.wait = null; }
+  sync() { if (!this.on) return; this.track.stop(); this.matters.sync(); this.carts.sync(); this.table.waits = []; }
   get open() { return this.on && this.f.past(); }
   offers(p: Vector3, add: Add) { if (!this.open) return; this.track.offers(p, add); this.carts.offers(p, add); this.matters.offers(p, add); }
   tasks(): Task[] { return this.open ? [this.matters.task(), this.carts.task()].filter((x): x is Task => !!x) : []; }

@@ -3,7 +3,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Frontier } from '../frontier';
 import { PARTS } from '../data/frontier';
 import { BASE_PAY, BOARD, CAVE, GUESTS, type Job, JOBS, LOTS, PRIZE, type Quarter, QUARTER_MAX, QUARTERS, RESCUES, RISE, type Stranger, TRAVELLERS, WANTED } from '../data/settle';
-import { chance, gain, hitTask, type Help, jobDone, jobTaken, newSettle, nextCave, nextHome, offersOn, pace, pass, quarter, type Settle, settleIn, settleJob, stands, start, takeJob, toNext } from '../quests/settle';
+import { chance, gain, hitTask, type Help, jobDone, jobTaken, newSettle, nextCave, offersOn, pace, pass, quarter, type Settle, settleIn, settleJob, stands, start, takeJob, toNext } from '../quests/settle';
 import type { Family } from '../data/spells';
 import type { Npc } from '../characters/npc';
 import type { Side } from '../data/content';
@@ -23,6 +23,7 @@ import { Inn, Road } from './inn';
 import { Court } from './court';
 import { Cave, Hunt } from './hunt';
 import { Mine } from './mine';
+import { PARTIES } from '../data/visits';
 const R = Math.random;
 export type Add = (d: number, text: string, run: () => void) => void;
 /** Something to do, shown on the goal line and in the journal. */
@@ -64,8 +65,8 @@ export class Settlement {
   }
   /** Begins work on a building and shows its scaffold. */
   work(id: string) { if (this.live.has(id) || !(id in this.s.lots)) return; this.raise(id, true); this.g.dust(V3(LOTS[id].x, heightAt(LOTS[id].x, LOTS[id].z), LOTS[id].z), 24, 4); }
-  /** Someone comes to live here: a new house begins. */
-  welcome(id: string) { settleIn(this.s, id); const h = nextHome(this.s); if (h) this.work(h); }
+  /** Someone comes to live here. The founder is asked where their house should stand. */
+  welcome(id: string) { settleIn(this.s, id); }
   /** A deed counts for the town. */
   deed(n: number) { const up = gain(this.s, n), g = this.g; for (const id of Object.keys(this.s.lots)) this.work(id); if (up) { this.party = 9; g.adv.say(t(`settle.stage.s${up}`), t('settle.grown'), 'gift'); if (this.s.owed) g.adv.say(t('settle.owed'), t('settle.owedSub'), 'chime'); } else g.ui.toast(t('settle.rise', { n })); void g.saveTo('auto', true); }
   pass(h: number) { if (!this.open) return; for (const id of pass(this.s, h)) this.finish(id); }
@@ -95,7 +96,7 @@ export class Settlement {
     if (!this.open) return []; const s = this.s, o: Task[] = [], left = (kind: string) => { const p = this.g.player.pos, L = this.g.adv.loot.goals.filter(x => !x.done && x.side.startsWith('~' + kind + '.')); return L.length ? L.reduce((a, b) => (Vector3.Distance(a.p, p) < Vector3.Distance(b.p, p) ? a : b)).p.add(V3(0, 1.4, 0)) : null; };
     const j = JOBS.find(x => x.id === s.job?.id); if (j) { const d = jobDone(s); o.push({ id: 'job', title: t(`job.${j.id}.name`), text: d ? t('settle.back') : t(`job.${j.id}.todo`), n: s.job!.hits.length, of: j.n, at: d ? V3(BOARD.x, 13.4, BOARD.z) : left('job') }); }
     const u = GUESTS.find(x => x.id === s.guest?.id); if (u) { const d = s.guest!.hits.length >= u.n; o.push({ id: 'guest', title: t(`guest.${u.id}.name`), text: d ? t('settle.backInn') : t(`guest.${u.id}.todo`), n: s.guest!.hits.length, of: u.n, at: d ? this.inn.at.add(V3(0, 2.3, 0)) : left('guest') }); }
-    for (const x of [this.court.task(left('ev')), this.road.task(), this.hunt.task(), this.cave.task()]) if (x) o.push(x); o.push(...this.f.life.tasks()); { const x = this.f.verd.task(); if (x) o.push(x); } o.push(...this.f.works.tasks()); return o;
+    for (const x of [this.court.task(left('ev')), this.road.task(), this.hunt.task(), this.cave.task()]) if (x) o.push(x); o.push(...this.f.life.tasks()); { const x = this.f.verd.task(); if (x) o.push(x); } o.push(...this.f.works.tasks()); { const x = this.f.visits.task(); if (x) o.push(x); } return o;
   }
   get task(): Task | null { return this.track ? this.tasks().find(x => x.id === this.track) ?? null : null; }
   /** Position of the journal's page about the town. */
@@ -131,7 +132,7 @@ export class Settlement {
     for (const id of s.folk) { const n = this.folk.get('~' + id); if (n && n.out && d(n.pos.x, n.pos.z) < 2.6) add(d(n.pos.x, n.pos.z), t('prompt.talk', { name: this.name(id) }), () => void this.chat(n, this.name(id), [lines('settle.folk')[(id.length * 3 + this.day) % lines('settle.folk').length]])); }
     this.inn.offers(p, add); this.road.offers(p, add); this.court.offers(p, add); this.cave.offers(p, add); this.mine.offers(p, add);
   }
-  name(id: string) { return t(GUESTS.some(x => x.id === id) ? `guest.${id}.name` : TRAVELLERS.some(x => x.id === id) ? `road.${id}.name` : RESCUES.some(x => x.id === id) ? `cave.${id}.name` : `case.${id.split('-')[0]}.${id.split('-')[1]}`); }
+  name(id: string) { return t(id.startsWith('v_') ? `visit.folk.${id}` : GUESTS.some(x => x.id === id) ? `guest.${id}.name` : TRAVELLERS.some(x => x.id === id) ? `road.${id}.name` : RESCUES.some(x => x.id === id) ? `cave.${id}.name` : `case.${id.split('-')[0]}.${id.split('-')[1]}`); }
   // ---------------------------------------------------------------- frame
   update(dt: number, eye: Vector3, sky: boolean) {
     if (!this.on) return; this.mine.update(dt); this.board.setEnabled(this.open && this.board.isEnabled()); if (!this.open) return; const s = this.s; if (!('inn' in s.lots) && start(s, 'inn')) { this.work('inn'); this.g.adv.say(t('settle.stage.s1'), t('settle.begin'), 'chime'); } if (sky) { this.crewHome(); return; } if (Vector3.DistanceSquared(this.board.position, eye) < 170 * 170) this.board.setEnabled(true);
@@ -154,7 +155,9 @@ export class Settlement {
   private late = new Map<Npc, number>();
   seen(p: Vector3) { const e = this.g.stage.camera.position, d = V3(p.x - e.x, 0, p.z - e.z), l = d.length(); return l < 90 && (d.x * Math.sin(this.g.cam.yaw) + d.z * Math.cos(this.g.cam.yaw)) / (l || 1) > .4; }
   /** Newcomers live their day near the quarters, the inn and their own doors. */
-  private residents() { const s = this.s; if (!s.folk.length || !this.f.ready('folk', .5)) return; const P: [number, number, number][] = []; const L = (id: string, a: number, b: number, f = 0) => { if (!stands(s, id)) return; const q = LOTS[id], c = Math.cos(q.ry), n = Math.sin(q.ry); P.push([q.x + a * c + b * n, q.z - a * n + b * c, q.ry + f]); }; for (let i = 0; i < 6; i++) L('h' + i, 1.6, 4.6, .3); L('craft1', 2.2, 4.8, -.4); L('trade1', -2.4, 5, .4); L('nature1', 2.6, 3.4, .6); L('trade2', -1.2, 3.8); L('monument', 2.6, 3.4, 3.4); L('inn', 5.6, 5.4, .8); L('craft2', -1.8, 3.4); L('nature2', 0, 3.6, 3); s.folk.forEach((id, i) => { const q = P[i % Math.max(1, P.length)], key = '~' + id; if (!q || G.hour < 6 || G.hour > 22 || i >= P.length) { this.folk.free(key); return; } const d = Math.hypot(q[0] - this.g.player.pos.x, q[1] - this.g.player.pos.z); if (d > 100) this.folk.free(key); else if (d < 80 && !this.folk.get(key)) { const w = this.person(id); if (w) this.folk.who(key, w, q[0], q[1], q[2], true); } }); }
-  person(id: string): Stranger | null { return [...GUESTS, ...TRAVELLERS, ...RESCUES].find(x => x.id === id) ?? this.court.party(id); }
+  /** Where each resident is now, for the map. */
+  get around() { const s = this.s; return s.folk.map(id => { const lot = this.f.visits.lot(id), L = LOTS[lot ?? 'inn'], side = s.folk.indexOf(id) % 2 ? 2.7 : -2.7, n = this.folk.get('~' + id); return { id, x: n?.pos.x ?? L.x + side * Math.cos(L.ry) + 5.6 * Math.sin(L.ry), z: n?.pos.z ?? L.z - side * Math.sin(L.ry) + 5.6 * Math.cos(L.ry) }; }); }
+  private residents() { const s = this.s; if (!s.folk.length || !this.f.ready('folk', .5)) return; const P: [number, number, number][] = []; const L = (id: string, a: number, b: number, f = 0) => { if (!stands(s, id)) return; const q = LOTS[id], c = Math.cos(q.ry), n = Math.sin(q.ry); P.push([q.x + a * c + b * n, q.z - a * n + b * c, q.ry + f]); }; for (let i = 0; i < 6; i++) L('h' + i, 1.6, 4.6, .3); L('craft1', 2.2, 4.8, -.4); L('trade1', -2.4, 5, .4); L('nature1', 2.6, 3.4, .6); L('trade2', -1.2, 3.8); L('monument', 2.6, 3.4, 3.4); L('inn', 5.6, 5.4, .8); L('craft2', -1.8, 3.4); L('nature2', 0, 3.6, 3); s.folk.forEach((id, i) => { const lot = this.f.visits.lot(id), own = lot && (G.hour < 10 || G.hour > 15 || i >= P.length) ? LOTS[lot] : null, side = s.folk.indexOf(id) % 2 ? 2.7 : -2.7, q: [number, number, number] | undefined = own ? [own.x + side * Math.cos(own.ry) + 5.6 * Math.sin(own.ry), own.z - side * Math.sin(own.ry) + 5.6 * Math.cos(own.ry), own.ry + .2] : P[i], key = '~' + id; if (!q || G.hour < 6 || G.hour > 22) { this.folk.free(key); return; } const d = Math.hypot(q[0] - this.g.player.pos.x, q[1] - this.g.player.pos.z); if (d > 100) this.folk.free(key); else if (d < 80 && !this.folk.get(key)) { const w = this.person(id); if (w) this.folk.who(key, w, q[0], q[1], q[2], true); } }); }
+  person(id: string): Stranger | null { return [...PARTIES.flatMap(p => p.two), ...GUESTS, ...TRAVELLERS, ...RESCUES].find(x => x.id === id) ?? this.court.party(id); }
 }
 void smooth; void pace;

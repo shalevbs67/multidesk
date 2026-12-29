@@ -37,6 +37,7 @@
 | more.glb | 6398 | 216,854 | 45 | אין | `humanoid.py` |
 | nature.glb | 981 | 35,702 | 17 | אין | `props.py` |
 | otter.glb | 298 | 11,822 | 2 | 30 | `beasts.py` |
+| pocket.glb | 399 | 13,884 | 7 | אין | `humanoid.py` |
 | rabbit.glb | 296 | 11,441 | 2 | 30 | `beasts.py` |
 | realm.glb | 4376 | 118,305 | 13 | אין | `extras.py` |
 | researcher.glb | 2208 | 88,327 | 2 | 26 | `humanoid.py` |
@@ -55,7 +56,7 @@
 | villager_b.glb | 1769 | 70,987 | 2 | 26 | `humanoid.py` |
 | wolf.glb | 948 | 36,053 | 2 | 30 | `beasts.py` |
 
-סך הכול 3,104,945 משולשים בקבצים, לפני שכפול מופעים בעולם.
+סך הכול 3,118,829 משולשים בקבצים, לפני שכפול מופעים בעולם.
 
 ## תמונות
 

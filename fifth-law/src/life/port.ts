@@ -25,6 +25,7 @@ export class Port {
   }
   private solid(on: boolean) { for (const q of this.walls) { q.y0 = on ? this.wl - 4 : -999; q.y1 = on ? this.wl + 7 : -998; } }
   sync() { const l = this.l; this.way = 0; this.go = 0; this.here = inPort(l.day, G.hour); rollWeek(l.s, l.day); this.solid(this.here); this.ship.isVisible = this.here; this.at.set(B.x, 0, B.z); this.last.copyFrom(this.at); this.yaw = 0; l.c.folk.clear('port'); }
+  get moving() { return this.way !== 0; } get spot() { return this.at; }
   private spots(i: number): [number, number, number] { const s = Math.sin(J.ry), k = Math.cos(J.ry), [u, v, f] = ([[.95, 15.1, -2.6], [-.6, 4.2, 1.9]] as const)[i]; return [J.x + u * k + v * s, J.z - u * s + v * k, J.ry + f]; }
   offers(p: Vector3, add: Add) {
     const l = this.l; if (!this.here || this.way) return; aboard(l.day).forEach((q, i) => { const n = l.c.folk.get('port' + i); if (n?.out && Math.hypot(p.x - n.pos.x, p.z - n.pos.z) < 2.6 && !this.busy) add(.3, t('prompt.talk', { name: t(`port.who.${q.id}.name`) }), () => void this.meet(i)); });

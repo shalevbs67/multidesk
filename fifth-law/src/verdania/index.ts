@@ -7,7 +7,7 @@ import type { Add, Task } from '../town/settlement';
 import { BEASTS, BOUNCERS, FOREST_FOLK, HEARTS, HOUSES, MEET, NEST3, STALLS } from '../data/verdania';
 import { awake, landLevel, wake } from '../quests/more';
 import { BRIDGE, BRIDGE_LEN, bridgeAt, bridgePoint, groundAtXZ, heightAt, inVerdania, ROADS2, TRACK, VERD, verdR } from '../world/layout';
-import { later } from '../world/vegetation';
+import { later, treeDots } from '../world/vegetation';
 import { grove, type Tree } from '../world/grove';
 import { Pack, type Put } from '../world/instances';
 import { loadModel } from '../core/assets';
@@ -22,6 +22,7 @@ import { clamp, damp, lerp, noise2, rng, smooth, V3 } from '../core/math';
 import { lines, t } from '../localization/he';
 type C3 = [number, number, number];
 const R = Math.random, [MX, MZ] = VERD.tree, rest = () => new Promise(r => setTimeout(r, 0)), LEAF: C3[] = [[.26, .52, .30], [.32, .60, .28], [.22, .46, .34], [.42, .64, .26]], BLOOM: C3[] = [[.80, .42, .66], [.88, .56, .40], [.56, .46, .86]];
+const FAR = V3(0, 4000, 0);
 interface Beast { a: Animal; x: number; z: number; r: number; mode: 'graze' | 'walk' | 'watch'; t: number; to: [number, number] }
 /** Verdania: the forest land at the far end of the root bridge. Everything here is loaded after Elyndor is already playable. */
 export class Verdania {
@@ -56,7 +57,7 @@ export class Verdania {
   private forest() {
     const w = this.g.world, r = rng(4417), T: Tree[] = [], used: [number, number, number][] = [], near = (x: number, z: number, d: number) => used.some(u => Math.hypot(u[0] - x, u[1] - z) < d + u[2]), busy = [[MX, MZ, 24], [VERD.town[0], VERD.town[1], 27], [VERD.glade[0], VERD.glade[1], 13], [VERD.caps[0], VERD.caps[1], 15], [VERD.range[0], VERD.range[1], 25], [NEST3.x, NEST3.z, 9], [VERD.gate[0], VERD.gate[1], 9]], open = (x: number, z: number, m: number) => Math.hypot(x - VERD.x, z - VERD.z) < verdR(Math.atan2(z - VERD.z, x - VERD.x)) - 8 && !busy.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + m) && groundAtXZ(x, z).path < .02, any = () => { const a = r() * 6.283, d = Math.sqrt(r()) * 232; return [VERD.x + Math.cos(a) * d, VERD.z + Math.sin(a) * d] as const; }, steep = (x: number, z: number) => Math.hypot(heightAt(x + 1.5, z) - heightAt(x - 1.5, z), heightAt(x, z + 1.5) - heightAt(x, z - 1.5)) / 3;
     const roadside = (x: number, z: number, d: number) => { for (let k = 0; k < 6; k++) if (groundAtXZ(x + Math.cos(k * 1.047) * d, z + Math.sin(k * 1.047) * d).path > .1) return true; return false; };
-    for (let i = 0; i < 6000 && T.length < 430; i++) { const [x, z] = any(), big = r(); if (!open(x, z, 2) || steep(x, z) > .7 || near(x, z, 3.6) || (noise2(x * .02, z * .02, 81) < -.25 && r() < .8)) continue; const s = big > .97 ? 1.15 : 1.35 + r() * 1.1, kind = big > .97 ? 'great' : r() < .22 ? 'pine' : r() < .5 ? 'oak' : 'oak2'; if (roadside(x, z, kind === 'great' ? 6 : 3.2)) continue; const pink = kind !== 'pine' && noise2(x * .03, z * .03, 82) > .42, c = pink ? BLOOM[(r() * 3) | 0] : LEAF[(r() * 4) | 0], y = heightAt(x, z), S = kind === 'pine' ? s * 1.5 : s; used.push([x, z, kind === 'great' ? 4 : 1.2]); T.push({ kind, x, y: y - .3, z, s: S, ry: r() * 6.28, c, bark: [.86, .92, .84] }); w.col.circle(x, z, (kind === 'great' ? 1.9 : .44) * S, y - 3, y + 9 * S); }
+    for (let i = 0; i < 6000 && T.length < 430; i++) { const [x, z] = any(), big = r(); if (!open(x, z, 2) || steep(x, z) > .7 || near(x, z, 3.6) || (noise2(x * .02, z * .02, 81) < -.25 && r() < .8)) continue; const s = big > .97 ? 1.15 : 1.35 + r() * 1.1, kind = big > .97 ? 'great' : r() < .22 ? 'pine' : r() < .5 ? 'oak' : 'oak2'; if (roadside(x, z, kind === 'great' ? 6 : 3.2)) continue; const pink = kind !== 'pine' && noise2(x * .03, z * .03, 82) > .42, c = pink ? BLOOM[(r() * 3) | 0] : LEAF[(r() * 4) | 0], y = heightAt(x, z), S = kind === 'pine' ? s * 1.5 : s; used.push([x, z, kind === 'great' ? 4 : 1.2]); treeDots.push({ x, z, r: (kind === 'great' ? 4.6 : kind === 'pine' ? 1.5 : 2.4) * S, c }); T.push({ kind, x, y: y - .3, z, s: S, ry: r() * 6.28, c, bark: [.86, .92, .84] }); w.col.circle(x, z, (kind === 'great' ? 1.9 : .44) * S, y - 3, y + 9 * S); }
     grove(this.g.stage, w.packs.trees, T, w.mats.leaf, w.mats.prop, { tile: 76, near: 74 });
     const L: Record<string, Put[]> = {}, add = (k: string, x: number, z: number, s: number, c?: C3) => (L[k] ??= []).push({ x, y: heightAt(x, z) - .06, z, s, ry: r() * 6.28, c }), cap = (k: 'shroom_a' | 'shroom_b', x: number, z: number, s: number, c?: C3) => { const y = heightAt(x, z); add(k, x, z, s, c); used.push([x, z, 1.4 * s]); w.col.circle(x, z, (k === 'shroom_a' ? .62 : .5) * s, y - 2, y + 3.4 * s); if (k === 'shroom_a') w.col.platform({ x, z, r: 2.2 * s, h: (a, b) => { const d = Math.hypot(a - x, b - z) / s; return d < 2.1 ? y - .06 + s * (4.58 - .155 * d * d) : null; } }); };
     const [CX, CZ] = VERD.caps, H = HEARTS[1]; cap('shroom_a', H.x, H.z, 3); for (const [x, z, s] of [[CX + 9, CZ + 7, 1.7], [CX - 11, CZ + 2, 1.9], [CX + 3, CZ - 15, 1.5], [CX - 9, CZ + 11, 1.2], [CX + 12, CZ - 4, 1.3]] as const) cap('shroom_a', x, z, s, r() < .5 ? [1, .8, 1.2] : undefined); for (let i = 0; i < 9; i++) { const a = i * .7 + .2, d = 15 + (i % 3) * 2.4; cap('shroom_b', CX + Math.cos(a) * d, CZ + Math.sin(a) * d, .8 + r() * .7); }
@@ -99,6 +100,8 @@ export class Verdania {
   private way() { const p = this.g.player.pos, q = bridgeAt(p.x, p.z), far = q && q.s > 20 ? bridgePoint(BRIDGE_LEN) : inVerdania(p.x, p.z) ? null : bridgePoint(0); return far ? V3(far.x, far.y + 2.4, far.z) : V3(VERD.town[0], heightAt(VERD.town[0], VERD.town[1]) + 3, VERD.town[1]); }
   marks() { const o: { x: number; z: number; k: string }[] = []; if (!this.on || !this.f.past()) return o; const q = bridgePoint(0); o.push({ x: q.x, z: q.z, k: 'leaf' }); if (!this.s.seen) return o; for (const h of this.hearts) if (!this.s.hearts.includes(h.id)) o.push({ x: h.p.x, z: h.p.z, k: 'gem' }); if (this.out && this.s.trust < 3) o.push({ ...MEET, k: 'dragon' }); return o; }
   // ---------------------------------------------------------------- frame
+  /** The beasts go on grazing while the founder looks at the map indoors. */
+  amble(dt: number, eye: Vector3) { if (this.on) for (const b of this.beasts) this.roam(b, dt, FAR, eye); }
   update(dt: number, eye: Vector3, sky: boolean) {
     if (!this.on) return; const g = this.g, P = g.player, p = P.pos, here = !sky && Math.hypot(eye.x - VERD.x, eye.z - VERD.z) < 330; for (const b of this.beasts) if (!here && b.a.model.root.isEnabled()) b.a.model.root.setEnabled(false);
     if (!here && !sky && bridgeAt(eye.x, eye.z)) { for (const [x, y, z, c] of this.spots.slice(0, 2)) if (G.night > .2) g.world.ambient.lights.push({ p: V3(x, y, z), r: 16, c: c.map(v => v * G.night * .8) }); } if (!here) return; const fx = g.world.fx;

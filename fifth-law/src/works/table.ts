@@ -1,14 +1,14 @@
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
-import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Works } from './index';
 import { HOUSE } from '../world/house';
 import { BRIDGE, groundAtXZ, heightAt, islandR, SPOTS, VERD, verdR } from '../world/layout';
 import { waterLevel } from '../characters/player';
-import { WYRM_NAME, type Wyrm } from '../data/content';
-import type { Row } from '../ui/ui';
+import type { Wyrm } from '../data/content';
+import { DOOR } from '../data/more';
+import { Overview } from './overview';
 import type { Add } from '../town/settlement';
-import { PLACES } from '../data/world';
 import { G } from '../rendering/globals';
 import { clamp, damp, noise2, rng, V3 } from '../core/math';
 import { t } from '../localization/he';
@@ -17,7 +17,7 @@ const AT = { x: 0, z: -.7, y: .87 }, CX = -337, CZ = -244, S = 1.52 / 700, UP = 
 const px = (x: number) => -(x - CX) * S, pz = (z: number) => -(z - CZ) * S, py = (y: number) => .035 + Math.max(0, y) * UP;
 /** The living table: both islands carved from the same ground the founder walks on, with everyone in their true place. */
 export class WorldTable {
-  private made = false; private pins: { m: Mesh; at: () => Vector3 | null; lift: number }[] = []; private root: Mesh | null = null; /** who was asked to wait outside */ wait: string | null = null;
+  private made = false; private pins: { m: Mesh; at: () => Vector3 | null; lift: number }[] = []; private root: Mesh | null = null; /** who was asked to wait outside */ waits: string[] = []; /** the living map is open */ live = false;
   constructor(private w: Works) {}
   private get f() { return this.w.f; } private get g() { return this.w.f.g; }
   /** Built the first time the founder comes home. */
@@ -40,15 +40,21 @@ export class WorldTable {
     for (const [k, c2] of [['aetherion', [1.2, 1.15, 1.3]], ['aquaris', [.4, .9, 1.7]], ['verdian', [.45, 1.4, .5]]] as [Wyrm, [number, number, number]][]) pin('tb_dragon', c2, () => (A.known().includes(k) ? A.wyrm(k)!.pos : null), .10); for (let i = 0; i < 3; i++) pin('tb_horse', null, () => (this.f.s.horses[i] ? H.mine[i].a.pos : null)); pin('tb_cart', null, () => (this.f.more.run ? this.w.carts.pos : null)); pin('tb_flag', null, () => this.w.matters.where); pin('tb_flag', [.5, .9, 1.8], () => this.f.settle.task?.at ?? null); pin('tb_you', null, () => { const b = w.placed.bed; return V3(b.x, b.y, b.z); });
   }
   offers(p: Vector3, add: Add) { if (this.root && Math.hypot(p.x - HOUSE.x - AT.x, p.z - HOUSE.z - AT.z) < 2.9 && p.y < HOUSE.y + 2) add(.6, t('table.use'), () => void this.open()); }
-  private near(p: Vector3) { let b = '', d = 1e9; for (const q of PLACES) { if (q.x > 1500 || q.y) continue; const k = Math.hypot(p.x - q.x, p.z - q.z) - q.r; if (k < d) { d = k; b = q.id; } } return t('places.' + b); }
+  /** The whole world from above, going on by itself, until the founder has seen enough. */
   async open() {
-    const g = this.g, f = this.f, A = g.adv, H = f.s.horses, L: Row[] = [], M = this.w.matters.now; for (const w of A.known()) L.push({ id: w, icon: 'dragon', name: t(WYRM_NAME[w]), desc: t('table.at', { place: this.near(A.wyrm(w)!.pos) }), tag: this.wait === w ? t('table.waits') : t('table.call') }); H.forEach((h, i) => L.push({ id: 'h' + i, icon: 'horse', name: f.horses.name(h), desc: f.horses.free(i) ? t('table.at', { place: this.near(f.horses.mine[i].a.pos) }) : t('table.cart'), off: !f.horses.free(i), tag: this.wait === 'h' + i ? t('table.waits') : f.horses.free(i) ? t('table.call') : '' }));
-    if (A.known().length + H.length) L.push({ id: 'rest', icon: 'home', name: t('call.all'), desc: t('call.allDesc') }); L.push({ id: 'cart', icon: 'market', name: t('cart.title'), desc: t(f.more.run ? (this.w.carts.task() ? 'cart.stopped' : 'cart.going') : 'cart.idle') }); if (M) L.push({ id: 'matter', icon: 'flag', name: t(`matter.${M.id}.name`), desc: t('table.at', { place: this.near(V3(M.at[0], 0, M.at[1])) }) });
-    const id = await g.ui.choose(t('table.title'), t('table.sub'), L); if (!id) return; if (id === 'cart') { await this.w.carts.menu(); return; } if (id === 'matter') { f.settle.track = 'matter'; g.ui.toast(t('table.follow')); return; } if (id === 'rest') { this.wait = null; f.dismiss([...A.known().filter(w => { const D = A.wyrm(w)!; return D.home && !D.atHome && !D.leaving; }), ...H.map((_, i) => 'h' + i).filter((_, i) => f.horses.out(i))]); return; } this.wait = id; g.whistle(); g.ui.toast(t('table.coming'), t('table.comingSub'));
+    const g = this.g, f = this.f; if (this.live || g.busy) return; const view = new Overview(this.w); for (; ;) {
+      let next: string | null = null; this.live = true; g.busy = true; const day = () => `${String(Math.floor(G.hour)).padStart(2, '0')}:${String(Math.floor(G.hour % 1 * 60)).padStart(2, '0')}`;
+      try { await g.ui.liveMap({ read: () => view.items(), houses: () => view.houses(), night: () => G.night, clock: day, act: (id, act) => { if (act === 'cart') { next = id; return true; } this.act(id, act); return false; } }); } finally { this.live = false; g.busy = false; } if (!next) return; await this.w.carts.menu(); void f;
+    }
   }
-  /** Out of the door: whoever was called at the table is there. */
-  left() { const id = this.wait, f = this.f, g = this.g; this.wait = null; if (!id) return; if (id[0] === 'h') f.horses.call(+id[1]); else if (id === g.adv.j.s.rider) g.dragon.summon(g.player.pos, g.player.yaw); else g.adv.companion(id as Wyrm); }
+  /** An order given over the map. The rest of the world keeps moving meanwhile. */
+  act(id: string, act: string) {
+    const f = this.f, g = this.g, A = g.adv, drop = () => { this.waits = this.waits.filter(x => x !== id); }; if (act === 'follow') { f.settle.track = id.slice(5); g.audio.play('chime'); g.ui.toast(t('table.follow')); return; } if (act === 'fold') { f.pocket.recall(); return; }
+    if (act === 'home') { drop(); f.dismiss([id]); return; } if (act !== 'call') return; drop(); this.waits.push(id); if (id[0] === 'h') f.horses.toDoor(+id[1]); else { const D = A.wyrm(id as Wyrm)!, n = A.known().indexOf(id as Wyrm); D.summon(V3(DOOR.x - 3 - n * 2, heightAt(DOOR.x, DOOR.z), DOOR.z - 4 + n * 9), DOOR.ry + n * 2.1, true); g.audio.play('roar', undefined, .4); } g.ui.toast(t('table.coming'), t('table.comingSub'));
+  }
+  /** Out of the door: whoever was called at the table is there. The last dragon called is the one to ride. */
+  left() { const L = this.waits, f = this.f, g = this.g, A = g.adv, p = g.player.pos, W = L.filter(x => x[0] !== 'h') as Wyrm[], last = W[W.length - 1]; this.waits = []; for (const id of L) if (id[0] === 'h') { if (!f.horses.near(+id[1])) f.horses.call(+id[1]); } if (last && last !== A.j.s.rider) A.companion(last, true); W.forEach((w, i) => { const D = A.wyrm(w)!; if (Vector3.Distance(D.pos, p) > 40 || D.leaving || D.mode === 'perch') D.summon(p, g.player.yaw + i * 2.1); }); }
   update(dt: number) {
-    if (!this.g.adv.house?.inside) { if (this.root?.isEnabled()) this.root.setEnabled(false); return; } if (!this.made) this.build(); this.root!.setEnabled(true); this.g.world.ambient.lights.push({ p: V3(HOUSE.x + AT.x, HOUSE.y + 2.4, HOUSE.z + AT.z), r: 5, c: [.9, .85, .7] }); this.pins.forEach((q, i) => { const p = q.at(); q.m.setEnabled(!!p); if (!p) return; const x = clamp(px(p.x), -1.5, 1.5), z = clamp(pz(p.z), -1.5, 1.5), y = AT.y - .03 + py(Math.min(p.y, 90)) + q.lift + .008 * Math.sin(G.time * 2 + i), o = q.m.position; if (o.lengthSquared() < 1e-6) o.set(x, y, z); const dx = x - o.x, dz = z - o.z; if (Math.hypot(dx, dz) > .002) q.m.rotation.y = Math.atan2(dx, dz); o.x += dx * damp(4, dt); o.z += dz * damp(4, dt); o.y = y; });
+    if (!this.g.adv.house?.inside || this.g.adv.house.small) { if (this.root?.isEnabled()) this.root.setEnabled(false); return; } if (!this.made) this.build(); this.root!.setEnabled(true); this.g.world.ambient.lights.push({ p: V3(HOUSE.x + AT.x, HOUSE.y + 2.4, HOUSE.z + AT.z), r: 5, c: [.9, .85, .7] }); this.pins.forEach((q, i) => { const p = q.at(); q.m.setEnabled(!!p); if (!p) return; const x = clamp(px(p.x), -1.5, 1.5), z = clamp(pz(p.z), -1.5, 1.5), y = AT.y - .03 + py(Math.min(p.y, 90)) + q.lift + .008 * Math.sin(G.time * 2 + i), o = q.m.position; if (o.lengthSquared() < 1e-6) o.set(x, y, z); const dx = x - o.x, dz = z - o.z; if (Math.hypot(dx, dz) > .002) q.m.rotation.y = Math.atan2(dx, dz); o.x += dx * damp(4, dt); o.z += dz * damp(4, dt); o.y = y; });
   }
 }
