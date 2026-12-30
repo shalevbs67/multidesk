@@ -12,7 +12,7 @@ import { SPOTS, VERD } from '../world/layout';
 import { G } from '../rendering/globals';
 import { t } from '../localization/he';
 const ROOF: Record<string, string> = { market: '#c9702f', tailor: '#3f63b8', lodge: '#7a4a2a', workshop: '#8a5a34', residence: '#b8462f', library: '#5a4fa8', cottage: '#c65a34', inn: '#b0562c', q_craft: '#7d5b42', q_trade: '#c98a2e', q_nature: '#4d8f45', q_nature2: '#5aa04e' }, FOLK = new Set([...NPCS, ...FOREST_FOLK].map(n => n.id).concat('courier', 'warden'));
-const TASK: Record<string, string> = { job: 'quest', guest: 'home', matter: 'flag', trip: 'medal', hunt: 'leaf', cave: 'earth', visit: 'flag', herd: 'horse', cart: 'market', trek: 'medal' };
+const TASK: Record<string, string> = { job: 'quest', guest: 'home', matter: 'flag', trip: 'medal', hunt: 'leaf', cave: 'earth', visit: 'flag', herd: 'horse', cart: 'market', trek: 'medal', haul: 'dragon', egg: 'dragon' };
 /** The name of the nearest known place. */
 export function region(x: number, z: number) { let b = '', d = 1e9; for (const q of PLACES) { if (q.x > 1500 || q.y) continue; const k = Math.hypot(x - q.x, z - q.z) - q.r; if (k < d) { d = k; b = q.id; } } return t('places.' + b); }
 /** What the living map shows, read straight from the running world. */

@@ -11,7 +11,7 @@ import { V3 } from '../core/math';
 export class HomeYard {
   private beds = new Map<Wyrm, { m: Mesh; at: readonly [number, number] }>(); private pack!: Pack;
   constructor(private f: Frontier) {}
-  static reserve() { const S = (x: number, z: number, r: number) => later.push({ x, z, r, on: true }); for (const L of Object.values(BEDS)) S(L[0][0], L[0][1], 4.6); S(HORSE_RAIL.x, HORSE_RAIL.z - 1.2, 4); for (const [x, z] of NESTS) S(x, z, 1.5); }
+  static reserve() { const S = (x: number, z: number, r: number) => later.push({ x, z, r, on: true }); for (const L of Object.values(BEDS)) S(L[0][0], L[0][1], 4.6); S(HORSE_RAIL.x, HORSE_RAIL.z - 1.2, 4); for (const [x, z] of NESTS) S(x, z, 1.9); }
   load(pack: Pack) { this.pack = pack; const R = HORSE_RAIL, y = heightAt(R.x, R.z); this.f.life.put('y_rail', R.x, R.z, R.ry, { pack, far: 130 }); this.f.g.world.col.box(R.x, R.z - .2, 2.5, .5, R.ry, y - 1, y + 1.2); }
   /** A bed for a dragon, made when it first belongs here. */
   bed(w: Wyrm) {

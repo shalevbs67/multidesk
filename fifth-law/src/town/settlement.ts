@@ -46,6 +46,8 @@ export class Settlement {
   get g() { return this.f.g; } get s(): Settle { return this.f.s.settle ??= newSettle(); } get day() { return this.f.s.day; }
   /** The wide world opens with the first flight. */
   get open() { return this.on && this.f.past(); }
+  /** Scaffolds of houses and shops under way. */
+  get sites() { return this.on ? [...this.live.values()].filter(l => l.site) : []; }
   async load() {
     const st = this.g.stage; this.pack = new Pack(st, await loadModel(st, 'settle.glb', null)); await this.folk.load(); const w = this.g.world, y = heightAt(BOARD.x, BOARD.z); this.board = this.pack.clone('board', w.mats.prop); this.board.position.set(BOARD.x, y - .03, BOARD.z); this.board.rotation.y = BOARD.ry; this.board.freezeWorldMatrix(); w.stage.cast(this.board); w.stage.range(this.board, 0, 170); { const s = Math.sin(BOARD.ry), c = Math.cos(BOARD.ry); for (const u of [-1.1, 0, 1.1]) w.col.circle(BOARD.x + u * c, BOARD.z - u * s, .4, y - 1, y + 3); }
     for (let i = 0; i < 3; i++) { const h = this.f.pack.clone('hammer@tool', w.mats.prop); h.setEnabled(false); w.stage.cast(h); this.hammers.push(h); }
@@ -96,7 +98,7 @@ export class Settlement {
     if (!this.open) return []; const s = this.s, o: Task[] = [], left = (kind: string) => { const p = this.g.player.pos, L = this.g.adv.loot.goals.filter(x => !x.done && x.side.startsWith('~' + kind + '.')); return L.length ? L.reduce((a, b) => (Vector3.Distance(a.p, p) < Vector3.Distance(b.p, p) ? a : b)).p.add(V3(0, 1.4, 0)) : null; };
     const j = JOBS.find(x => x.id === s.job?.id); if (j) { const d = jobDone(s); o.push({ id: 'job', title: t(`job.${j.id}.name`), text: d ? t('settle.back') : t(`job.${j.id}.todo`), n: s.job!.hits.length, of: j.n, at: d ? V3(BOARD.x, 13.4, BOARD.z) : left('job') }); }
     const u = GUESTS.find(x => x.id === s.guest?.id); if (u) { const d = s.guest!.hits.length >= u.n; o.push({ id: 'guest', title: t(`guest.${u.id}.name`), text: d ? t('settle.backInn') : t(`guest.${u.id}.todo`), n: s.guest!.hits.length, of: u.n, at: d ? this.inn.at.add(V3(0, 2.3, 0)) : left('guest') }); }
-    for (const x of [this.court.task(left('ev')), this.road.task(), this.hunt.task(), this.cave.task()]) if (x) o.push(x); o.push(...this.f.life.tasks()); { const x = this.f.verd.task(); if (x) o.push(x); } o.push(...this.f.works.tasks()); { const x = this.f.visits.task(); if (x) o.push(x); } o.push(...this.f.crews.tasks()); { const x = this.f.kin.task(); if (x) o.push(x); } return o;
+    for (const x of [this.court.task(left('ev')), this.road.task(), this.hunt.task(), this.cave.task()]) if (x) o.push(x); o.push(...this.f.life.tasks()); { const x = this.f.verd.task(); if (x) o.push(x); } o.push(...this.f.works.tasks()); { const x = this.f.visits.task(); if (x) o.push(x); } o.push(...this.f.crews.tasks()); for (const x of [this.f.haul.task(), this.f.brood.task()]) if (x) o.push(x); { const x = this.f.kin.task(); if (x) o.push(x); } return o;
   }
   get task(): Task | null { return this.track ? this.tasks().find(x => x.id === this.track) ?? null : null; }
   /** Position of the journal's page about the town. */
