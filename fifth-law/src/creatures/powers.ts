@@ -9,17 +9,18 @@ import type { Family } from '../data/spells';
 import { G } from '../rendering/globals';
 import { clamp, smooth, V3 } from '../core/math';
 import { Shots, TONE } from '../magic/shots';
+import type { Trick } from '../characters/flight';
 import type { Dragon } from './dragon';
 /** What a ridden dragon can do: breath, a rolling dash, a wing guard and one great power. */
 export class Powers {
   cd: Record<string, number> = {}; private spit = 0; private fire = 0; private storm = 0; private stormN = 0; guard = 0; private bubble: Mesh; private bm; private wave = 0; private waveP = V3(); active: string | null = null; ward = 100; private wardT = 0; private aim: () => Vector3 = () => V3(0, 0, 1); target: () => Vector3 | null = () => null;
-  onSound: (n: string, p: Vector3) => void = () => {}; onShake: (k: number) => void = () => {}; onWave: (p: Vector3, r: number) => void = () => {};
+  onSound: (n: string, p: Vector3) => void = () => {}; onShake: (k: number) => void = () => {}; onTrick: (k: Trick) => void = () => {}; onWave: (p: Vector3, r: number) => void = () => {};
   constructor(private w: World, private shots: Shots) { this.bm = energy(w.stage, 'shield'); const b = this.bubble = CreateSphere('ward', { diameter: 2, segments: 20 }, w.stage.scene); b.material = this.bm; b.isPickable = false; b.alphaIndex = 45; b.setVerticesData('color', new Float32Array(b.getTotalVertices() * 4).fill(1)); b.setEnabled(false); }
   list(who: Wyrm) { return POWERS[who]; }
   get family(): Family { return this.who === 'aquaris' ? 'water' : this.who === 'verdian' ? 'nature' : 'light'; } who: Wyrm = 'aetherion';
   cast(key: number, d: Dragon, pl: Player, en: { energy: number }, aim: () => Vector3): 'ok' | 'wait' | 'energy' | 'ground' {
     const p: Power | undefined = POWERS[this.who].find(q => q.key === key); if (!p || (this.cd[p.id] ?? 0) > 0) return 'wait'; if (key === 2 && !d.drive.air) return 'ground'; if (en.energy < p.cost) return 'energy'; en.energy -= p.cost; this.cd[p.id] = p.cooldown; this.active = p.id; this.aim = aim;
-    if (key === 1) { this.spit = .85; this.fire = 0; this.onSound(this.who === 'aquaris' ? 'water_cast' : this.who === 'verdian' ? 'grow' : 'breath', d.pos); } else if (key === 2) { pl.dive(d, d.drive.bank || (Math.random() < .5 ? 1 : -1)); this.onSound('air_cast', d.pos); this.onShake(.25); } else if (key === 3) { this.guard = 2.8; d.roarT = .9; this.onSound('roar', d.pos); } else { d.roar(); this.onSound('roar', d.pos); this.onShake(.6); if (this.who === 'aquaris') { this.wave = .01; this.waveP.copyFrom(d.pos); this.onSound('water_burst', d.pos); } else if (this.who === 'verdian') { this.wave = .01; this.waveP.copyFrom(d.pos); this.storm = 1.7; this.stormN = 0; this.onSound('earth_rise', d.pos); } else { this.storm = 1.7; this.stormN = 0; this.onSound('thunder', d.pos); } } return 'ok';
+    if (key === 1) { this.spit = .85; this.fire = 0; this.onSound(this.who === 'aquaris' ? 'water_cast' : this.who === 'verdian' ? 'grow' : 'breath', d.pos); } else if (key === 2) { this.onTrick(pl.dive(d, -d.drive.bank || (Math.random() < .5 ? 1 : -1))); this.onSound('air_cast', d.pos); this.onShake(.25); } else if (key === 3) { this.guard = 2.8; d.roarT = .9; this.onSound('roar', d.pos); } else { d.roar(); this.onSound('roar', d.pos); this.onShake(.6); if (this.who === 'aquaris') { this.wave = .01; this.waveP.copyFrom(d.pos); this.onSound('water_burst', d.pos); } else if (this.who === 'verdian') { this.wave = .01; this.waveP.copyFrom(d.pos); this.storm = 1.7; this.stormN = 0; this.onSound('earth_rise', d.pos); } else { this.storm = 1.7; this.stormN = 0; this.onSound('thunder', d.pos); } } return 'ok';
   }
   /** An orb reached the rider. Returns false when it was avoided or absorbed. */
   hurt(n: number, pl: Player) { if (pl.dash > 0) return false; this.wardT = 4; if (this.guard > 0) { this.bump = 1; return false; } this.ward = Math.max(0, this.ward - n); this.bump = 1; return true; }

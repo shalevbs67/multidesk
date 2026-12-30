@@ -2,8 +2,8 @@ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Model } from '../core/assets';
 import { Rig } from '../animation/rig';
 import { clamp, damp, lerp, smooth, Spring, V3, wrapPi } from '../core/math';
-export interface DragonDrive { speed: number; turn: number; air: number; climb: number; flap: number; bank: number; pitch: number; look: Vector3 | null; ground?: (x: number, z: number) => number; crouch: number; roar: number; sleep: number; /** 0..1 close above ground and coming down */ flare: number; /** 0..1 breath weapon: neck thrust and open jaw */ spit: number; /** 0..1 in water */ swim: number; /** shaking off water: strength 0..1 */ wring: number; /** pitch and roll of the whole body, for a steady head */ rx: number; rz: number; /** wings pressed to the body in a roll */ tuck: number; /** 0..1 standing with both wings held open to be looked at */ show: number }
-export const DRIVE = (): DragonDrive => ({ speed: 0, turn: 0, air: 0, climb: 0, flap: 0, bank: 0, pitch: 0, look: null, crouch: 0, roar: 0, sleep: 0, flare: 0, spit: 0, swim: 0, wring: 0, rx: 0, rz: 0, tuck: 0, show: 0 });
+export interface DragonDrive { speed: number; turn: number; air: number; climb: number; flap: number; bank: number; pitch: number; look: Vector3 | null; ground?: (x: number, z: number) => number; crouch: number; roar: number; sleep: number; /** 0..1 close above ground and coming down */ flare: number; /** 0..1 breath weapon: neck thrust and open jaw */ spit: number; /** 0..1 in water */ swim: number; /** shaking off water: strength 0..1 */ wring: number; /** pitch and roll of the whole body, for a steady head */ rx: number; rz: number; /** wings pressed to the body in a roll */ tuck: number; /** what the flight asks of the wings: 0 open .. 1 pressed to the body */ tuckAir: number; /** 0..1 standing still in the air */ hang: number; /** 0..1 standing with both wings held open to be looked at */ show: number }
+export const DRIVE = (): DragonDrive => ({ speed: 0, turn: 0, air: 0, climb: 0, flap: 0, bank: 0, pitch: 0, look: null, crouch: 0, roar: 0, sleep: 0, flare: 0, spit: 0, swim: 0, wring: 0, rx: 0, rz: 0, tuck: 0, tuckAir: 0, hang: 0, show: 0 });
 const T = V3(), pole = V3(), v3 = V3(), q0 = new Quaternion(), q1 = new Quaternion();
 // limb: phase offset in a lateral-sequence walk, then in a trot
 // resting wing: elbow back, wrist high, fingers swept toward the tail with the membrane hanging below them
@@ -54,12 +54,14 @@ export class DragonBody {
   pose(p: Vector3, yaw: number, pitch: number, roll: number) { const m = this.model.root; Quaternion.RotationYawPitchRollToRef(yaw, pitch, roll, (m.rotationQuaternion ??= new Quaternion())); m.position.copyFrom(p); }
   /** Saddle point in world space. */
   saddle(out: Vector3) { const r = this.rig, m = this.model.root; out.set(0, 2.44 - 1.76, 0.02 - 0.35); out.rotateByQuaternionToRef(r.wq.chest, out); out.addInPlace(r.wp.chest).scaleInPlace(this.scale); out.rotateByQuaternionToRef(m.rotationQuaternion!, out); return out.addInPlace(m.position); }
+  /** The end of the longest feather on one side, in the world. */
+  tip(m: 1 | -1, out: Vector3) { const r = this.rig, s = m > 0 ? 'L' : 'R', R = this.model.root; for (const n of ['w0', 'w1', 'f0', 'g0']) r.fk(n + s); out.set(m * 2.0, 0, -.8).rotateByQuaternionToRef(r.wq['g0' + s], out); out.addInPlace(r.wp['g0' + s]).scaleInPlace(this.scale); out.rotateByQuaternionToRef(R.rotationQuaternion!, out); return out.addInPlace(R.position); }
   head(out: Vector3) { const r = this.rig, m = this.model.root; m.rotationQuaternion ??= new Quaternion(); out.set(0, 0, 0.6).rotateByQuaternionToRef(r.wq.head, out); out.addInPlace(r.wp.head).scaleInPlace(this.scale); out.rotateByQuaternionToRef(m.rotationQuaternion!, out); return out.addInPlace(m.position); }
 }
 export type DragonMode = 'perch' | 'follow' | 'fly-to' | 'landing' | 'ridden';
 /** Aetherion's behaviour when nobody is riding: rests on the perch, flies in when called, wanders beside the player. */
 export class Dragon {
-  pos = V3(); yaw = 0; vel = V3(); drive = DRIVE(); mode: DragonMode = 'perch'; pitch = 0; roll = 0; private goal = V3(); roarT = 0; /** seconds since a shake began; 0 when dry */ shaking = 0; shake() { this.shaking = 1e-3; } /** extra roll during a dash */ spin = 0; /** wing beat before the leap */ prep = 0; /** water surface under this dragon, or null */ water: ((x: number, z: number) => number) | null = null; private idle = 0; private settling = false; private calls = 0; /** turn to face the player even while resting */ attend = false;
+  pos = V3(); yaw = 0; vel = V3(); drive = DRIVE(); mode: DragonMode = 'perch'; pitch = 0; roll = 0; private goal = V3(); roarT = 0; /** seconds since a shake began; 0 when dry */ shaking = 0; shake() { this.shaking = 1e-3; } /** extra roll during a dash */ spin = 0; /** extra pitch during a loop */ flip = 0; /** wing beat before the leap */ prep = 0; /** water surface under this dragon, or null */ water: ((x: number, z: number) => number) | null = null; private idle = 0; private settling = false; private calls = 0; /** turn to face the player even while resting */ attend = false;
   constructor(public body: DragonBody, private groundAt: (x: number, z: number, y: number) => number, private free: (p: { x: number; y: number; z: number }, r: number, h: number) => boolean) {}
   get grounded() { return this.drive.air === 0; }
   place(x: number, z: number, y: number, yaw: number) { this.pos.set(x, this.groundAt(x, z, y), z); this.yaw = yaw; this.mode = 'perch'; this.drive.air = 0; }
@@ -91,8 +93,8 @@ export class Dragon {
       this.pitch += ((D.air ? D.pitch * 0.55 - smooth(6, 0, D.speed) * 0.28 : 0) - this.pitch) * damp(3, dt); this.roll += ((D.air ? D.bank * 0.9 : 0) - this.roll) * damp(3, dt);
     }
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw); D.ground = D.air ? undefined : (x, z) => this.groundAt(p.x + x * c + z * s, p.z - x * s + z * c, p.y + 1.2) - p.y;
-    { const w = this.water?.(p.x, p.z) ?? -999; D.swim = !D.air && w > this.groundAt(p.x, p.z, p.y + 1) + 1.1 && p.y < w ? 1 : 0; if (D.swim) D.ground = undefined; } D.rx = this.pitch; D.rz = this.roll; D.tuck = this.spin ? 1 : 0; if (this.mode !== 'ridden') this.spin = 0;
-    Quaternion.RotationYawPitchRollToRef(this.yaw, this.pitch, this.roll + this.spin, (this.body.model.root.rotationQuaternion ??= new Quaternion())); this.body.model.root.position.copyFrom(p); this.body.update(dt, D);
+    { const w = this.water?.(p.x, p.z) ?? -999; D.swim = !D.air && w > this.groundAt(p.x, p.z, p.y + 1) + 1.1 && p.y < w ? 1 : 0; if (D.swim) D.ground = undefined; } D.rx = this.pitch; D.rz = this.roll; if (this.mode !== 'ridden') { this.spin = this.flip = 0; D.tuckAir = D.hang = 0; } D.tuck = D.tuckAir;
+    Quaternion.RotationYawPitchRollToRef(this.yaw, this.pitch + this.flip, this.roll + this.spin, (this.body.model.root.rotationQuaternion ??= new Quaternion())); this.body.model.root.position.copyFrom(p); if (D.hang > .01) this.body.model.root.position.y -= D.hang * .22 * Math.cos(this.body.flapPhase * 6.283); this.body.update(dt, D);
   }
   local(x: number, y: number, z: number) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), dx = x - this.pos.x, dz = z - this.pos.z; return V3(dx * c - dz * s, y - this.pos.y, dx * s + dz * c); }
 }

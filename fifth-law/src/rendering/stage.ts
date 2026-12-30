@@ -46,7 +46,7 @@ export class Stage {
     for (const n of ['grass', 'soil', 'detail', 'leaves', 'clouds', 'noise', 'sprites']) {
       const t = this.tex[n] = new Texture(asset(`tex/${n}.webp`), s, false, false, Texture.TRILINEAR_SAMPLINGMODE); t.anisotropicFilteringLevel = 4; if (n === 'leaves' || n === 'clouds' || n === 'sprites') { t.hasAlpha = true; t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; }
     }
-    VIEW.sees = (p, r) => this.sees(p as Vector3, r); s.getActiveMeshCandidates = () => this.candidates(); lightResolve(this.engine);
+    { const stale = () => { this.known = -1; }; s.onNewMeshAddedObservable.add(stale); s.onMeshRemovedObservable.add(stale); } /* one mesh out and one in leaves the count as it was: without this a fresh piece of ground stayed unseen for a few pictures */ VIEW.sees = (p, r) => this.sees(p as Vector3, r); s.getActiveMeshCandidates = () => this.candidates(); lightResolve(this.engine);
     this.tex.mats = surfaces(s) as unknown as Texture;
     this.applyQuality(qname); addEventListener('resize', () => { fillScreen(); this.resize(); }); fillScreen();
   }
