@@ -1,0 +1,9 @@
+import { expect, test } from 'vitest';
+import { straight, wayTo } from '../../src/quests/way';
+const open = () => 0, wall = (x: number, z: number) => (Math.abs(x - 5) < .5 && Math.abs(z) < 6 ? null : 0);
+const len = (P: [number, number][]) => { let l = 0, a = [0, 0]; for (const b of P) { l += Math.hypot(b[0] - a[0], b[1] - a[1]); a = b; } return l; };
+test('an open field is crossed in a straight line', () => { expect(wayTo([0, 0, 0], [20, 7], open)).toEqual([[20, 7]]); expect(wayTo([0, 0, 0], [.1, 0], open)).toEqual([]); });
+test('a wall is walked around, by a short way, and every leg is free', () => { const w = wayTo([0, 0, 0], [10, 0], wall)!; expect(w.at(-1)).toEqual([10, 0]); expect(len(w)).toBeLessThan(18.5); let a: [number, number] = [0, 0]; for (const b of w) { expect(straight(a[0], a[1], 0, b[0], b[1], wall)).not.toBeNull(); a = b; } });
+test('a goal inside a house ends at the nearest free place', () => { const house = (x: number, z: number) => (Math.abs(x - 10) < 3 && Math.abs(z) < 3 ? null : 0), w = wayTo([0, 0, 0], [10, 0], house)!, [x, z] = w.at(-1)!; expect(house(x, z)).toBe(0); expect(Math.hypot(x - 10, z)).toBeLessThan(4.2); });
+test('someone who is shut in gets an honest no', () => { expect(wayTo([0, 0, 0], [10, 0], (x, z) => (Math.hypot(x, z) > .5 ? null : 0))).toBeNull(); });
+test('heights are followed: a cliff blocks, a ramp does not', () => { const cliff = (x: number, _z: number, y: number) => { const h = x > 5 ? 3 : 0; return Math.abs(h - y) > .6 ? null : h; }, ramp = (x: number, z: number, y: number) => { const h = Math.max(0, Math.min(3, z > 8 ? (x - 2) * .5 : x > 5 ? 3 : 0)); return Math.abs(h - y) > .6 ? null : h; }; expect(wayTo([0, 0, 0], [10, 0], cliff)!.at(-1)![0]).toBeLessThan(5.1); expect(wayTo([0, 0, 0], [10, 0], ramp)!.at(-1)).toEqual([10, 0]); });
