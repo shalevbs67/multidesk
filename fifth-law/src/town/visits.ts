@@ -45,19 +45,23 @@ export class Visiting {
   yard(id: string, lot: string): [number, number, number] | null { const L = this.site(lot); if (!L) return null; const O = living(this.s, lot), i = Math.max(0, O.indexOf(id)), u = L.wide > 5 ? ((i * 5) % 11 - 5) * 2.4 : this.c.s.folk.indexOf(id) % 2 ? 2.7 : -2.7, v = L.wide > 5 ? 5.9 + (i % 3) * .7 : 5.6; return [L.x + u * Math.cos(L.ry) + v * Math.sin(L.ry), L.z - u * Math.sin(L.ry) + v * Math.cos(L.ry), L.ry + .2 + (L.wide > 5 ? (i % 5 - 2) * .5 : 0)]; }
   /** A house was taken elsewhere: the families go with it. */
   follow(from: string, to: string) { for (const id of living(this.s, from)) this.s.homes[id] = to; this.pots.get(from)?.forEach(m => this.f.life.drop(m)); this.pots.delete(from); }
+  /** The doorstep of a resident. */
+  doorOf(id: string) { const l = this.lot(id); return l && this.door(l); }
+  /** One step closer, whatever else was done today. */
+  closer(id: string) { const h = (this.s.hearts[id] ??= { n: 0, day: 0 }); h.n = Math.min(HEART_MAX, h.n + 1); }
   offers(p: Vector3, add: Add) {
     if (!this.c.open || this.busy) return; const P = this.party, n = this.pair; if (P && !this.bye) for (const q of n) { const d = Math.hypot(q.pos.x - p.x, q.pos.z - p.z); if (d < 3 && !this.s.host?.to) { add(.2 + d * .1, t(this.s.host ? 'visit.next' : 'visit.greet', { land: this.land(P.id) }), () => void (this.s.host ? this.lead() : this.hello())); break; } }
     if (G.hour < 7 || G.hour > 22) return; for (const lot of [...HOME_LOTS.filter(l => stands(this.c.s, l) && this.f.land.wheels.what !== l), ...homes(this.f.land.s).map(h => h.id)]) {
       const S = this.site(lot); if (!S || Math.hypot(p.x - S.x, p.z - S.z) > 22) continue; const q = (S.wide > 5 ? [0, -13.4, 13.4] : [0]).map(u => this.door(lot, u)).find(q => Math.hypot(p.x - q.x, p.z - q.z) < 2 && Math.abs(p.y - q.y) < 3); if (!q) continue; const L = this.c.s.folk.filter(id => this.s.homes[id] === lot), who = L.find(id => !kindToday(this.s, id, this.c.day)) ?? L[0], o = q.clone(); o.x += Math.sin(S.ry) * .4; o.z += Math.cos(S.ry) * .4;
-      const go = (id: string) => { this.g.audio.play('thud', q, .5); void this.g.adv.enterDen(id, o, S.ry); }; if (L.length > 1) add(.8, t('visit.doors', { n: L.length }), () => void this.doors(L, go)); else if (who) add(.8, t('visit.knock', { name: this.c.name(who) }), () => go(who)); break;
+      const go = (id: string) => { this.g.audio.play('thud', q, .5); void this.g.adv.enterDen(id, o, S.ry); }; const din = this.f.dinner.who; if (din && L.includes(din)) add(.4, t('dinner.in', { name: this.c.name(din) }), () => go(din)); if (L.length > 1) add(.8, t('visit.doors', { n: L.length }), () => void this.doors(L, go)); else if (who) add(.8, t('visit.knock', { name: this.c.name(who) }), () => go(who)); break;
     }
   }
   /** Many families behind one front: whose door? */
   private async doors(L: string[], go: (id: string) => void) { this.busy = true; let k: string | null = null; try { k = await this.g.ui.choose(t('visit.whose'), t('visit.whoseSub', { n: L.length }), L.map(id => ({ id, icon: kindToday(this.s, id, this.c.day) ? 'check' : team(teamOf(this.f.crews.s, id)).icon, name: this.c.name(id), desc: t('visit.hearts', { n: hearts(this.s, id), all: HEART_MAX }) })), t('matter.later')); } finally { this.busy = false; } if (k) go(k); }
   // ---------------------------------------------------------------- a guest at home
   /** The neighbour is in, or the founder has left again. */
-  home(id: string | null) { const F = this.c.folk; if (this.met) { F.free('~' + this.met); this.met = null; } if (!id) return; const w = this.c.person(id); if (!w) return; F.free('~' + id); const n = F.who('~' + id, w, DEN.x + 1.6, DEN.z - .4, .2); if (!n) return; n.pos.y = DEN.y; n.post = { x: DEN.x + 1.6, z: DEN.z - .4, face: .3 }; this.met = id; }
-  indoors(p: Vector3, add: Add) { const id = this.met, n = id ? this.c.folk.get('~' + id) : null; if (!id || !n || this.busy) return; const d = Math.hypot(p.x - n.pos.x, p.z - n.pos.z); if (d < 3.2) add(.3 + d * .1, t('prompt.talk', { name: this.c.name(id) }), () => void this.chat(id, n)); }
+  home(id: string | null) { const F = this.c.folk; if (this.met) { F.free('~' + this.met); this.met = null; } this.f.dinner.lay(id); if (!id || this.f.dinner.on) return; const w = this.c.person(id); if (!w) return; F.free('~' + id); const n = F.who('~' + id, w, DEN.x + 1.6, DEN.z - .4, .2); if (!n) return; n.pos.y = DEN.y; n.post = { x: DEN.x + 1.6, z: DEN.z - .4, face: .3 }; this.met = id; }
+  indoors(p: Vector3, add: Add) { this.f.dinner.offers(p, add); const id = this.met, n = id ? this.c.folk.get('~' + id) : null; if (!id || !n || this.busy) return; const d = Math.hypot(p.x - n.pos.x, p.z - n.pos.z); if (d < 3.2) add(.3 + d * .1, t('prompt.talk', { name: this.c.name(id) }), () => void this.chat(id, n)); }
   private async chat(id: string, n: Npc) {
     const c = this.c, g = this.g, name = c.name(id), v = this.s, day = c.day, f = c.person(id)!.f, L = lines('visit.story.' + f); this.busy = true; try {
       const h = hearts(v, id); await c.chat(n, name, [t(h >= 4 ? 'visit.hi.close' : h >= 2 ? 'visit.hi.warm' : 'visit.hi.new'), L[(day + id.length) % L.length]]); if (kindToday(v, id, day)) { g.ui.toast(t('visit.tomorrow')); return; }

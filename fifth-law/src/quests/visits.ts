@@ -1,13 +1,14 @@
 import { AREAS, BOND_MAX, BOND_STEP, EVERY, HEART_MAX, HOME_LOTS, PARTIES, type Party, type Stop, STOPS, WALK } from '../data/visits';
 import { MOVE_IN, TENANTS } from '../data/land';
+import { type Table, validTable } from './dinner';
 import { homes, isPlot, type Land, plotId } from './land';
 import type { Settle } from './settle';
 import { settleIn, stands, start } from './settle';
 /** Hosting visitors and making room for those who stay. One optional block of the save; nothing in it is ever lost. */
-export interface Visits { next: number; n: number; host: { id: string; stops: string[]; to: string | null; likes: number } | null; /** friendship points with each land */ bonds: Record<string, number>; homes: Record<string, string>; hearts: Record<string, { n: number; day: number }> }
+export interface Visits { next: number; n: number; host: { id: string; stops: string[]; to: string | null; likes: number } | null; /** friendship points with each land */ bonds: Record<string, number>; homes: Record<string, string>; hearts: Record<string, { n: number; day: number }>; /** dinners */ table?: Table }
 export const newVisits = (): Visits => ({ next: 0, n: 0, host: null, bonds: {}, homes: {}, hearts: {} });
 const num = (v: any) => typeof v === 'number' && Number.isFinite(v) && v >= 0, obj = (v: any) => !!v && typeof v === 'object' && !Array.isArray(v), land = (k: string) => PARTIES.some(p => p.id === k), stop = (k: any) => STOPS.some(s => s.id === k);
-export const validVisits = (v: any): v is Visits => obj(v) && num(v.next) && num(v.n) && (v.host === null || (obj(v.host) && land(v.host.id) && Array.isArray(v.host.stops) && v.host.stops.every(stop) && (v.host.to === null || stop(v.host.to)) && num(v.host.likes))) && obj(v.bonds) && Object.entries(v.bonds).every(([k, n]) => land(k) && num(n)) && obj(v.homes) && Object.values(v.homes).every((l: any) => HOME_LOTS.includes(l) || (typeof l === 'string' && isPlot(l))) && obj(v.hearts) && Object.values(v.hearts).every((h: any) => obj(h) && num(h.n) && h.n <= HEART_MAX && num(h.day));
+export const validVisits = (v: any): v is Visits => obj(v) && (v.table === undefined || validTable(v.table)) && num(v.next) && num(v.n) && (v.host === null || (obj(v.host) && land(v.host.id) && Array.isArray(v.host.stops) && v.host.stops.every(stop) && (v.host.to === null || stop(v.host.to)) && num(v.host.likes))) && obj(v.bonds) && Object.entries(v.bonds).every(([k, n]) => land(k) && num(n)) && obj(v.homes) && Object.values(v.homes).every((l: any) => HOME_LOTS.includes(l) || (typeof l === 'string' && isPlot(l))) && obj(v.hearts) && Object.values(v.hearts).every((h: any) => obj(h) && num(h.n) && h.n <= HEART_MAX && num(h.day));
 // ---------------------------------------------------------------- visitors
 export const party = (id: string) => PARTIES.find(p => p.id === id)!;
 /** Who is at the gate today: every land in turn. */
