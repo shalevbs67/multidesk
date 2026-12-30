@@ -3,18 +3,18 @@ import { Quaternion, type Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Estate } from './index';
 import { LOTS } from '../data/settle';
 import type { Spot } from '../data/crews';
-import { design } from '../data/land';
+import { design, SHAPES } from '../data/land';
 import { area, arrive, hitch, isPlot, plotAt, plotId, splitId, vacant } from '../quests/land';
 import { stands } from '../quests/settle';
 import type { Circle } from '../world/collision';
 import type { Add, Task } from '../town/settlement';
-import { heightAt, type P2 } from '../world/layout';
+import { heightAt, inLand, type P2 } from '../world/layout';
 import { later } from '../world/vegetation';
 import { region } from '../works/overview';
 import { G } from '../rendering/globals';
 import { clamp, damp, V3, wrapPi } from '../core/math';
 import { t } from '../localization/he';
-import { trek } from './ground';
+import { rides, trek } from './ground';
 const PACE = 2.1, LIFT = 5, HOMES = Object.keys(LOTS).filter(k => /^h\d+$/.test(k)), FIRST = Object.fromEntries(HOMES.map(k => [k, [LOTS[k].x, LOTS[k].z, LOTS[k].ry] as Spot])), KEYS = ['~c:mv0', '~c:mv1', '~c:mv2'];
 /** A whole house travels to another place: on a low frame with eight wheels, behind two horses, with the people who live in it walking beside. */
 export class Wheels {
@@ -46,7 +46,7 @@ export class Wheels {
   }
   /** The walls of the house itself do not stand in its way. */
   private own(from: Spot) { const W = this.g.world.veg.wild(), col = this.g.world.col; for (const c of col.around(from[0], from[1], 6)) W.add(c); return W; }
-  private route(from: Spot, to: string, what?: string) { const [a, i] = splitId(to), A = area(this.s, a); if (!A) return false; const [x, z] = plotAt(A, i); void what; this.path = trek(this.g.world.col, this.own(from), [from[0], from[1]], [x, z]); this.at = [0]; for (let k = 1; k < this.path.length; k++) this.at.push(this.at[k - 1] + Math.hypot(this.path[k][0] - this.path[k - 1][0], this.path[k][1] - this.path[k - 1][1])); return this.path.length > 1; }
+  private route(from: Spot, to: string, what?: string) { const [a, i] = splitId(to), A = area(this.s, a); if (!A) return false; const [x, z] = plotAt(A, i); void what; const W = this.own(from), S = SHAPES[A.kind], on = (u: number, v: number) => { const [p, q] = inLand(A, u, v); return Math.abs(p) < S.hu + 3 && Math.abs(q) < S.hv + 3; }; this.path = []; for (const [r, st] of [[2.7, .5], [2, .75], [1.5, 1]]) if (this.path.length < 2) this.path = trek(this.g.world.col, W, [from[0], from[1]], [x, z], r, st, on, true); this.at = [0]; for (let k = 1; k < this.path.length; k++) this.at.push(this.at[k - 1] + Math.hypot(this.path[k][0] - this.path[k - 1][0], this.path[k][1] - this.path[k - 1][1])); return this.path.length > 1; }
   private get length() { return this.at[this.at.length - 1]; } private get all() { return this.length / PACE + LIFT * 2; }
   private point(s: number) { let i = 1; while (i < this.at.length - 1 && this.at[i] < s) i++; const a = this.path[i - 1], b = this.path[i], k = clamp((s - this.at[i - 1]) / (this.at[i] - this.at[i - 1] || 1)); return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }; }
   /** Long hours, such as a night, bring it to its place. */
@@ -60,11 +60,11 @@ export class Wheels {
   tasks(): Task[] { const m = this.s.move; return m && this.path.length > 1 ? [{ id: 'wheels', title: this.name(m.what), text: t('land.wheelsTask'), n: Math.round(m.k * 10), of: 10, at: this.pos.add(V3(0, 9, 0)) }] : []; }
   update(dt: number, eye: Vector3, sky: boolean) {
     const m = this.s.move; if (!m) return; if (this.path.length < 2) { this.finish(); return; } this.said = Math.max(0, this.said - dt); m.k = Math.min(1, m.k + dt / this.all * (this.said ? 1.7 : 1)); if (m.k >= 1) { this.finish(); return; }
-    const T = m.k * this.all, up = clamp(T / LIFT), dn = clamp((this.all - T) / LIFT), s = clamp((T - LIFT) * PACE, 0, this.length), ez = (u: number) => u * u * (3 - 2 * u), q = this.point(s), end = this.spot(m.to), start = this.path.length ? this.point(.1).yaw : m.from[2]; this.pos.set(q.x, heightAt(q.x, q.z), q.z); const near = !sky && Math.hypot(eye.x - q.x, eye.z - q.z) < 210; if (!near) { if (this.body?.all.isEnabled()) { this.body.all.setEnabled(false); this.body.house.setEnabled(false); this.f.horses.team(0, 2); KEYS.forEach(k => this.f.settle.folk.free(k)); } return; }
-    const b = this.body ?? this.make(), go = up >= 1 && dn >= 1, turn = this.point(Math.min(this.length, s + 3)); if (!b.all.isEnabled()) { b.all.setEnabled(true); b.house.setEnabled(true); this.yaw = turn.yaw; } if (up < 1) this.yaw = start; else this.yaw += wrapPi((dn < 1 ? end[2] : turn.yaw) - this.yaw) * damp(dn < 1 ? 2 : 1.3, dt); const S = Math.sin(this.yaw), C = Math.cos(this.yaw), H = (u: number, v: number) => heightAt(q.x + u * C + v * S, q.z - u * S + v * C), y = (H(2.4, 3) + H(-2.4, 3) + H(2.4, -3) + H(-2.4, -3)) / 4, rise = Math.atan2(H(0, 3) - H(0, -3), 6), lean = Math.atan2(H(2.4, 0) - H(-2.4, 0), 4.8), rock = go ? .008 * Math.sin(G.time * 2.3) : 0;
+    const T = m.k * this.all, up = clamp(T / LIFT), dn = clamp((this.all - T) / LIFT), s = clamp((T - LIFT) * PACE, 0, this.length), ez = (u: number) => u * u * (3 - 2 * u), q = this.point(s), end = this.spot(m.to), start = this.path.length ? this.point(.1).yaw : m.from[2]; this.pos.set(q.x, rides(q.x, q.z), q.z); const near = !sky && Math.hypot(eye.x - q.x, eye.z - q.z) < 210; if (!near) { if (this.body?.all.isEnabled()) { this.body.all.setEnabled(false); this.body.house.setEnabled(false); this.f.horses.team(0, 2); KEYS.forEach(k => this.f.settle.folk.free(k)); } return; }
+    const b = this.body ?? this.make(), go = up >= 1 && dn >= 1, turn = this.point(Math.min(this.length, s + 3)); if (!b.all.isEnabled()) { b.all.setEnabled(true); b.house.setEnabled(true); this.yaw = turn.yaw; } if (up < 1) this.yaw = start; else this.yaw += wrapPi((dn < 1 ? end[2] : turn.yaw) - this.yaw) * damp(dn < 1 ? 2 : 1.3, dt); const S = Math.sin(this.yaw), C = Math.cos(this.yaw), H = (u: number, v: number) => rides(q.x + u * C + v * S, q.z - u * S + v * C), y = (H(2.4, 3) + H(-2.4, 3) + H(2.4, -3) + H(-2.4, -3)) / 4, rise = Math.atan2(H(0, 3) - H(0, -3), 6), lean = Math.atan2(H(2.4, 0) - H(-2.4, 0), 4.8), rock = go ? .008 * Math.sin(G.time * 2.3) : 0;
     b.all.position.set(q.x, y, q.z); Quaternion.RotationYawPitchRollToRef(this.yaw, -rise, lean, b.all.rotationQuaternion!); const e = Math.min(ez(up), ez(dn)), hy = up < 1 ? m.from[2] + wrapPi(this.yaw - m.from[2]) * ez(up) : this.yaw; Quaternion.RotationYawPitchRollToRef(hy, -rise * e + rock, lean * e + rock * .7, b.house.rotationQuaternion!); b.house.position.set(q.x, y - .05 + 1.06 * e, q.z); b.all.setEnabled(e > .3); for (const w of b.wheels) w.rotation.x += go ? PACE * dt / .5 : 0; if (go && Math.random() < dt * 5) this.g.dust(V3(q.x - S * 3 + C * (Math.random() * 5 - 2.5), y, q.z - C * 3 - S * (Math.random() * 5 - 2.5)), 2, .8); if (go && this.f.ready('creak', 3.4) && Math.hypot(eye.x - q.x, eye.z - q.z) < 40) this.g.audio.play('ratchet', this.pos, .16);
-    this.f.horses.team(e > .3 ? 2 : 0, 2, (i, a) => { const u = i ? .85 : -.85, v = 7.7, x = q.x + u * C + v * S, z = q.z - u * S + v * C; a.pos.set(x, heightAt(x, z), z); a.yaw = this.yaw; a.v = go ? PACE : 0; a.body.p.speed = a.v; }, dt, eye);
+    this.f.horses.team(e > .3 ? 2 : 0, 2, (i, a) => { const u = i ? .85 : -.85, v = 7.7, x = q.x + u * C + v * S, z = q.z - u * S + v * C; a.pos.set(x, Math.max(heightAt(x, z), rides(x, z) - .5), z); a.yaw = this.yaw; a.v = go ? PACE : 0; a.body.p.speed = a.v; }, dt, eye);
     if ((this.tick -= dt) < 0) { this.tick = .5; const col = this.g.world.col; if (this.wall) col.remove(this.wall); this.wall = col.circle(q.x, q.z, 3.1, y - 1, y + 9); }
-    if (Math.hypot(eye.x - q.x, eye.z - q.z) < 70) KEYS.forEach((k, i) => { const u = [2.4, -4.3, 4.3][i], v = [7.8, .5, -1.2][i], x = q.x + u * C + v * S, z = q.z - u * S + v * C, n = this.f.settle.folk.who(k, this.e.staff(i + 1, i === 1), x, z, this.yaw, true); if (n) n.post = { x: x + S * .8, z: z + C * .8, face: this.yaw, speed: go ? PACE + .5 : 1.5 }; });
+    const wet = rides(q.x, q.z) > heightAt(q.x, q.z) + .1; if (wet) KEYS.forEach(k => this.f.settle.folk.free(k)); else if (Math.hypot(eye.x - q.x, eye.z - q.z) < 70) KEYS.forEach((k, i) => { const u = [2.4, -4.3, 4.3][i], v = [7.8, .5, -1.2][i], x = q.x + u * C + v * S, z = q.z - u * S + v * C, n = this.f.settle.folk.who(k, this.e.staff(i + 1, i === 1), x, z, this.yaw, true); if (n) n.post = { x: x + S * .8, z: z + C * .8, face: this.yaw, speed: go ? PACE + .5 : 1.5 }; });
   }
 }
