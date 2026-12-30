@@ -134,8 +134,8 @@ def a_deck(): seed(1192);return join([box((x,1.16,z),(.09,1.16,.09),.03,col=OAK[
 # ---------------------------------------------------------------- the home yard and what hangs on ropes
 def y_bed():
     """a wide straw bed for a dragon, open in front"""
-    seed(1200);o=[lathe([(3.1,0),(3.0,.05),(2.6,.12),(0,.10)],34,'#d9b04a',d=CLOTH)]
-    for i in range(46): a=.62+i/45*5.04;r=2.95+U(-.18,.18);o.append(tube([(np.sin(a-.16)*r,.10+U(0,.32),np.cos(a-.16)*r),(np.sin(a)*(r+.05),.18+U(0,.36),np.cos(a)*(r+.05)),(np.sin(a+.16)*r,.10+U(0,.32),np.cos(a+.16)*r)],U(.09,.15),5,pick(['#e2bc58','#c99a3a','#f0d07a']),d=CLOTH))
+    seed(1200);o=[lathe([(3.1,0),(3.0,.05),(2.6,.12),(0,.10)],34,'#e3cf96',d=CLOTH)]
+    for i in range(46): a=.62+i/45*5.04;r=2.95+U(-.18,.18);o.append(tube([(np.sin(a-.16)*r,.10+U(0,.32),np.cos(a-.16)*r),(np.sin(a)*(r+.05),.18+U(0,.36),np.cos(a)*(r+.05)),(np.sin(a+.16)*r,.10+U(0,.32),np.cos(a+.16)*r)],U(.09,.15),5,pick(['#e8d49a','#cdb070','#f2e2b4']),d=CLOTH))
     for a in np.linspace(1.0,5.28,7): o.append(rock_(int(1950+a*10),(.34,.24,.30),60,.5,True,.05).tf((np.sin(a)*3.35,.08,np.cos(a)*3.35)))
     return join(o)
 def y_rail():
