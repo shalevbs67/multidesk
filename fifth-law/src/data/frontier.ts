@@ -34,7 +34,7 @@ export interface Ware { id: string; price: number; kind: 'part' | 'lure' | 'nect
 export const WARES: Ware[] = [{ id: 'blade_c', price: 40, kind: 'part' }, { id: 'lure', price: 8, kind: 'lure' }, { id: 'core_c', price: 45, kind: 'part' }, { id: 'nectar', price: 5, kind: 'nectar' }, { id: 'guard_b', price: 30, kind: 'part' }, { id: 'blade_d', price: 60, kind: 'part' }, { id: 'core_d', price: 45, kind: 'part' }, { id: 'guard_c', price: 35, kind: 'part' }];
 /** Four wares a night: lures always, the rest take turns. */
 export const waresOn = (day: number) => { const L = WARES.filter(w => w.kind === 'part'), n = L.length; return [WARES[1], WARES[3], L[(day * 2) % n], L[(day * 2 + 1) % n], L[(day * 2 + 3) % n]].filter((w, i, a) => a.indexOf(w) === i); };
-export const SHIP_COST = 60, WEAVE_MAX = 8, WEAVE_STEPS = 64, WEAVE_ELEMENTS = ['earth', 'air', 'water', 'fire'] as const;
+export const SHIP_COST = 60, /** far more than anyone will ever weave; only guards the save */ WEAVE_MAX = 600, WEAVE_STEPS = 64, WEAVE_ELEMENTS = ['earth', 'air', 'water', 'fire'] as const;
 export const RIDDLES = 8;
 /** Meetings on the road. ride = on horseback only; near = needs this kind of place. */
 export interface Meeting { id: string; when?: 'day' | 'night'; ride?: boolean; near?: 'shore' | 'road'; sky?: boolean }

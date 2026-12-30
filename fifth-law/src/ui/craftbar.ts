@@ -1,0 +1,33 @@
+import type { Craft } from '../craft';
+import { CATS, type CraftCat, DRAFTS, PIECES, TONES } from '../data/craft';
+import { costOf, draft } from '../quests/craft';
+import { WEAVE_ELEMENTS } from '../data/frontier';
+import { asset } from '../rendering/stage';
+import { ICON } from './icons';
+import { t } from '../localization/he';
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }, COLS = 10, ROWS = 7;
+export const thumb = (id: string) => { const i = PIECES.findIndex(p => p.id === id); return `<i class="th" style="background-position:${(i % COLS) / (COLS - 1) * 100}% ${Math.floor(i / COLS) / (ROWS - 1) * 100}%"></i>`; };
+const FACE: Record<string, string> = { house: 'w_window', big: 'r_slope', tower: 'r_cone', gazebo: 'b_pillar', bridge: 'a_bridge', market: 'u_stall', garden: 'g_fount', camp: 'l_fire', steps: 's_stone' };
+/** The bar of the building box: kinds and pieces along the bottom, tools at the side, the world in full view between them. */
+export class CraftBar {
+  el = el('section', 'craft'); private cat: string = 'block'; private tabs = el('div', 'ct'); private strip = el('div', 'cs'); private tools = el('div', 'cx'); private head = el('div', 'ch'); private go!: HTMLButtonElement; private b: Record<string, HTMLButtonElement> = {}; private was = ''; private shown = '';
+  constructor(private c: Craft) {
+    this.el.hidden = true; this.el.setAttribute('aria-label', t('craft.title')); this.el.style.setProperty('--craft', `url("${asset('craft.webp')}")`); this.tabs.setAttribute('role', 'tablist'); for (const q of CATS) { const b = el('button', '', ICON[q.icon]); b.dataset.id = q.id; b.setAttribute('role', 'tab'); b.title = t(`craft.cat.${q.id}`); b.setAttribute('aria-label', b.title); b.onclick = () => { this.cat = q.id; this.sound(); this.strip.scrollLeft = 0; this.shown = ''; this.draw(); }; this.tabs.append(b); }
+    const T: [string, string, () => void][] = [['rotate', 'rotate', () => c.rotate()], ['fine', 'fine', () => c.rotate(1)], ['up', 'layerUp', () => c.raise(1)], ['low', 'layerDown', () => c.raise(-1)], ['tone', 'brush', () => c.paint((c.tone + 1) % TONES.length)], ['line', 'row', () => c.rows()], ['mirror', 'mirror', () => c.half()], ['copy', 'pick', () => c.copy(false)], ['move', 'hand', () => c.copy(true)], ['fly', 'air', () => c.fly()], ['undo', 'undo', () => c.undo()], ['redo', 'redo', () => c.redo()], ['remove', 'hammer', () => c.remove()]];
+    for (const [id, icon, f] of T) { const b = el('button', 'x-' + id, `${ICON[icon]}<span>${t(`craft.tool.${id}`)}</span>`); b.title = t(`craft.tool.${id}`); b.setAttribute('aria-label', b.title); b.onclick = () => { this.sound(); f(); b.blur(); }; this.b[id] = b; this.tools.append(b); } this.go = el('button', 'cgo'); this.go.onclick = () => { c.act(); this.go.blur(); }; this.tools.append(this.go);
+    const x = el('button', 'cc', `${ICON.close}<span>${t('craft.done')}</span>`); x.onclick = () => { this.sound(); c.close(); }; this.head.append(el('div', 'cn'), x); this.el.append(this.head, this.tools, this.tabs, this.strip); for (const n of ['pointerdown', 'wheel']) this.el.addEventListener(n, e => e.stopPropagation());
+  }
+  private sound() { this.c.g.audio.play('ui'); }
+  show(v: boolean) { this.el.hidden = !v; this.c.g.ui.root.classList.toggle('crafting', v); if (v) { this.shown = this.was = ''; this.draw(); } }
+  private item(id: string, name: string, pic: string, cost: number, on: boolean, f: () => void) { const b = el('button', on ? 'on' : '', `${pic}<b>${name}</b>${cost ? `<em>${cost}</em>` : ''}`); b.dataset.id = id; b.setAttribute('aria-label', name); b.onclick = () => { this.sound(); f(); b.blur(); }; return b; }
+  draw() {
+    const c = this.c; if (this.el.hidden) return; for (const b of this.tabs.children as unknown as HTMLElement[]) { const on = b.dataset.id === this.cat; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); } const now = c.plan ?? PIECES[c.kind].id;
+    if (this.shown !== this.cat) { this.shown = this.cat; const L = this.cat === 'road' ? WEAVE_ELEMENTS.map(e => this.item(e, t(`weave.${e}.name`), ICON[e], 0, false, () => { c.close(); c.f.loom.begin(e); })) : this.cat === 'plan' ? Object.keys(DRAFTS).map(k => this.item(k, t(`craft.plan.${k}`), thumb(FACE[k]), costOf(draft(k, { k: 0, x: 0, y: 0, z: 0, r: 0, c: 0 })), false, () => c.design(k))) : PIECES.filter(p => p.cat === (this.cat as CraftCat)).map(p => this.item(p.id, t(`craft.piece.${p.id}`), thumb(p.id), p.cost, false, () => c.choose(p.id))); if (this.cat === 'road' && c.f.s.weaves.length) L.push(this.item('unweave', t('weave.undo'), ICON.undo, 0, false, () => c.f.loom.unravel(c.f.s.weaves.length - 1))); this.strip.replaceChildren(...L); }
+    for (const b of this.strip.children as unknown as HTMLElement[]) b.classList.toggle('on', b.dataset.id === now && c.tool === 'place'); const [u, r] = c.past.can; this.b.undo.disabled = !u && !c.list.length; this.b.redo.disabled = !r; this.b.line.classList.toggle('on', c.line); this.b.mirror.classList.toggle('on', !!c.glass); this.b.remove.classList.toggle('on', c.tool === 'remove'); this.b.fly.classList.toggle('on', c.hover); this.el.classList.toggle('taking', c.tool === 'remove'); const q = TONES[c.tone]; this.b.tone.style.setProperty('--c', c.tone ? `rgb(${q.map(v => Math.min(255, v * 200 | 0)).join()})` : '#f4e3c0'); this.state();
+  }
+  /** The part that follows the view. */
+  state() {
+    const c = this.c, now = c.plan ? t(`craft.plan.${c.plan}`) : t(`craft.piece.${PIECES[c.kind].id}`), key = [c.ok, c.why, c.tool, now, c.price, c.rowing, c.line, c.lift, c.ghost.length].join(); if (key === this.was) return; this.was = key; this.el.classList.toggle('no', !c.ok); const verb = c.tool === 'remove' ? 'craft.take' : c.line && !c.rowing ? 'craft.from' : c.line ? 'craft.to' : 'craft.put'; this.go.innerHTML = `${ICON[c.tool === 'remove' ? 'hammer' : 'check']}<span>${t(verb)}</span>`; this.go.setAttribute('aria-label', t(verb)); this.go.classList.toggle('off', !c.ok);
+    this.head.firstElementChild!.innerHTML = `<b>${c.tool === 'remove' ? (c.target ? t(`craft.piece.${PIECES[c.target.k].id}`) : t('craft.tool.remove')) : now}</b><small>${c.ok ? (c.tool === 'remove' ? t('craft.gets', { n: c.price }) : c.price ? t('craft.costs', { n: c.price }) : t('craft.free')) + (c.ghost.length > 1 ? ' · ' + t('craft.many', { n: c.ghost.length }) : '') + (c.lift ? ' · ' + t(c.lift > 0 ? 'craft.higher' : 'craft.lower', { n: Math.abs(c.lift) / 2 }) : '') : t(`craft.bad.${c.why || 'far'}`)}</small>`;
+  }
+}

@@ -16,6 +16,8 @@ const slope = (x: number, z: number) => Math.hypot(heightAt(x + 1.5, z) - height
 export const clear: { x: number; z: number; r: number }[] = [];
 /** Sites that may be built on later: whatever would have grown there is left out, and the rest of the forest keeps its place. */
 export const later: { x: number; z: number; r: number; /** something stands here now, so no grass either */ on?: boolean }[] = [];
+/** Floors and ponds the founder has laid: no grass comes through them. */
+export const cover: { x: number; z: number; r: number }[] = [];
 const kept = (x: number, z: number, m = 0) => later.some(c => Math.hypot(x - c.x, z - c.z) < c.r + m);
 const blocked = (x: number, z: number, m = 0) => clear.some(c => Math.hypot(x - c.x, z - c.z) < c.r + m);
 
@@ -65,7 +67,7 @@ export class Vegetation {
   }
   /** Grows one cell in slices; yields so the caller can spread the work over frames. */
   private *make(i: number, j: number): Generator<void, Cell> {
-    const S = Vegetation.CELL, den = this.stage.q.grassDensity, r = rng((i * 7919 + j * 104729) | 0), G: [Put[], Put[]] = [[], []], F: Record<string, Put[]> = {}, step = 0.56 / Math.sqrt(den), n = Math.floor(S / step), hx = (i + .5) * S, hz = (j + .5) * S, here = <T extends { x: number; z: number; r: number }>(L: T[]) => L.filter(c => Math.hypot(hx - c.x, hz - c.z) < c.r + S * .75), C = here(clear), O = here(later).filter(c => c.on);
+    const S = Vegetation.CELL, den = this.stage.q.grassDensity, r = rng((i * 7919 + j * 104729) | 0), G: [Put[], Put[]] = [[], []], F: Record<string, Put[]> = {}, step = 0.56 / Math.sqrt(den), n = Math.floor(S / step), hx = (i + .5) * S, hz = (j + .5) * S, here = <T extends { x: number; z: number; r: number }>(L: T[]) => L.filter(c => Math.hypot(hx - c.x, hz - c.z) < c.r + S * .75), C = here(clear), O = [...here(later).filter(c => c.on), ...here(cover)];
     for (let a = 0; a < n; a++, yield) for (let b = 0; b < n; b++) {
       const x = i * S + (a + r()) * step, z = j * S + (b + r()) * step; if (C.some(c => Math.hypot(x - c.x, z - c.z) < c.r - .2) || O.some(q => Math.hypot(x - q.x, z - q.z) < q.r - .8)) continue; const g = groundAtXZ(x, z); if (g.path > 0.4 || g.soil > 0.42 || g.edge < 3) continue; const y = heightAt(x, z); if (y < 3 || slope(x, z) > 0.75) continue;
       const m = noise2(x * 0.09, z * 0.09, 60), t = grassTint(g.macro), v = 0.92 + r() * 0.3, h = (0.72 + 0.5 * clamp(m + 0.5) + r() * 0.3) * (1 - 0.55 * smooth(0.05, 0.4, g.path));

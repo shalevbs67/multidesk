@@ -13,9 +13,11 @@ export class Stroll {
   constructor(private g: Game) {}
   get on() { return !!this.goal; }
   stop() { this.goal = null; this.path = []; }
+  /** The line of sight through a point of the screen. */
+  sight(x: number, y: number): { from: Vector3; dir: Vector3; p?: Vector3 } { const s = this.g.stage, c = s.canvas, M = s.camera.getViewMatrix(true).multiply(s.camera.getProjectionMatrix()).invert(), at = (z: number) => Vector3.TransformCoordinates(V3(x / c.clientWidth * 2 - 1, 1 - y / c.clientHeight * 2, z), M), from = at(0); return { from, dir: at(.5).subtract(from).normalize() }; }
   /** Where a touch on the screen meets the world. */
   pick(x: number, y: number, far = 90): { p: Vector3; dir: Vector3; from: Vector3 } | null {
-    const s = this.g.stage, c = s.canvas, M = s.camera.getViewMatrix(true).multiply(s.camera.getProjectionMatrix()).invert(), at = (z: number) => Vector3.TransformCoordinates(V3(x / c.clientWidth * 2 - 1, 1 - y / c.clientHeight * 2, z), M), o = at(0), d = at(.5).subtract(o).normalize(), C = this.g.world.col; let was = 0; for (let u = .4; u < far; u += u < 12 ? .18 : .45) { const px = o.x + d.x * u, py = o.y + d.y * u, pz = o.z + d.z * u; if (py <= C.ground(px, pz, py + .3, 0)) { let a = was, b = u; for (let i = 0; i < 6; i++) { const m = (a + b) / 2, qx = o.x + d.x * m, qy = o.y + d.y * m, qz = o.z + d.z * m; if (qy <= C.ground(qx, qz, qy + .3, 0)) b = m; else a = m; } return { p: V3(o.x + d.x * b, o.y + d.y * b, o.z + d.z * b), dir: d, from: o }; } was = u; } return null;
+    const { from: o, dir: d } = this.sight(x, y), C = this.g.world.col; let was = 0; for (let u = .4; u < far; u += u < 12 ? .18 : .45) { const px = o.x + d.x * u, py = o.y + d.y * u, pz = o.z + d.z * u; if (py <= C.ground(px, pz, py + .3, 0)) { let a = was, b = u; for (let i = 0; i < 6; i++) { const m = (a + b) / 2, qx = o.x + d.x * m, qy = o.y + d.y * m, qz = o.z + d.z * m; if (qy <= C.ground(qx, qz, qy + .3, 0)) b = m; else a = m; } return { p: V3(o.x + d.x * b, o.y + d.y * b, o.z + d.z * b), dir: d, from: o }; } was = u; } return null;
   }
   private can = (x: number, z: number, y: number): number | null => { const C = this.g.world.col, h = C.ground(x, z, y, .55); if (h - y > .6 || y - h > 1.1 || h < -60 || waterLevel(x, z) - h > .9) return null; return C.resolve({ x, y: h + .12, z }, .36, 1.6) ? null : h; };
   /** A finger touched the world. */
