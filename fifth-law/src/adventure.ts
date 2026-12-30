@@ -63,6 +63,8 @@ export class Adventure {
   /** The suit that is worn, by its short name. */
   get suit() { return this.j.s.on.suit?.slice(5) ?? null; }
   private fit() { const s = this.suit, P = this.g.player; P.suit = { jumps: s === 'wind' ? 1 : 0, fall: s === 'wind' ? .55 : 1, glide: s === 'wind' ? 1.25 : 1, swim: s === 'tide' ? 1.9 : 1 }; this.g.caster.warm = s === 'ember'; }
+  /** The wardrobe: a whole look at once, or the present look kept for later. */
+  fits(i: number, keep: boolean) { if (keep) this.j.keepFit(i); else if (this.j.wearFit(i)) this.dress(); this.g.audio.play(keep ? 'ui' : 'gift'); }
   wear(id: string, again = false) { if (!again || this.j.s.on.hand !== id) this.j.wear(id); this.dress(again); } get fighting() { return !!this.foe; } reach(s?: number) { this.reachOut(s); }
   ready(k: string, s: number) { if ((this.cool[k] ?? -1e9) > G.time) return false; this.cool[k] = G.time + s; return true; }
   /** Large titles wait for each other, so a reward never hides the quest that brought it. */
@@ -75,7 +77,7 @@ export class Adventure {
   hit(d: SpellDef, p: Vector3, r: number) {
     const g = this.g, f = d.family; this.impact(f, p, r); this.front.hit(f, p, r); if (g.log.at('chimes') && f === 'air') for (const i of this.loot.chime(p.add(V3(0, 4.6, 0)), 4.8)) { g.audio.play('bell', p); g.event('chime', 'c' + i); } this.notes(this.loot.touch(p, r, f).flatMap(k => (this.front.settle.touched(k) ? [] : this.j.emit('cast', k)))); if (f === 'fire' || f === 'earth') this.smash(p, r * .8);
     const s = this.sky?.hit(f, p, r); if (s) { g.audio.play('gift', p); g.cam.shake(.5); g.event('spire', s); } if (this.aqua && this.j.stage && f === 'water' && Vector3.Distance(this.aqua.pos, p) < r + 4) this.care('water');
-    const id = this.combos.hit(f, p); if (id) { const c = this.j.combo(id); g.ui.toast(t(`combo.${id}.name`), t(c.first ? 'combo.fresh' : `combo.${id}.desc`)); this.notes(c.notes); g.caster.energy = Math.min(100, g.caster.energy + 14); this.hold = .07; }
+    const id = this.combos.hit(f, p); if (id) { const c = this.j.combo(id, [this.front.s.day, Math.round(p.x), Math.round(p.z)]); g.ui.toast(t(`combo.${id}.name`), t(c.first ? 'combo.fresh' : `combo.${id}.desc`)); this.notes(c.notes); g.caster.energy = Math.min(100, g.caster.energy + 14); this.hold = .07; }
   }
   /** The moment of contact: one bright ring, a rising body of the element and light on everything near. */
   private impact(f: Family, p: Vector3, r: number) { const w = this.g.world, fx = w.fx, y = w.col.ground(p.x, p.z, p.y + 1.5, 1.5) + .08, c = p.add(V3(0, .5, 0)), R = Math.random, dim = .35 + .65 * G.sunCol.y; w.ambient.lights.push({ p: c.add(V3(0, 1, 0)), r: r * 3, c: TONE[f][0].map(v => v * 1.2) }); G.gust[0] = p.x; G.gust[1] = p.z; G.gust[2] = .5; G.gust[3] = 1; if (f === 'air') { for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283, s = 7 + R() * 5; fx.emit({ p: V3(p.x + Math.cos(a) * .6, y + .15 + R() * .4, p.z + Math.sin(a) * .6), v: V3(Math.cos(a) * s - Math.sin(a) * 3, .5 + R() * 2.4, Math.sin(a) * s + Math.cos(a) * 3), life: .9 + R() * .8, s0: .1, s1: i % 3 ? 1.1 : .1, c: i % 3 ? [.8 * dim, .95 * dim, dim] : [1.1, .7, .95], a: i % 3 ? .2 : .95, spr: i % 3 ? Spr.Puff : Spr.Petal, drag: 1.6, turb: 3, spin: 5 }); } for (let i = 0; i < 2; i++) fx.emit({ p: V3(p.x, y, p.z), life: .7 + i * .25, s0: .5, s1: 6 + i * 2.5, c: [.8, 1.2, 1.3], a: .8, add: 1, spr: Spr.Ring, flat: true }); return; }
