@@ -15,7 +15,8 @@ import { Wildlife } from './wildlife';
 import { Loom } from './weave';
 import { Fishing } from './fishing';
 import { CABIN, Ship } from './ship';
-import { Garden, Town } from './town';
+import { Garden } from './garden';
+import { Town } from './town';
 import { Meetings } from './meetings';
 import { Settlement } from '../town/settlement';
 import { Life } from '../life';
@@ -49,7 +50,7 @@ export class Frontier {
   s: FrontState = newFront(); pack!: Pack; horses = new Horses(this); wild = new Wildlife(this); loom: Loom; fish: Fishing; ship = new Ship(this); garden = new Garden(this); town = new Town(this); meet = new Meetings(this); settle = new Settlement(this); life = new Life(this); verd = new Verdania(this); works = new Works(this); pocket = new PocketHouse(this); visits = new Visiting(this); dinner = new Dinner(this); emblem = new Emblems(this); digging = new Digging(this); crews = new Crews(this); kin = new TwinTowns(this); yard = new HomeYard(this); craft = new Craft(this); haul = new Haul(this); supply = new Supply(this); play = new Play(this); brood = new Nursery(this); land = new Estate(this); agenda = new Agenda(this); parts!: Pack; on = false; boost = 0; race: unknown = null; private hour = -1; private cool: Record<string, number> = {}; private wet = 0; private deep: Mesh[] = []; private swam = { hero: 0, dragon: 0 }; private shaking = 0; private school: { m: Mesh; a: number; r: number; y: number; s: number }[] = []; private big: Promise<void> | null = null;
   constructor(public g: Game) { this.loom = new Loom(this); this.fish = new Fishing(this); }
   /** Keeps trees and stones off everything that will be built here. */
-  static reserve() { Settlement.reserve(); Life.reserve(); Verdania.reserve(); Works.reserve(); Crews.reserve(); TwinTowns.reserve(); HomeYard.reserve(); Haul.reserve(); Supply.reserve(); Nursery.reserve(); Digging.reserve(); const S = SITES; clear.push({ x: S.stable.x, z: S.stable.z, r: 7.5 }, { x: S.glass.x, z: S.glass.z, r: 6.5 }, { x: S.dock.x, z: S.dock.z, r: 6 }, { x: S.beds.x, z: S.beds.z, r: 5 }, ...S.market.map(([x, z]) => ({ x, z, r: 8 })), ...S.rails.map(([x, z]) => ({ x, z, r: 2.6 }))); }
+  static reserve() { Settlement.reserve(); Life.reserve(); Verdania.reserve(); Works.reserve(); Crews.reserve(); TwinTowns.reserve(); HomeYard.reserve(); Haul.reserve(); Supply.reserve(); Nursery.reserve(); Digging.reserve(); Garden.reserve(); const S = SITES; clear.push({ x: S.stable.x, z: S.stable.z, r: 7.5 }, { x: S.glass.x, z: S.glass.z, r: 6.5 }, { x: S.dock.x, z: S.dock.z, r: 6 }, ...S.market.map(([x, z]) => ({ x, z, r: 8 })), ...S.rails.map(([x, z]) => ({ x, z, r: 2.6 }))); }
   load() { return this.big ??= (async () => { const g = this.g, st = g.stage, [a, b, c] = await Promise.all([loadModel(st, 'frontier.glb', null), loadModel(st, 'ship.glb', null), loadModel(st, 'craft.glb', null)]); this.pack = new Pack(st, a); this.parts = new Pack(st, c); this.ship.build(new Pack(st, b)); this.fish.build(); this.garden.build(); this.lake(); await this.works.loadPack(); await this.horses.load(); await this.wild.load(); await this.town.load(); await this.meet.load(); await this.settle.load(); await this.life.load(); this.works.load(); this.yard.load(this.parts); this.craft.load(this.parts); this.emblem.load(); this.digging.walls(); await this.pocket.load(); await this.crews.load(); await this.land.load(); this.on = true; this.sync(); await this.verd.load(); this.verd.sync(); await this.kin.load(); })(); }
   /** Land, races, carts and decisions; begins empty in an older save. */
   get more(): More { return this.s.more ??= newMore(); }

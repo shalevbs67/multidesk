@@ -26,3 +26,6 @@ describe('the open world in a save', () => {
   it('accepts older journeys and drops only a damaged open world', () => { const old = newJourney(); expect(old.front).toBeUndefined(); expect(validJourney(old)).toBe(true); expect(validFront(newFront())).toBe(true); const j = new Journey({ ...newJourney(), shards: 44, front: { ...newFront(), beds: 'x' } as any }); expect(j.s.front).toBeUndefined(); expect(j.s.shards).toBe(44); });
   it('refuses broken pieces', () => { const f = newFront(); for (const bad of [{ day: NaN }, { horses: [{}] }, { weaves: [{ e: 9, p: [1, 2, 3, 4, 5, 6], dome: false }] }, { weaves: [{ e: 1, p: [1, 2], dome: false }] }, { ship: [1, 2] }, { fish: { a: 'x' } }]) expect(validFront({ ...f, ...bad }), JSON.stringify(bad)).toBe(false); });
 });
+describe('the great garden', () => {
+  it('has twelve beds, sixteen plants, and opens a save that knew four', () => { expect(PLANTS.length).toBe(16); const s = newJourney(); s.front = newFront(); expect(s.front.beds.length).toBe(12); s.front.beds = [{ plant: 'sun', h: 6 }, { plant: 'berry', h: 14 }, { plant: null, h: 0 }, { plant: 'pumpkin', h: 12 }]; expect(new Journey(structuredClone(s)).s.front?.beds[1]).toEqual({ plant: 'berry', h: 14 }); });
+});

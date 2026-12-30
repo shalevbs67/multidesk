@@ -1,9 +1,10 @@
+import { GREAT } from './garden';
 import type { Family } from './spells';
 /** Horses, fish, gardens, feasts and the rest of the open world. Pure data: names live in the dictionary under the same ids. */
 export const COATS: [number, number, number][] = [[1, 1, 1], [1.45, 1.42, 1.45], [.55, .5, .52], [1.35, .88, .55], [.8, .9, 1.25], [1.5, 1.28, .92]];
 export const COAT_IDS = ['chestnut', 'snow', 'night', 'copper', 'mist', 'cream'] as const, HORSE_NAMES = ['dawn', 'storm', 'honey', 'comet', 'willow', 'echo'] as const, HORSE_MAX = 3;
 export const SITES = {
-  stable: { x: -34, z: -14, ry: 0 }, glass: { x: 32, z: 24, ry: Math.PI }, dock: { x: 22, z: -26, ry: .6 }, beds: { x: -40, z: 10 }, pier: { x: -59.4, z: -150, ry: Math.PI / 2 },
+  stable: { x: -34, z: -14, ry: 0 }, glass: { x: 32, z: 24, ry: Math.PI }, dock: { x: 22, z: -26, ry: .6 }, beds: { x: GREAT.x, z: GREAT.z }, pier: { x: -59.4, z: -150, ry: Math.PI / 2 },
   rails: [[-3.4, -20.6, .15], [24.2, 13.6, .32]] as [number, number, number][],
   market: [[2, -32, 10], [-58, -30, 6.7], [110, -42, 12.5]] as [number, number, number][],
 };
@@ -19,7 +20,8 @@ export const biting = (o: { night: boolean; deep: boolean; lake: boolean; lure: 
 export const pickFish = (o: Parameters<typeof biting>[0], r: number) => { const L = biting(o), w = (f: Fish) => f.odds * (f.legend && o.lure ? 6 : 1), all = L.reduce((s, f) => s + w(f), 0); let k = r * all; for (const f of L) if ((k -= w(f)) <= 0) return f; return L[0]; };
 /** Garden plants: hours of game time until ripe. */
 export interface Plant { id: string; hours: number; seed: number; pay: number; nectar?: number; lure?: number; scale: number }
-export const PLANTS: Plant[] = [{ id: 'sun', hours: 10, seed: 0, pay: 6, scale: 1 }, { id: 'berry', hours: 14, seed: 0, pay: 2, nectar: 2, scale: 1 }, { id: 'pumpkin', hours: 20, seed: 4, pay: 14, scale: 1 }, { id: 'lily', hours: 24, seed: 6, pay: 4, lure: 2, scale: 1 }];
+export const PLANTS: Plant[] = [{ id: 'sun', hours: 10, seed: 0, pay: 6, scale: 1 }, { id: 'berry', hours: 14, seed: 0, pay: 2, nectar: 2, scale: 1 }, { id: 'pumpkin', hours: 20, seed: 4, pay: 14, scale: 1 }, { id: 'lily', hours: 24, seed: 6, pay: 4, lure: 2, scale: 1 },
+  ...([['poppy', 6, 0, 4], ['tulip', 8, 0, 5], ['lavender', 12, 0, 3, 1], ['straw', 9, 1, 8], ['corn', 14, 2, 12], ['rose', 16, 3, 14], ['hydrangea', 18, 3, 16], ['melon', 22, 5, 21], ['shroom', 15, 4, 6, 0, 1], ['bell', 20, 5, 2, 3], ['star', 26, 8, 12, 0, 2], ['dragon', 30, 8, 16, 3]] as [string, number, number, number, number?, number?][]).map(([id, hours, seed, pay, nectar, lure]) => ({ id, hours, seed, pay, nectar, lure, scale: 1 }))];
 export const plant = (id: string | null) => PLANTS.find(p => p.id === id);
 export const FEASTS = ['lights', 'harvest', 'winds', 'dragons'] as const, FEAST_EVERY = 4, FEAST_COST = 30;
 /** Which feast falls on a day; a founder may also call one. */
