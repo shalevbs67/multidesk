@@ -57,7 +57,8 @@ export function drop(c: Crews) { const w = c.work; if (!w) return 0; const p = p
 /** Another place for something that stands, or for the work under way: a third of the hours again, no new materials. */
 export function move(c: Crews, id: string, at: Spot) { const p = project(id); if (p.fixed) return false; if (c.work?.id === id) { c.work.at = at; if (c.work.begun) c.work.left = Math.min(p.hours, c.work.left + p.hours / 3); return true; } if (!(id in c.built) || c.work) return false; delete c.built[id]; c.work = { id, at, left: p.hours / 3, begun: true, paused: false, wait: 0 }; return true; }
 /** Taken down for good; half the wood returns. It may be built again. */
-export function remove(c: Crews, id: string) { if (!(id in c.built) || Object.keys(c.built).some(b => project(b).after === id)) return false; if (id === 'slip' && c.ships.length) return false; delete c.built[id]; c.stock.wood = Math.min(room(c), c.stock.wood + Math.floor(project(id).wood / 2)); return true; }
+/** Takes a building down. The one that went up last gives back all of its wood, an older one half. */
+export function remove(c: Crews, id: string) { if (!(id in c.built) || Object.keys(c.built).some(b => project(b).after === id)) return false; if (id === 'slip' && c.ships.length) return false; const L = Object.keys(c.built), last = L[L.length - 1] === id; delete c.built[id]; c.stock.wood = Math.min(room(c), c.stock.wood + (last ? project(id).wood : Math.floor(project(id).wood / 2))); return true; }
 // ---------------------------------------------------------------- ships
 export const nextHull = (c: Crews): Hull | null => (c.built.slip && !c.ships.some(s => s.state === 'build') ? HULLS.find(h => !c.ships.some(s => s.id === h.id)) ?? null : null);
 export const hullWood = (c: Crews, h: Hull) => Math.ceil(h.wood * thrift(c, 'yard'));

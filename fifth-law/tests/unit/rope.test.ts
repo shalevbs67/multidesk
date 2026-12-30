@@ -1,0 +1,12 @@
+import { describe, expect, it } from 'vitest';
+import { haul, leash, LOOSE, newLoad, sag, validTies } from '../../src/quests/rope';
+import { kindOf } from '../../src/quests/craft';
+const flat = () => 0, deep = () => -100;
+describe('ropes', () => {
+  it('a hanging weight swings and comes to rest under the knot', () => { const q = newLoad(3, 6, 0); q.on = false; let far = 0; for (let i = 0; i < 2400; i++) { haul(q, 0, 10, 0, 5, 0, 1 / 60, deep); far = Math.min(far, q.x); expect(Math.hypot(q.x, q.y - 10, q.z)).toBeLessThan(5.3); } expect(far).toBeLessThan(-1); expect(Math.abs(q.x)).toBeLessThan(.4); expect(q.y).toBeCloseTo(5, 0); });
+  it('a load is dragged behind whoever walks and stops when they stop', () => { const q = newLoad(0, 0, 0); for (let i = 0; i < 600; i++) haul(q, 0, 1, i / 60 * 3, 4, .5, 1 / 60, flat); expect(q.z).toBeGreaterThan(24); expect(q.z).toBeLessThan(28); expect(q.y).toBe(0); expect(q.on).toBe(true); for (let i = 0; i < 180; i++) haul(q, 0, 1, 30, 4, .5, 1 / 60, flat); const z = q.z; for (let i = 0; i < 60; i++) haul(q, 0, 1, 30, 4, .5, 1 / 60, flat); expect(Math.abs(q.z - z)).toBeLessThan(.02); });
+  it('never explodes, whatever the frame time', () => { for (const dt of [1 / 120, 1 / 30, 1 / 12]) { const q = newLoad(0, 0, 0); for (let i = 0; i < 400; i++) { haul(q, Math.sin(i * .3) * 9, 8 + Math.cos(i * .2) * 6, i * .1, 6.5, .8, dt, flat); expect(Number.isFinite(q.x + q.y + q.z)).toBe(true); expect(Math.hypot(q.vx, q.vy, q.vz)).toBeLessThan(160); } } });
+  it('a leash stops at its length and takes only the outward speed', () => { const p = { x: 8, y: 0, z: 0 }, v = { x: 5, y: 0, z: 2 }; expect(leash(p, v, [0, 1, 0], 6, 1)).toBe(true); expect(Math.hypot(p.x, p.z)).toBeCloseTo(6); expect(v.x).toBeCloseTo(0); expect(v.z).toBeCloseTo(2); expect(leash({ x: 1, y: 0, z: 0 }, v, [0, 1, 0], 6, 1)).toBe(false); });
+  it('sags when slack and is straight when tight', () => { const a = sag([0, 5, 0], [6, 5, 0], 9, 8), b = sag([0, 5, 0], [6, 5, 0], 6, 8); expect(a[4][1]).toBeLessThan(4); expect(b[4][1]).toBeCloseTo(5); expect(a.length).toBe(9); });
+  it('keeps only sound knots, and every loose thing exists', () => { expect(validTies([{ a: 'hero', b: [1, 2, 3, 4, 5, 0], len: 4 }])).toBe(true); for (const bad of [[{ a: 'king', b: 'hero', len: 3 }], [{ a: 'hero', b: 'h1', len: -1 }], Array(5).fill({ a: 'hero', b: 'h1', len: 3 }), {}]) expect(validTies(bad)).toBe(false); for (const id of LOOSE) expect(kindOf(id), id).toBeGreaterThanOrEqual(0); });
+});

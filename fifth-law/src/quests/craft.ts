@@ -1,13 +1,14 @@
+import { type Tie, validTies } from './rope';
 import { CRAFT_MAX, type Draft, DRAFTS, joins, type Piece, PIECES, TONES } from '../data/craft';
 /** What the founder has built with the building box. Pure logic, saved inside the open world. Turns are steps of fifteen degrees. */
 export interface Set { k: number; x: number; y: number; z: number; r: number; c: number }
 /** Saved small: piece, x, y, z in units of five centimetres, turn, tone. */
 export type Row6 = [number, number, number, number, number, number];
-export interface Craft { p: Row6[] }
+export interface Craft { p: Row6[]; /** ropes */ t?: Tie[] }
 export const newCraft = (): Craft => ({ p: [] }); export const TURN = Math.PI / 12, U = 20;
 export const kindOf = (id: string) => PIECES.findIndex(p => p.id === id), pieceOf = (s: { k: number }): Piece => PIECES[s.k];
 export const pack1 = (s: Set): Row6 => [s.k, Math.round(s.x * U), Math.round(s.y * U), Math.round(s.z * U), mod(s.r, 24), s.c], open1 = (q: Row6): Set => ({ k: q[0], x: q[1] / U, y: q[2] / U, z: q[3] / U, r: q[4], c: q[5] });
-export const validCraft = (c: any): c is Craft => !!c && Array.isArray(c.p) && c.p.length <= CRAFT_MAX && c.p.every((q: any) => Array.isArray(q) && q.length === 6 && q.every((v: any) => Number.isInteger(v)) && q[0] >= 0 && q[0] < PIECES.length && Math.abs(q[1]) < 4e4 && Math.abs(q[2]) < 1e4 && Math.abs(q[3]) < 4e4 && q[4] >= 0 && q[4] < 24 && q[5] >= 0 && q[5] < TONES.length);
+export const validCraft = (c: any): c is Craft => !!c && (c.t === undefined || validTies(c.t)) && Array.isArray(c.p) && c.p.length <= CRAFT_MAX && c.p.every((q: any) => Array.isArray(q) && q.length === 6 && q.every((v: any) => Number.isInteger(v)) && q[0] >= 0 && q[0] < PIECES.length && Math.abs(q[1]) < 4e4 && Math.abs(q[2]) < 1e4 && Math.abs(q[3]) < 4e4 && q[4] >= 0 && q[4] < 24 && q[5] >= 0 && q[5] < TONES.length);
 export const mod = (v: number, n: number) => ((Math.round(v) % n) + n) % n;
 /** From a piece's own space to the world, and back. */
 export const out = (s: { x: number; z: number; r: number }, u: number, v: number): [number, number] => { const a = s.r * TURN, q = Math.sin(a), c = Math.cos(a); return [s.x + u * c + v * q, s.z - u * q + v * c]; };

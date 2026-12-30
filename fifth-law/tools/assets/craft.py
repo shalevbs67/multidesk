@@ -161,6 +161,7 @@ def y_shell():
     o=[]
     for i in range(7): a=i*.9;o.append(sheet(lambda u,v,a=a:[np.sin(a+(u-.5)*.75)*.23*(1-.15*v),.02+.22*v*(1-.7*abs(u-.5)),np.cos(a+(u-.5)*.75)*.23*(1-.15*v)],4,4,'#ffffff',True))
     return join(o)
+def y_rope(): return join([tube([(-1,0,0),(1,0,0)],.13,7,'#c9a266',d=CLOTH)]+[tube([(x,.10*np.cos(x*9+k*2.09),.10*np.sin(x*9+k*2.09)) for x in np.linspace(-1,1,14)],.06,4,'#e0bd82',d=CLOTH) for k in range(3)])
 def y_beams():
     """a bundle of roof beams, tied for the rope"""
     seed(1203);return join([box((-.42+.28*(i%4),.16+.27*(i//4),U(-.12,.12)),(.13,.125,1.9),.025,col=pick(OAK),d=WOOD) for i in range(8)]+[tube([(-.62,0,z),(.62,0,z),(.62,.60,z),(-.62,.60,z)],.03,5,RP,closed=True,d=CLOTH) for z in(-1.1,1.1)]+[tube(curve([(0,.6,z),(0,1.25,z*.5),(0,1.7,0)],8),.028,5,RP,d=CLOTH) for z in(-1.1,1.1)]+[hoop(.13,.035,GOLD,0).tf((0,1.80,0),rot('x',90))])
