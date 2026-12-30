@@ -3,6 +3,7 @@ import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Frontier } from '../frontier';
 import type { Spot } from '../data/crews';
 import { AREAS_MAX, type Design, design, type Kind, SEEDS, SHAPES, WILD_MAX, WILD_R, type Zone, ZONES } from '../data/land';
+import { living } from '../quests/visits';
 import { type Area, area, cancel, choices, current, help, type Land as State, lacks, mark, newLand, order, pass, plotAt, plotId, plots, raze, release, seat, shift, splitId, type Tell, vacant, yields } from '../quests/land';
 import { give, room, speed } from '../quests/crews';
 import type { Stranger } from '../data/settle';
@@ -155,7 +156,7 @@ export class Estate {
   /** What to do with one plot. */
   async plot(a: Area, i: number): Promise<boolean> {
     const g = this.g, s = this.s, id = plotId(a.id, i), h = a.lots[i], n = s.todo.findIndex(q => q.a === a.id && q.i === i); if (vacant(s, a, i)) return this.build(a, i);
-    if (h && !h.left && n < 0) { const d = design(h.k), k = await g.ui.choose(t(`land.build.${h.k}.name`), t(`land.build.${h.k}.do`), [{ id: 'move', icon: 'home', name: t('land.menu.wheels'), desc: d.row ? t('land.tooBig') : this.wheels.state(), off: !!d.row || !!s.move }, { id: 'raze', icon: 'close', name: t('crew.remove'), desc: t('land.razeDo') }], t('crew.back')); if (k === 'move') return this.wheels.to(id); if (k !== 'raze') return false; const r = raze(s, id); if (!r) return false; this.stockUp(r.wood, 0); this.clear(id); this.dress(a); g.audio.play('earth_rise'); this.save(); return false; }
+    if (h && !h.left && n < 0) { const d = design(h.k), k = await g.ui.choose(t(`land.build.${h.k}.name`), d.flats ? t('land.lived', { n: living(this.f.visits.s, id).length, all: d.flats }) : t(`land.build.${h.k}.do`), [{ id: 'move', icon: 'home', name: t('land.menu.wheels'), desc: d.row ? t('land.tooBig') : this.wheels.state(), off: !!d.row || !!s.move }, { id: 'raze', icon: 'close', name: t('crew.remove'), desc: t('land.razeDo') }], t('crew.back')); if (k === 'move') return this.wheels.to(id); if (k !== 'raze') return false; const r = raze(s, id); if (!r) return false; this.stockUp(r.wood, 0); this.clear(id); this.dress(a); g.audio.play('earth_rise'); this.save(); return false; }
     if (n >= 0) return this.step(n); return false;
   }
   private stockUp(wood: number, stone: number) { const c = this.f.crews.s; c.stock.wood = Math.min(room(c), c.stock.wood + wood); this.c.s.mine.ore[0] = Math.min(60, this.c.s.mine.ore[0] + stone); }

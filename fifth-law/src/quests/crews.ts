@@ -1,4 +1,5 @@
-import { AWAY, BREAKS, cornerSpots, FINDS, FREIGHT, type Freight, type Give, GROUND, GROVE, GROW, HULLS, type Hull, LAMPS, NOOKS, PROJECTS, project, type Project, QUARRELS, STOCK_BIG, STOCK_MAX, STOCKS, type Stock, type Spot, TEAMS, team } from '../data/crews';
+import { AWAY, BREAKS, cornerSpots, FINDS, FREIGHT, type Freight, type Give, GROUND, GROVE, GROW, HULLS, type Hull, LAMPS, NOOKS, PROJECTS, project, type Project, QUARRELS, STOCK_BIG, STOCK_MAX, STOCKS, type Stock, type Spot, TEAMS, type Team, team } from '../data/crews';
+import { tenant } from '../data/land';
 /** Everybody's useful part in the village. One optional block of the save. The teams go on by themselves; the founder may change anything at any time, and nothing is ever lost. */
 export interface Work { id: string; at: Spot | null; /** hours left; not begun while something is missing */ left: number; begun: boolean; paused: boolean; /** hours since the last question */ wait: number }
 export interface Sail { id: string; state: 'build' | 'home' | 'sea'; left: number; begun: boolean; load: Freight }
@@ -17,8 +18,9 @@ export const validCrews = (c: any): c is Crews => obj(c) && obj(c.way) && Object
   && Array.isArray(c.trip) && c.trip.every((x: any) => obj(x) && ['explore', 'trader'].includes(x.kind) && typeof x.way === 'string' && pos(x.left)) && Array.isArray(c.finds) && c.finds.every((f: any) => FINDS.some(q => q.id === f)) && strs(c.seen) && (c.quarrel === null || (obj(c.quarrel) && pos(c.quarrel.n) && c.quarrel.n < QUARRELS && num(c.quarrel.day))) && num(c.said) && num(c.day) && Array.isArray(c.log) && c.log.every((l: any) => obj(l) && num(l.d) && typeof l.k === 'string')
   && (c.yard === undefined || (Array.isArray(c.yard) && c.yard.every((y: any) => obj(y) && typeof y.id === 'string' && (y.at === null || spot(y.at)))));
 // ---------------------------------------------------------------- people
+const fits = (t: Team, id: string) => !!t.fit?.includes(id) || tenant(id)?.team === t.id;
 /** The team of a townsperson or newcomer. */
-export function teamOf(c: Crews, id: string): string { if (c.who[id]) return c.who[id]; const l = TEAMS.find(t => t.lead === id) ?? TEAMS.find(t => t.fit?.includes(id)); if (l) return l.id; let n = 0; for (const q of id) n = (n * 31 + q.charCodeAt(0)) >>> 0; return TEAMS[n % TEAMS.length].id; }
+export function teamOf(c: Crews, id: string): string { if (c.who[id]) return c.who[id]; const l = TEAMS.find(t => t.lead === id) ?? TEAMS.find(t => fits(t, id)); if (l) return l.id; let n = 0; for (const q of id) n = (n * 31 + q.charCodeAt(0)) >>> 0; return TEAMS[n % TEAMS.length].id; }
 export const LEADS = TEAMS.flatMap(t => (t.lead ? [t.lead] : []));
 export const members = (c: Crews, id: string, folk: readonly string[]) => [...LEADS, ...folk].filter(p => teamOf(c, p) === id);
 /** Hands at work: members, and the people who came with the team's own building. */
@@ -30,7 +32,7 @@ export const setWay = (c: Crews, id: string, i: number) => { c.way[id] = i; if (
 export const setTeam = (c: Crews, who: string, id: string) => { if (tm(id)) c.who[who] = id; };
 export const pause = (c: Crews, id: string) => { const i = c.rest.indexOf(id); if (i < 0) c.rest.push(id); else c.rest.splice(i, 1); return i < 0; };
 /** A useful part for somebody new: by gift, by what is missing, or by heart. Three ideas, best first. */
-export function suggest(c: Crews, who: string, folk: readonly string[]): string[] { const w = way(c, 'welcome').id, fit = TEAMS.filter(t => t.fit?.includes(who)).map(t => t.id), low = TEAMS.map(t => t.id).filter(id => id !== 'mine').sort((a, b) => hands(c, a, folk) - hands(c, b, folk)), L = w === 'need' ? [...low.slice(0, 2), ...fit, ...low] : [...fit, ...low]; return [...new Set(L)].slice(0, 3); }
+export function suggest(c: Crews, who: string, folk: readonly string[]): string[] { const w = way(c, 'welcome').id, fit = TEAMS.filter(t => fits(t, who)).map(t => t.id), low = TEAMS.map(t => t.id).filter(id => id !== 'mine').sort((a, b) => hands(c, a, folk) - hands(c, b, folk)), L = w === 'need' ? [...low.slice(0, 2), ...fit, ...low] : [...fit, ...low]; return [...new Set(L)].slice(0, 3); }
 // ---------------------------------------------------------------- the store
 export const room = (c: Crews) => (c.built.store ? STOCK_BIG : STOCK_MAX);
 export function give(c: Crews, g: Give, n = 1) { for (const k of STOCKS) if (g[k]) c.stock[k] = Math.min(room(c), c.stock[k] + g[k]! * n); for (const k of ['shards', 'nectar', 'lure'] as const) if (g[k]) c.gifts[k] = Math.min(k === 'shards' ? 120 : 12, c.gifts[k] + g[k]! * n); return (g.stone ?? 0) * n; }

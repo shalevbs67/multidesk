@@ -5,7 +5,7 @@ import type { Npc } from '../characters/npc';
 import type { Add, Task } from './settlement';
 import { LOTS } from '../data/settle';
 import { GATE_IN, HEART_MAX, HOME_LOTS, type Party, STOPS, WALK } from '../data/visits';
-import { arrive, atGate, GIFT_COST, greet, head, hearts, homeless, kind, type Kindness, kindToday, level, movein, newVisits, options, part, plots, settleAt, shown, type Visits } from '../quests/visits';
+import { arrivals, arrive, atGate, flats, living, spread, GIFT_COST, greet, head, hearts, homeless, kind, type Kindness, kindToday, level, movein, newVisits, options, part, plots, settleAt, shown, type Visits } from '../quests/visits';
 import { stands } from '../quests/settle';
 import { DEN } from '../world/house';
 import { heightAt } from '../world/layout';
@@ -14,6 +14,10 @@ import { Spr } from '../rendering/fx';
 import { V3 } from '../core/math';
 import { lines, t } from '../localization/he';
 import { ACT } from './folk';
+import { area, homes, isPlot, plotAt, splitId } from '../quests/land';
+import { design, TENANTS } from '../data/land';
+import { teamOf } from '../quests/crews';
+import { team } from '../data/crews';
 /** The kind of room each land feels at home in. */
 const ROOM: Record<string, string> = { verdania: 'wood', solmara: 'hearth', aquarion: 'shell', frostveil: 'hearth', aetheria: 'shell', titanis: 'wood', drakoria: 'hearth' };
 const R = Math.random, KEYS = ['visit0', 'visit1', 'visit2'];
@@ -33,12 +37,23 @@ export class Visiting {
   task(): Task | null { const p = this.party, h = this.s.host; if (!p) return null; const to = STOPS.find(x => x.id === h?.to), w = this.where!; return { id: 'visit', title: t('visit.title', { land: this.land(p.id) }), text: !h ? t('visit.gate') : to ? t('visit.to', { place: t('visit.stop.' + to.id) }) : t('visit.ask'), n: h?.stops.length ?? 0, of: WALK, at: to ? V3(to.x, heightAt(to.x, to.z) + 2.4, to.z) : w.add(V3(0, 2.4, 0)) }; }
   marks() { const w = this.party ? this.where : null; return w ? [{ x: w.x, z: w.z, k: 'flag' }] : []; }
   // ---------------------------------------------------------------- doors
-  private door(lot: string) { const L = LOTS[lot], d = (L.solid[0][3] ?? 3) + 1.15; return V3(L.x + Math.sin(L.ry) * d, heightAt(L.x, L.z), L.z + Math.cos(L.ry) * d); }
-  lot(id: string) { const l = this.s.homes[id]; return l && stands(this.c.s, l) ? l : null; }
+  private door(lot: string, u = 0) { const L = this.site(lot)!, d = L.door + 1.15 + (Math.abs(u) > 5 ? 3.2 : 0), x = L.x + Math.sin(L.ry) * d + u * Math.cos(L.ry), z = L.z + Math.cos(L.ry) * d - u * Math.sin(L.ry); return V3(x, heightAt(L.x, L.z), z); }
+  lot(id: string) { const l = this.s.homes[id]; return l && (isPlot(l) ? this.site(l) : stands(this.c.s, l)) ? l : null; }
+  /** Where a home is: its middle, the way its door looks, how far the door is, and half the width of its front. */
+  site(lot: string): { x: number; z: number; ry: number; door: number; wide: number } | null { if (!isPlot(lot)) { const L = LOTS[lot]; return { x: L.x, z: L.z, ry: L.ry, door: L.solid[0][3] ?? 3, wide: 2.7 }; } const S = this.f.land.s, [n, i] = splitId(lot), a = area(S, n), h = a?.lots[i]; if (!a || !h || h.left || S.move?.what === lot) return null; const [x, z, ry] = plotAt(a, i), d = design(h.k); return { x, z, ry, door: d.door ?? 3, wide: d.row ? 14 : 2.7 }; }
+  /** Where a resident spends the time in front of the house. */
+  yard(id: string, lot: string): [number, number, number] | null { const L = this.site(lot); if (!L) return null; const O = living(this.s, lot), i = Math.max(0, O.indexOf(id)), u = L.wide > 5 ? ((i * 5) % 11 - 5) * 2.4 : this.c.s.folk.indexOf(id) % 2 ? 2.7 : -2.7, v = L.wide > 5 ? 5.9 + (i % 3) * .7 : 5.6; return [L.x + u * Math.cos(L.ry) + v * Math.sin(L.ry), L.z - u * Math.sin(L.ry) + v * Math.cos(L.ry), L.ry + .2 + (L.wide > 5 ? (i % 5 - 2) * .5 : 0)]; }
+  /** A house was taken elsewhere: the families go with it. */
+  follow(from: string, to: string) { for (const id of living(this.s, from)) this.s.homes[id] = to; this.pots.get(from)?.forEach(m => this.f.life.drop(m)); this.pots.delete(from); }
   offers(p: Vector3, add: Add) {
     if (!this.c.open || this.busy) return; const P = this.party, n = this.pair; if (P && !this.bye) for (const q of n) { const d = Math.hypot(q.pos.x - p.x, q.pos.z - p.z); if (d < 3 && !this.s.host?.to) { add(.2 + d * .1, t(this.s.host ? 'visit.next' : 'visit.greet', { land: this.land(P.id) }), () => void (this.s.host ? this.lead() : this.hello())); break; } }
-    if (G.hour < 7 || G.hour > 22) return; for (const lot of HOME_LOTS) { if (!stands(this.c.s, lot) || this.f.land.wheels.what === lot) continue; const q = this.door(lot); if (Math.hypot(p.x - q.x, p.z - q.z) > 2 || Math.abs(p.y - q.y) > 3) continue; const L = this.c.s.folk.filter(id => this.s.homes[id] === lot), who = L.find(id => !kindToday(this.s, id, this.c.day)) ?? L[0]; if (who) add(.8, t('visit.knock', { name: this.c.name(who) }), () => { this.g.audio.play('thud', q, .5); const o = q.clone(); o.x += Math.sin(LOTS[lot].ry) * .4; o.z += Math.cos(LOTS[lot].ry) * .4; void this.g.adv.enterDen(who, o, LOTS[lot].ry); }); break; }
+    if (G.hour < 7 || G.hour > 22) return; for (const lot of [...HOME_LOTS.filter(l => stands(this.c.s, l) && this.f.land.wheels.what !== l), ...homes(this.f.land.s).map(h => h.id)]) {
+      const S = this.site(lot); if (!S || Math.hypot(p.x - S.x, p.z - S.z) > 22) continue; const q = (S.wide > 5 ? [0, -13.4, 13.4] : [0]).map(u => this.door(lot, u)).find(q => Math.hypot(p.x - q.x, p.z - q.z) < 2 && Math.abs(p.y - q.y) < 3); if (!q) continue; const L = this.c.s.folk.filter(id => this.s.homes[id] === lot), who = L.find(id => !kindToday(this.s, id, this.c.day)) ?? L[0], o = q.clone(); o.x += Math.sin(S.ry) * .4; o.z += Math.cos(S.ry) * .4;
+      const go = (id: string) => { this.g.audio.play('thud', q, .5); void this.g.adv.enterDen(id, o, S.ry); }; if (L.length > 1) add(.8, t('visit.doors', { n: L.length }), () => void this.doors(L, go)); else if (who) add(.8, t('visit.knock', { name: this.c.name(who) }), () => go(who)); break;
+    }
   }
+  /** Many families behind one front: whose door? */
+  private async doors(L: string[], go: (id: string) => void) { this.busy = true; let k: string | null = null; try { k = await this.g.ui.choose(t('visit.whose'), t('visit.whoseSub', { n: L.length }), L.map(id => ({ id, icon: kindToday(this.s, id, this.c.day) ? 'check' : team(teamOf(this.f.crews.s, id)).icon, name: this.c.name(id), desc: t('visit.hearts', { n: hearts(this.s, id), all: HEART_MAX }) })), t('matter.later')); } finally { this.busy = false; } if (k) go(k); }
   // ---------------------------------------------------------------- a guest at home
   /** The neighbour is in, or the founder has left again. */
   home(id: string | null) { const F = this.c.folk; if (this.met) { F.free('~' + this.met); this.met = null; } if (!id) return; const w = this.c.person(id); if (!w) return; F.free('~' + id); const n = F.who('~' + id, w, DEN.x + 1.6, DEN.z - .4, .2); if (!n) return; n.pos.y = DEN.y; n.post = { x: DEN.x + 1.6, z: DEN.z - .4, face: .3 }; this.met = id; }
@@ -52,13 +67,15 @@ export class Visiting {
     } finally { this.busy = false; }
   }
   /** Friends plant flowers on both sides of their door. */
-  private bloom() { for (const id of this.c.s.folk) { const lot = this.lot(id); if (!lot || this.pots.has(lot) || hearts(this.s, id) < 3) continue; const L = LOTS[lot], q = this.door(lot), s = Math.sin(L.ry), c = Math.cos(L.ry); this.pots.set(lot, [-1.7, 1.7].map(u => this.f.life.put('planter', q.x + u * c - s * .5, q.z - u * s - c * .5, L.ry, { pack: this.g.world.packs.town, s: .8, far: 90, wave: true }))); } }
+  private bloom() { for (const id of this.c.s.folk) { const lot = this.lot(id); if (!lot || this.pots.has(lot) || this.site(lot)!.wide > 5 || hearts(this.s, id) < 3) continue; const L = this.site(lot)!, q = this.door(lot), s = Math.sin(L.ry), c = Math.cos(L.ry); this.pots.set(lot, [-1.7, 1.7].map(u => this.f.life.put('planter', q.x + u * c - s * .5, q.z - u * s - c * .5, L.ry, { pack: this.g.world.packs.town, s: .8, far: 90, wave: true }))); } }
   // ---------------------------------------------------------------- a new home
   private async settle(id: string) {
-    const c = this.c, g = this.g, L = plots(this.s, c.s), name = c.name(id); this.busy = true; try {
-      if (!L.length) { settleAt(this.s, c.s, id); g.ui.toast(t('visit.shares', { name })); return; } const k = await g.ui.choose(t('visit.where', { name }), t('visit.whereSub'), L.map(a => ({ id: a.lot, icon: ({ heart: 'home', green: 'leaf', edge: 'horse' })[a.id], name: t(`visit.area.${a.id}.name`), desc: t(`visit.area.${a.id}.desc`) })), t('visit.self')), lot = settleAt(this.s, c.s, id, L.find(a => a.lot === k)?.lot ?? L[0].lot); if (lot) c.work(lot); g.adv.say(name, t('visit.builds'), 'gift'); void g.saveTo('auto', true);
+    const c = this.c, g = this.g, F = flats(this.s, this.f.land.s), L = plots(this.s, c.s), name = c.name(id); this.busy = true; try {
+      if (!L.length && !F.length) { settleAt(this.s, c.s, id); g.ui.toast(t('visit.shares', { name })); return; } const k = await g.ui.choose(t('visit.where', { name }), t('visit.whereSub'), [...(F.length ? [{ id: F[0], icon: 'home', name: t('visit.flat'), desc: t('visit.flatDo', { n: F.length }) }] : []), ...L.map(a => ({ id: a.lot, icon: ({ heart: 'home', green: 'leaf', edge: 'horse' })[a.id], name: t(`visit.area.${a.id}.name`), desc: t(`visit.area.${a.id}.desc`) }))], t('visit.self')), lot = settleAt(this.s, c.s, id, k ?? L[0]?.lot ?? F[0]); if (lot) c.work(lot); g.adv.say(name, t(lot ? 'visit.builds' : 'visit.moved'), 'gift'); void g.saveTo('auto', true);
     } finally { this.busy = false; }
   }
+  /** Flats fill up: first whoever shares a house, then new families, a few each day. */
+  private newcomers() { const c = this.c, L = this.f.land.s, g = this.g, S = spread(this.s, c.s, L); if (S.length) { g.adv.say(t('visit.flatTitle'), t('visit.spread', { n: S.length }), 'gift'); void g.saveTo('auto', true); return; } if (G.hour < 8 || G.hour > 18) return; const N = arrivals(this.s, c.s, L, c.day); if (!N.length) return; g.adv.say(t('visit.tenants', { n: L.came }), N.map(id => c.name(id)).join(', '), 'gift'); if (L.came === TENANTS.length) c.deed(2); void g.saveTo('auto', true); }
   // ---------------------------------------------------------------- the walk
   private async talk(L: readonly string[], i = 0) { const n = this.pair[i] ?? this.pair[0]; if (n) await this.c.chat(n, t('visit.folk.' + this.party!.two[i].id), L); }
   private async hello() { const p = this.party; if (!p || this.busy) return; this.busy = true; try { await this.talk(lines(`visit.${p.id}.hello`)); if (!greet(this.s, this.c.day)) return; this.c.track = 'visit'; } finally { this.busy = false; } await this.lead(); }
@@ -73,7 +90,7 @@ export class Visiting {
   }
   update(dt: number, sky: boolean) {
     if (!this.c.open || sky) return; const c = this.c, g = this.g, P = g.player, p = P.pos, v = this.s, free = P.state === 'foot' && !g.busy && !g.ui.talking && !g.ui.choosing && !this.busy;
-    if (free && (this.wait -= dt) < 0) { this.wait = 1.5; movein(v, c.s); this.bloom(); const id = homeless(v, c.s); if (id && Math.hypot(p.x, p.z) < 190) { void this.settle(id); return; } }
+    if (free && (this.wait -= dt) < 0) { this.wait = 1.5; movein(v, c.s); this.newcomers(); this.bloom(); const id = homeless(v, c.s); if (id && Math.hypot(p.x, p.z) < 190) { void this.settle(id); return; } }
     if (this.bye) { this.bye.t += dt; const L = this.pair; L.forEach((n, i) => { n.post = { x: GATE_IN.x - 4 - i * 1.6, z: GATE_IN.z - 22, speed: 2.4 }; if (this.bye!.t < 2.2) n.body.overlay = { pose: ACT.cheer(this.bye!.t, i), w: 1, rate: 8 }; else if (n.body.overlay) n.body.overlay = { ...n.body.overlay, w: 0, rate: 5 }; }); if (!L.length || (this.bye.t > 9 && L.every(n => !c.seen(n.pos) || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > 40)) || this.bye.t > 40) { this.bye = null; KEYS.forEach(k => c.folk.free(k)); } return; }
     const who = this.party; if (!who) { if (!this.busy) KEYS.forEach(k => c.folk.free(k)); return; } const h = v.host, near = c.near(GATE_IN.x, GATE_IN.z, 85), inTown = Math.hypot(p.x, p.z) < 200; if (!h && this.told !== who.id + v.n && inTown && free) { this.told = who.id + v.n; g.ui.toast(t('visit.come', { land: this.land(who.id) })); g.audio.play('horn', undefined, .3); } if (!h && !near) { KEYS.forEach(k => c.folk.free(k)); return; } if (h && !inTown) return;
     const L = this.guests(who).map((q, i) => { const old = c.folk.get(KEYS[i]), a = P.yaw + Math.PI + [-.5, .5, 0][i], n = c.folk.who(KEYS[i], q, h ? p.x + Math.sin(a) * 3 : GATE_IN.x + [0, 1.5, -1.4][i], h ? p.z + Math.cos(a) * 3 : GATE_IN.z + i * .5, .46); if (n && !old && !h) n.post = { x: n.pos.x, z: n.pos.z, face: .46 }; return n; }); if (!L[0]) return; if (this.mood && (this.mood.t += dt) > 3.4) this.mood = null;

@@ -1,4 +1,6 @@
 import type { Give, Spot } from './crews';
+import type { Dye } from './settle';
+import type { Family } from './spells';
 import type { Job } from './crews';
 /** Land the founder prepares: its shapes, what each quarter is for, and what may be built there. Pure data; names live in the dictionary under the same ids. */
 export type Zone = 'homes' | 'trade' | 'work' | 'food' | 'park'; export const ZONES: Zone[] = ['homes', 'trade', 'work', 'food', 'park'];
@@ -36,7 +38,16 @@ export const design = (id: string) => DESIGNS.find(d => d.id === id)!;
 /** Names a street may carry. The words are in the dictionary. */
 export const STREETS = 24;
 /** Trades of the families who move into the big house: a useful part for everyone, from the first morning. */
-export const TENANTS = 30;
+export interface Tenant { id: string; woman: boolean; f: Family; dye: Dye; team: string }
+export const TENANTS: Tenant[] = ([
+  ['build', true, 'fire', [1.50, .67, .67]], ['forest', false, 'earth', [.52, 1.15, .70]], ['carters', true, 'earth', [.62, .36, .80]], ['store', false, 'earth', [1.50, 1.40, .67]], ['roads', false, 'earth', [.52, 1.04, 1.15]],
+  ['fish', true, 'water', [.80, .36, .60]], ['herbs', true, 'water', [.88, 1.50, .67]], ['joiner', false, 'earth', [.55, .52, 1.15]], ['inn', true, 'fire', [.80, .51, .36]], ['paths', false, 'earth', [.67, 1.50, 1.19]],
+  ['mine', true, 'earth', [1.10, .52, 1.15]], ['bees', false, 'air', [.71, .80, .36]], ['wear', true, 'air', [.67, 1.08, 1.50]], ['dock', false, 'water', [1.15, .52, .65]], ['fixer', true, 'fire', [.36, .80, .40]],
+  ['lamps', false, 'fire', [.99, .67, 1.50]], ['yard', true, 'water', [1.15, .94, .52]], ['decor', false, 'water', [.36, .80, .78]], ['train', true, 'air', [1.50, .67, 1.29]], ['groom', false, 'air', [.80, 1.15, .52]],
+  ['drake', true, 'fire', [.36, .43, .80]], ['berth', false, 'water', [1.50, .78, .67]], ['trader', true, 'earth', [.52, 1.15, .79]], ['hosts', false, 'air', [.68, .36, .80]], ['ideas', true, 'air', [1.49, 1.50, .67]],
+  ['scout', false, 'air', [.52, .96, 1.15]], ['explore', true, 'water', [.80, .36, .54]], ['welcome', false, 'fire', [.77, 1.50, .67]], ['peace', true, 'water', [.63, .52, 1.15]], ['feast', false, 'fire', [.80, .57, .36]],
+] as [string, boolean, Family, Dye][]).map(([team, woman, f, dye], i) => ({ id: 'n_' + i, woman, f, dye, team }));
+export const tenant = (id: string) => TENANTS.find(q => q.id === id); /** most families in one day */ export const MOVE_IN = 3;
 /** Good places the scouts already know: x, z and heading. Each is looked at again before it is offered. */
 export const SEEDS: Record<Kind, Spot[]> = {
   row: [[-50, 70, -2.916], [-120, 60, -3.591], [40, -120, .97], [-90, -150, 1.411], [60, -130, .855], [-140, -160, .109], [-110, -160, -2.754], [60, -160, -2.358], [80, -140, 1.143], [-80, -180, 1.018], [40, -170, -1.566], [-100, -130, 3.078], [70, -190, -1.117], [-140, -130, -3.035], [-70, -200, 1.18]],
