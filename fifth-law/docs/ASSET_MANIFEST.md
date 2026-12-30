@@ -16,8 +16,10 @@
 | aquaris.glb | 2362 | 93,640 | 4 | 53 | `dragon.py` |
 | beaver.glb | 432 | 17,274 | 2 | 30 | `beasts.py` |
 | bird.glb | 580 | 18,838 | 2 | 16 | `birds.py` |
+| craft.glb | 1664 | 56,171 | 77 | אין | `humanoid.py` |
 | crew.glb | 5400 | 192,079 | 49 | אין | `humanoid.py` |
 | deep.glb | 2179 | 54,560 | 11 | אין | `humanoid.py` |
+| dig.glb | 783 | 28,600 | 24 | אין | `humanoid.py` |
 | engineer.glb | 1736 | 69,599 | 2 | 26 | `humanoid.py` |
 | extras.glb | 1212 | 36,688 | 20 | אין | `extras.py` |
 | fox.glb | 1191 | 47,871 | 2 | 13 | `fox.py` |
@@ -31,6 +33,7 @@
 | home.glb | 2177 | 71,307 | 1 | אין | `humanoid.py` |
 | horse.glb | 1148 | 45,398 | 4 | 30 | `beasts.py` |
 | kin.glb | 3489 | 117,803 | 46 | אין | `humanoid.py` |
+| land.glb | 8227 | 276,890 | 46 | אין | `humanoid.py` |
 | landmarks.glb | 2033 | 73,690 | 5 | אין | `props.py` |
 | life.glb | 2993 | 109,763 | 31 | אין | `life.py` |
 | longneck.glb | 931 | 34,531 | 2 | 30 | `humanoid.py` |
@@ -60,13 +63,14 @@
 | wares.glb | 1965 | 71,798 | 30 | אין | `humanoid.py` |
 | wolf.glb | 948 | 36,053 | 2 | 30 | `beasts.py` |
 
-סך הכול 3,558,639 משולשים בקבצים, לפני שכפול מופעים בעולם.
+סך הכול 3,920,300 משולשים בקבצים, לפני שכפול מופעים בעולם.
 
 ## תמונות
 
 | קובץ | גודל (KB) | רזולוציה | שימוש |
 |---|---:|---|---|
 | assets/aetherion.webp | 151 | 960×720 | דיוקן בחלון היצור, צולם מתוך המשחק |
+| assets/craft.webp | 221 | 1120×784 | טקסטורה |
 | assets/tex/clouds.webp | 46 | 1024×1024 | טקסטורה |
 | assets/tex/detail.webp | 34 | 512×512 | טקסטורה |
 | assets/tex/grass.webp | 57 | 512×512 | טקסטורה |

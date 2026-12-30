@@ -47,6 +47,8 @@ export const ACT = {
   push: (k: number) => pose({ sx: .24, nx: -.10, aLsw: .62, aRsw: .62, aLab: .14, aRab: .14, aLel: .22 + .03 * Math.sin(k * 8), aRel: .22 - .03 * Math.sin(k * 8), cL: 1.7, cR: 1.7 }),
   fish: (k: number, s: number) => { const u = Math.sin(k * .7 + s), j = Math.max(0, Math.sin(k * .33 + s * 2) - .9) * 8; return pose({ sx: .04 - .1 * j, nx: .12, ny: .1 * u, aRsw: 1.05 + .5 * j, aRab: .1, aRel: .75, wR: .15 * u + .5 * j, cR: 1.7, aLsw: .8 + .3 * j, aLab: .05, aLel: 1, cL: 1.4, fLz: .1, fRz: -.08, brow: .2 }); },
   row: (k: number) => { const u = Math.sin(k * 2.1), v = Math.cos(k * 2.1); return pose({ sx: .12 + .36 * u, nx: -.1 - .15 * u, iL: 1, iR: 1, Lx: .26, Rx: .26, Ly: -.14 + .06 * v, Ry: -.14 + .06 * v, Lz: .30 + .14 * u, Rz: .30 + .14 * u, uL: .8, uR: .8, cL: 1.7, cR: 1.7 }); },
+  /** on one knee, one hand at work on the ground */
+  kneel: (k: number, on: number) => { const u = Math.sin(k * 7) * on; return pose({ hy: -.40, sx: .46, sy: -.08 * u, nx: .26, aRsw: .98 + .12 * u, aRab: .12 + .10 * u, aRel: .42, cR: 1.5, aLsw: .62, aLab: .12, aLel: 1.1, cL: .6, fLz: .26, fRz: -.24 }); },
   eat: (k: number, s: number) => { const c = (k * .23 + s * .31) % 1, u = c < .5 ? Math.sin(c / .5 * Math.PI) : 0; return pose({ sx: .12 + .06 * u, nx: .16 - .06 * u, aRsw: .75 + .55 * u, aRab: .16, aRel: 1.0 + 1.15 * u, wR: .2 * u, cR: 1.3, aLsw: .72, aLab: .14, aLel: 1.05, cL: .8 }); },
   cheers: (k: number) => pose({ sx: -.03, nx: -.06, aRsw: 1.55 + .05 * Math.sin(k * 2.4), aRab: .08, aRel: .55, cR: 1.4, aLsw: .6, aLab: .14, aLel: 1.0, cL: .7, brow: .5 }),
   ride: () => pose({ sx: .10, nx: .02, iL: 1, iR: 1, Lx: .12, Rx: .12, Ly: -.12, Ry: -.12, Lz: .34, Rz: .34, uL: 1, uR: 1, cL: 1, cR: 1 }),

@@ -18,6 +18,7 @@ export interface Host { /** a garden thing from the bag, or the planning table (
 /** One line of a choice window. */
 import { notebookPage, pages } from './notebook';
 import { FITS } from '../quests/journey';
+import { field, type Field, type FieldOptions } from './field';
 import { studioPanel, type StudioOptions } from './studio';
 export interface Row { /** opens a new part of the list */ head?: string; id: string; icon?: string; name: string; desc?: string; tag?: string; off?: boolean; on?: boolean; /** takes the whole width */ wide?: boolean }
 export interface Find { title: string; hint: string; text: string; none: string; chips: { id: string; name: string }[]; find: (text: string, kind: string | null) => Row[] }
@@ -76,6 +77,8 @@ export class Ui {
     for (const c of o.chips) { const x = el('button', 'btn chip', c.name); x.dataset.id = 'k-' + c.id; x.setAttribute('aria-pressed', 'false'); x.onclick = () => { kind = kind === c.id ? null : c.id; for (const y of chips.children) y.setAttribute('aria-pressed', String((y as HTMLElement).dataset.id === 'k-' + kind)); fill(); }; chips.append(x); }
     i.oninput = fill; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); (L.querySelector('button') as HTMLElement | null)?.focus(); } }; const c = el('button', 'btn', t('menu.close')); c.onclick = () => end(null); b.append(box, chips, L, c); fill(); this.winEl.replaceChildren(b); this.winEl.hidden = false; if (!this.root.classList.contains('touch')) i.focus({ preventScroll: true });
   }); }
+  /** Work in the open world with one finger: brushing sand, fitting bones. over is called once, however it ends. */
+  field(o: FieldOptions, over: () => void): Field { this.asking = true; this.back = document.activeElement; let done = false; const end = () => { if (done) return; done = true; this.shut = null; this.winEl.classList.remove('bare'); this.root.classList.remove('studying'); this.endAsk(); over(); }; this.shut = end; const F = field(o, end); this.winEl.classList.add('bare'); this.root.classList.add('studying'); this.winEl.replaceChildren(F.el); this.winEl.hidden = false; (o.keys ? F.el : F.el.querySelector('button') as HTMLElement).focus({ preventScroll: true }); return F; }
   /** The dragon workshop: a panel at the side, with the dragon in full view beside it. Resolves true when the work is kept. */
   studio(o: StudioOptions) { return new Promise<boolean>(done => { this.asking = true; this.back = document.activeElement; const end = (v: boolean) => { this.shut = null; this.winEl.classList.remove('side'); this.root.classList.remove('studying'); this.endAsk(); done(v); }; this.shut = () => end(false); const p = studioPanel(o, end, () => this.host.sound('ui')); this.winEl.classList.add('side'); this.root.classList.add('studying'); this.winEl.replaceChildren(p); this.winEl.hidden = false; (p.querySelector('button') as HTMLElement).focus({ preventScroll: true }); }); }
   private shut: (() => void) | null = null; get choosing() { return this.asking && !this.live; } /** the living map is open and the world goes on behind it */ live = false;
