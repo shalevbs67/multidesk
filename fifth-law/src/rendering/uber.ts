@@ -18,7 +18,7 @@ class FLDefines extends MaterialDefines { FL_PROP = false; FL_CHAR = false; FL_I
  *  Rides on StandardMaterial so skinning, instancing and cascaded shadows come from the engine. */
 export class FLPlugin extends MaterialPluginBase {
   constructor(mat: StandardMaterial, public kind: Kind, private tex: BaseTexture[], private wave: boolean, decal: FLPlugin['decal'] = null, private ghost = false) { super(mat, 'FL', 90, new FLDefines() as any, false, false); this.decal = decal; this._pluginManager._addPlugin(this); this._enable(true); }
-  /** a painted sign on a dragon: 16 by 12 cells laid over the resting body */ decal: { tex: BaseTexture; c: number[] } | null = null;
+  /** a painted sign on a dragon: 16 by 12 cells laid over the resting body; on props, a whole painted cloth */ decal: { tex: BaseTexture; c: number[] } | null = null;
   getClassName() { return 'FLPlugin'; }
   isCompatible(l: ShaderLanguage) { return l === ShaderLanguage.GLSL; }
   prepareDefinesBeforeAttributes(d: any) { d._needUVs = true; d.FL_PROP = this.kind === 'prop'; d.FL_CHAR = this.kind === 'char'; d.FL_INK = this.kind === 'ink'; d.FL_TERRAIN = this.kind === 'terrain'; d.FL_LEAF = this.kind === 'leaf'; d.FL_GRASS = this.kind === 'grass'; d.FL_WAVE = this.wave; d.FL_DECAL = !!this.decal; d.FL_GHOST = this.ghost; }
@@ -107,6 +107,9 @@ k*=0.4+0.6*(flAmbS.rgb+flSunCol.rgb*0.35);float f=min(1.0-exp(-pow(dist*flFog.x,
 float shd=clamp(diffuseBase.r,0.0,1.0);vec3 N=flN,L=flSun.xyz,V=viewDirectionW;vec3 alb;float ao=1.0,emi=0.0,met=0.0,wrap=0.0,trans=0.0,rimK=1.0,gls=0.0;
 #ifdef FL_PROP
 alb=sq(vC.rgb)*vIC.rgb;ao=vC.a;emi=vX.x;met=vX.y;float li=floor(vX.w*15.9375+0.5)-1.0;vec3 rn=normalize(vRN);float tone=0.5;
+#ifdef FL_DECAL
+alb=sq(texture2D(t_decal,vX.xy).rgb)*vIC.rgb;emi=0.10;met=0.0;if(dot(N,V)<0.0)N=-N;
+#endif
 if(li>=0.0&&li<12.0){
  if(vM.x>-900.0){vec3 a=texture(t_mats,vec3(vM,li)).rgb;tone=li<0.5?mix(0.5,a.z,0.62):li<2.5&&li>1.5?mix(0.56,a.z,0.45):a.z;vec2 q=(a.xy-0.502)*2.0;vec3 e1=dFdx(vPositionW),e2=dFdy(vPositionW);vec2 u1=dFdx(vM),u2=dFdy(vM);vec3 r1=cross(e2,N),r2=cross(N,e1);vec3 T=r1*u1.x+r2*u2.x,U=r1*u1.y+r2*u2.y;float m=inversesqrt(max(max(dot(T,T),dot(U,U)),1e-12));N=normalize(N+(li<0.5?0.7:1.15)*m*(T*q.x+U*q.y));}
  else{vec3 on=rn;vec3 rp=vR*max(1.0,vS*0.45);tone=flRelief(rp,on,li,li==6.0?0.115:0.42,li==6.0?1.5:1.1);if(li==6.0){tone=mix(tone,texture(t_mats,vec3(rp.xy*0.37+rp.z*0.21,li)).z,0.35);}vec3 T2=cross(vT0,vT1);N=normalize(vT0*on.x+vT1*on.y+T2*on.z);}

@@ -3,6 +3,7 @@ import type { Frontier } from '../frontier';
 import { ASKS } from '../data/ask';
 import { TEAMS, TABLE } from '../data/crews';
 import { BOARD, COURT, LOTS } from '../data/settle';
+import { POLES } from '../data/emblem';
 import { YARD } from '../data/more';
 import { LIFE } from '../data/life';
 import { PLACES } from '../data/world';
@@ -34,7 +35,7 @@ export class Asking {
     if (k === 'place') { const p = PLACES.find(q => q.id === v); return p ? (p.y ? V3(p.x, p.y + 8, p.z) : this.on(p.x, p.z)) : null; } if (k === 'lot') return stands(f.settle.s, v) ? this.on(LOTS[v].x, LOTS[v].z) : null; if (k === 'made') { const q = f.crews.s.built[v]; return q ? this.on(q[0], q[1]) : null; }
     if (k === 'team') { const T = TEAMS.find(q => q.id === v)!, q = T.at ? f.crews.s.built[T.at] : null; return v === 'mine' ? this.spot('lot:mine') : q ? this.on(q[0], q[1]) : T.lead ? this.spot('npc:' + T.lead) : null; }
     if (k === 'live') { const q = this.live(v); return q ? this.on(q.x, q.z) : null; } if (k === 'work') return f.supply.works().find(w => w.id === v)?.at ?? null; if (k === 'ship') return f.ship.owned ? this.on(f.ship.pos.x, f.ship.pos.z) : null;
-    const P: Record<string, [number, number]> = { table: [TABLE[0], TABLE[1]], board: [BOARD.x, BOARD.z], court: [COURT.x, COURT.z], carts: [YARD.x, YARD.z], port: [LIFE.jetty.x, LIFE.jetty.z] }, q = P[k]; return q ? this.on(...q) : null;
+    const P: Record<string, [number, number]> = { table: [TABLE[0], TABLE[1]], board: [BOARD.x, BOARD.z], court: [COURT.x, COURT.z], carts: [YARD.x, YARD.z], port: [LIFE.jetty.x, LIFE.jetty.z], flag: [POLES.e.x, POLES.e.z] }, q = P[k]; return q ? this.on(...q) : null;
   }
   /** What is known now: written answers, and everything and everyone with a place in the world. */
   private known(): Known[] {

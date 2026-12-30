@@ -14,6 +14,8 @@ const face = (x: number, z: number, tx = 0, tz = 0) => Math.atan2(tx - x, tz - z
 /** Ground plans of the houses, for the living map. */
 export const footprints: { x: number; z: number; ry: number; w: number; d: number; k: string }[] = [];
 /** Places the settlement, the founder's home, the farm and the landmarks, with matching colliders. */
+/** The hanging banners of the first town; they look to the middle of the square. */
+export const BANNERS = [[5.2, 16.4], [-5.2, 16.4], [7.2, 27.4], [-7.2, 27.4], [17.4, 7.2], [-17.2, 7.4], [-96 + 4, 7], [110, 26]] as const;
 export function buildSettlement(v: Pack, w: Pack, l: Pack, home: Pack, mat: StandardMaterial, wave: StandardMaterial, col: Collision): Placed {
   const P: Record<string, Put[]> = {}, put = (k: string, x: number, z: number, ry = 0, s = 1, y = heightAt(x, z)) => { (P[k] ??= []).push({ x, y, z, ry, s }); return y; };
   const lamps: Vector3[] = [], braziers: Vector3[] = [], chimneys: Vector3[] = [], keep = (x: number, z: number, r: number) => clear.push({ x, z, r });
@@ -37,7 +39,7 @@ export function buildSettlement(v: Pack, w: Pack, l: Pack, home: Pack, mat: Stan
   for (const [x, z] of [[-15.6, 14.4], [15.8, 14.6], [-14.6, -15.6], [14.8, -15.8]] as const) { const py = town('planter', x, z); col.circle(x, z, 1.65, py - 1, py + 1); keep(x, z, 1.2); PLANTERS.push([x, z]); }
   for (const [k, x, z] of [['stall_a', -12.4, -8.8], ['stall_b', 13.6, 5.4], ['stall_c', 12.4, -9.6], ['stall_a', -14.2, 3.4], ['stall_a', 10.4, 12.2], ['stall_b', -10.4, 12.4]] as const) { const a = face(x, z), y = put(k, x, z, a); col.box(x, z, 2.1, 1, a, y - 1, y + 3); keep(x, z, 3); }
   for (const [x, z] of [[8.5, 14.8], [-8.5, 14.8], [16.8, 0.5], [-17, -2.6], [8.8, -14.4], [-8.4, -16.4], [4.6, 48], [-4.6, 48], [32, 8.5], [-38, -7.5], [-60, 4.5], [-83, -9.6], [-22, -37], [82, 19.5]] as const) { const a = Math.hypot(x, z) < 18 ? face(x, z) : face(x, z, x * 0.8 + (x > 0 ? 4 : -4), z), y = put('lamp', x, z, a); col.circle(x, z, 0.28, y - 1, y + 3); lamps.push(V3(x + Math.sin(a) * 0.55, y + 2.7, z + Math.cos(a) * 0.55)); }
-  for (const [x, z] of [[5.2, 16.4], [-5.2, 16.4], [7.2, 27.4], [-7.2, 27.4], [17.4, 7.2], [-17.2, 7.4], [-96 + 4, 7], [110, 26]] as const) { const y = put('banner', x, z, face(x, z)); col.circle(x, z, 0.25, y - 1, y + 5); }
+  for (const [x, z] of BANNERS) { const y = put('banner', x, z, face(x, z)); col.circle(x, z, 0.25, y - 1, y + 5); }
   for (const [x, z] of [[8, 19.5], [-9, 19], [18, -4.6], [-18.6, -1]] as const) { const y = put('brazier', x, z); col.circle(x, z, 0.75, y - 1, y + 1.4); braziers.push(V3(x, y + 1.42, z)); keep(x, z, 1.2); }
   for (const [x, z, a] of [[6.6, -3.6, 0], [-6.4, 4.2, 0], [-4, -6.8, 0]] as const) { const f = face(x, z, x * 2, z * 2) + a, y = put('bench', x, z, f); col.box(x, z, 1, 0.35, f, y - 1, y + 0.7); }
   for (const [x, z, a] of [[-9.6, -11.8, .4], [16.6, 3.4, 1.1], [-17.0, 0.4, 2], [18, -13.4, .7], [-66, -57, .2]] as const) { const y = put('crate', x, z, a); col.circle(x, z, 0.75, y - 1, y + 1); }

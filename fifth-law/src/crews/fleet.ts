@@ -32,7 +32,7 @@ export class Fleet {
   private boat(s: Sail): Boat { let b = this.boats.get(s.id); if (!b) this.boats.set(s.id, b = { s, m: null, go: null, yaw: this.yawAt(s.id), roll: 0, last: V3(0, -999, 0), walls: [] }); b.s = s; return b; }
   private show(s: Sail) {
     const b = this.boat(s), h = hull(s.id); this.gone(b); const P = this.c.pack, L = this.c.f.life; if (s.state === 'build') { const [x, z] = this.c.of(SLIP, 0, 3.4); b.m = L.put('s_ribs', x, z, SLIP[2], { pack: P, live: true, far: 260, y: this.wl + 1.1 }); b.m.scaling.set(h.B, h.D, h.L); return; }
-    b.m = L.put(h.mesh, h.berth[0], h.berth[1], h.berth[2], { pack: P, live: true, far: 900, y: this.wl }); b.m.rotationQuaternion = null; b.yaw = h.berth[2]; if (s.state === 'home' && !b.go) this.wall(b); if (s.state === 'sea' && s.id !== 'row' && !b.go) b.m.isVisible = false;
+    b.m = L.put(h.mesh, h.berth[0], h.berth[1], h.berth[2], { pack: P, live: true, far: 900, y: this.wl }); this.c.f.emblem.sail(b.m, h.mesh); b.m.rotationQuaternion = null; b.yaw = h.berth[2]; if (s.state === 'home' && !b.go) this.wall(b); if (s.state === 'sea' && s.id !== 'row' && !b.go) b.m.isVisible = false;
   }
   private wall(b: Boat) { const [r, L] = HULL[b.s.id], [x, z, ry] = hull(b.s.id).berth; if (b.walls.length) return; for (const v of L) b.walls.push(this.g.world.col.circle(x + Math.sin(ry) * v, z + Math.cos(ry) * v, r, this.wl - 5, this.wl + 5)); }
   /** Down the rails and across the lake to her berth. */
