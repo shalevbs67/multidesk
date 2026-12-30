@@ -19,7 +19,7 @@ export class Haul {
   static reserve() { for (const [x, z] of LOADS) later.push({ x, z, r: 5, on: true }); }
   private get day() { return Math.floor((this.f.s.met.haul ?? 0) / 10) === this.f.s.day ? (this.f.s.met.haul ?? 0) % 10 : 0; }
   /** Building sites that could use a load. */
-  private sites(): { id: string; p: Vector3 }[] { return [...this.f.settle.sites, ...this.f.crews.sites].map(l => ({ id: l.id, p: l.m.position })); }
+  private sites(): { id: string; p: Vector3 }[] { return [...this.f.settle.sites, ...this.f.crews.sites, ...this.f.land.sites].map(l => ({ id: l.id, p: l.m.position })); }
   get open() { const f = this.f; return f.on && f.past() && f.settle.open && !f.away() && this.day < A_DAY && this.sites().length > 0; }
   reset() { this.untie(); if (this.m) { this.f.g.stage.uncast(this.m); this.m.dispose(); } this.m = null; this.q = null; this.gone = 0; }
   private lay() { const f = this.f, n = this.f.s.day * 3 + this.day, [x, z] = LOADS[n % 2], roof = n % 3 === 2; this.eye = roof ? 2.1 : 1.8; this.q = newLoad(x, heightAt(x, z), z, n); this.m = f.life.put(roof ? 'y_roof' : 'y_beams', x, z, n, { pack: f.parts, far: 230 }); }
@@ -32,7 +32,7 @@ export class Haul {
   }
   private tie() { const g = this.f.g, q = this.q!; this.tied = true; this.line = new Line(this.f.parts, g.world.mats.prop); g.player.burden = .78; q.vx = q.vz = 0; g.audio.play('ratchet', V3(q.x, q.y, q.z)); g.ui.toast(t('haul.name'), t('haul.on')); }
   private set(id: string | null) {
-    const f = this.f, g = f.g, q = this.q!; this.untie(); g.audio.play('air_gather', V3(q.x, q.y, q.z)); if (!id) { g.ui.toast(t('haul.off')); return; } this.gone = 1e-3; const n = this.day + 1; f.s.met.haul = f.s.day * 10 + n; const C = f.crews.s.work, S = f.settle.s.lots; if (C?.begun && C.id === id) C.left = Math.max(.05, C.left - HOURS); else if (S[id] > 0) S[id] = Math.max(.05, S[id] - HOURS); f.pay(6); g.ui.toast(t('haul.name'), t(n < A_DAY ? 'haul.done' : 'haul.last')); f.settle.track === 'haul' && (f.settle.track = null); void g.saveTo('auto', true);
+    const f = this.f, g = f.g, q = this.q!; this.untie(); g.audio.play('air_gather', V3(q.x, q.y, q.z)); if (!id) { g.ui.toast(t('haul.off')); return; } this.gone = 1e-3; const n = this.day + 1; f.s.met.haul = f.s.day * 10 + n; const C = f.crews.s.work, S = f.settle.s.lots; if (C?.begun && C.id === id) C.left = Math.max(.05, C.left - HOURS); else if (id[0] === 'L') f.land.aid(HOURS); else if (S[id] > 0) S[id] = Math.max(.05, S[id] - HOURS); f.pay(6); g.ui.toast(t('haul.name'), t(n < A_DAY ? 'haul.done' : 'haul.last')); f.settle.track === 'haul' && (f.settle.track = null); void g.saveTo('auto', true);
   }
   task(): Task | null { if (!this.open || !this.q || this.gone) return null; const s = this.site(), p = this.tied && s ? s.p : this.q; return { id: 'haul', title: t('haul.name'), text: t(this.tied ? 'haul.toSite' : 'haul.todo'), n: this.day, of: A_DAY, at: V3(p.x, p.y + 6, p.z) }; }
   get aim() { const s = this.tied ? this.site() : null; return s ? s.p.add(V3(0, 9, 0)) : null; }

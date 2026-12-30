@@ -24,17 +24,20 @@ interface Rider { a: Animal; n: Npc; path: [number, number][]; i: number; dir: n
 const POST: { id: string; model: string; dye: [number, number, number]; coat: number; path: [number, number][] }[] = [
   { id: 'courier', model: 'villager_b', dye: [1.5, .62, .5], coat: 3, path: [[17, 5], [30, 11], [44, 15], [60, 15], [78, 22], [92, 27]] }, { id: 'warden', model: 'villager_a', dye: [.55, .85, 1.35], coat: 4, path: [[-11, -23], [-16, -34], [-34, -52], [-44, -74], [-52, -92], [-60, -118]] }];
 /** Wild herd, the founder's own horses, townspeople on horseback and horses tied in town. */
+const DRAFT = 3;
 export class Horses {
   wild: Wild[] = []; mine: Mine[] = []; riders: Rider[] = []; tied: { a: Animal; t: number }[] = []; private site = 0; private stay = 0; private center = V3(); private kind = 0; private tmp = V3(); /** the horse under the founder */ ride: Mine | null = null; private hop = 0; private said = false;
   constructor(private f: Frontier) {}
   async load() {
-    const g = this.f.g, L = await loadHerd(g.stage, 'horse.glb', 3 + HORSE_MAX + 4), mk = (c: number, scale = SIZE) => { const m = L.shift()!; g.dressUp(m, 1.5); coat(m, COATS[c]); m.root.setEnabled(false); const a = new Animal(g.world, m, 'horse', scale); a.body.onStep = (x, z, v) => { const s = Math.sin(a.yaw), k = Math.cos(a.yaw), p = V3(a.pos.x + x * k + z * s, a.pos.y, a.pos.z - x * s + z * k); g.audio.play(waterLevel(p.x, p.z) > p.y ? 'step_water' : 'hoof', p, clamp(v / 9, .3, 1)); if (v > 7) g.dust(p, 2, .7); }; a.body.onSpray = () => this.f.spray(a.pos.add(V3(0, 1.3, 0)), 4, 1); return a; };
+    const g = this.f.g, L = await loadHerd(g.stage, 'horse.glb', 3 + HORSE_MAX + 4 + DRAFT), mk = (c: number, scale = SIZE) => { const m = L.shift()!; g.dressUp(m, 1.5); coat(m, COATS[c]); m.root.setEnabled(false); const a = new Animal(g.world, m, 'horse', scale); a.body.onStep = (x, z, v) => { const s = Math.sin(a.yaw), k = Math.cos(a.yaw), p = V3(a.pos.x + x * k + z * s, a.pos.y, a.pos.z - x * s + z * k); g.audio.play(waterLevel(p.x, p.z) > p.y ? 'step_water' : 'hoof', p, clamp(v / 9, .3, 1)); if (v > 7) g.dust(p, 2, .7); }; a.body.onSpray = () => this.f.spray(a.pos.add(V3(0, 1.3, 0)), 4, 1); return a; };
     for (let i = 0; i < 3; i++) { const c = [5, 2, 1][i], a = mk(c, SIZE * (i === 1 ? 1.05 : .97)); a.gear(false); a.on = true; this.wild.push({ a, coat: c, trust: 0, t: R() * 4, mode: 'graze', to: V3() }); }
     for (let i = 0; i < HORSE_MAX; i++) this.mine.push({ a: mk(0), duty: 'gone', t: 0, idle: 0 });
     for (const [i, d] of POST.entries()) { const a = mk(d.coat), m = await loadModel(g.stage, d.model + '.glb', null, d.dye); g.dressUp(m, 1); const n = new Npc({ id: d.id, x: d.path[1][0], z: d.path[1][1], face: 0, idle: 0, route: [] }, new Humanoid(m), g.world.col), r: Rider = { a, n, path: d.path, i: 1, dir: 1, wait: 0, sp: i ? 1.8 : 4 }; a.place(d.path[1][0], d.path[1][1], 0); a.on = true; n.seat = () => { const s = V3(); a.seat(s, DOWN * n.body.k); return { pos: s, rot: a.rotation, yaw: a.yaw, speed: a.v }; }; g.npcs.push(n); this.riders.push(r); }
-    SITES.rails.forEach(([x, z, ry], i) => { const a = mk(i ? 0 : 5), s = Math.sin(ry), c = Math.cos(ry); a.place(x - s * 1.55 + c * .2, z - c * 1.55 - s * .2, ry); a.on = true; this.f.g.world.col.circle(a.pos.x - s * .5, a.pos.z - c * .5, .7, a.pos.y - 1, a.pos.y + 2.2); this.tied.push({ a, t: 0 }); });
+    SITES.rails.forEach(([x, z, ry], i) => { const a = mk(i ? 0 : 5), s = Math.sin(ry), c = Math.cos(ry); a.place(x - s * 1.55 + c * .2, z - c * 1.55 - s * .2, ry); a.on = true; this.f.g.world.col.circle(a.pos.x - s * .5, a.pos.z - c * .5, .7, a.pos.y - 1, a.pos.y + 2.2); this.tied.push({ a, t: 0 }); }); for (let i = 0; i < DRAFT; i++) this.draft.push(mk([1, 5, 2][i], SIZE * 1.06));
     this.herd(0); this.sync();
   }
+  /** Strong horses of the teams, kept out of sight until something has to be pulled. Slots from..: whoever asks for them moves them. */
+  draft: Animal[] = []; team(n: number, of: number, f?: (i: number, a: Animal) => void, dt = 0, eye?: Vector3, from = 0) { for (let i = 0; i < of; i++) { const a = this.draft[from + i]; if (!a) continue; if (i >= n || !f) { if (a.on) { a.on = false; a.model.root.setEnabled(false); } continue; } a.on = true; const P = a.body.p; P.turn = P.graze = P.air = P.swim = P.alert = P.rear = P.lie = 0; f(i, a); if (eye) a.draw(dt, eye, 170); } }
   // ---------------------------------------------------------------- owned
   private list() { return this.f.s.horses; }
   name(h: Horse) { return t('horse.names.' + HORSE_NAMES[h.name % HORSE_NAMES.length]); }
@@ -102,5 +105,5 @@ export class Horses {
     for (const r of this.riders) { const a = r.a, q = r.path[r.i], dx = q[0] - a.pos.x, dz = q[1] - a.pos.z, l = Math.hypot(dx, dz), d = Vector3.Distance(a.pos, p), B = a.body.p; if (r.n.talking || (foot && d < 4.4)) { a.go(dt, null, 0, { accel: 4 }); a.look(p.add(V3(0, 1.4, 0))); } else if ((r.wait -= dt) > 0) { a.go(dt, null, 0); B.graze = r.wait < 7 && r.wait > 1.5 ? 1 : 0; a.look(null); } else { B.graze = 0; a.look(null); if (l < 1.6) { r.i += r.dir; if (r.i < 0 || r.i >= r.path.length) { r.dir *= -1; r.i += r.dir * 2; r.wait = 8 + R() * 10; } } a.go(dt, Math.atan2(dx, dz), this.f.race === r ? 9.6 : r.sp, { free: Vector3.DistanceSquared(a.pos, eye) > 1e4 }); } a.draw(dt, eye); }
     this.tied.forEach((q, i) => { const d = Vector3.Distance(q.a.pos, p); q.a.look(d < 7 ? p.add(V3(0, 1.4, 0)) : null); q.a.body.p.graze = d > 5 && Math.sin(G.time * .09 + i * 3) > .3 ? .55 : 0; q.a.go(dt, null, 0); q.a.draw(dt, eye, 70); }); void damp; void this.tmp; void this.kind;
   }
-  get all() { return [...this.wild.map(w => w.a), ...this.mine.map(m => m.a), ...this.riders.map(r => r.a), ...this.tied.map(q => q.a)]; }
+  get all() { return [...this.wild.map(w => w.a), ...this.mine.map(m => m.a), ...this.riders.map(r => r.a), ...this.tied.map(q => q.a), ...this.draft]; }
 }

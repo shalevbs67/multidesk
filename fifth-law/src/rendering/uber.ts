@@ -12,16 +12,16 @@ import { G, MAX_LIGHTS, SKY_GLSL } from './globals';
 
 export type Kind = 'prop' | 'char' | 'ink' | 'terrain' | 'leaf' | 'grass';
 const TEX: Record<Kind, string[]> = { prop: ['mats', 'soil'], char: ['detail'], ink: [], terrain: ['mats', 'grass', 'soil'], leaf: ['leaves'], grass: [] };
-class FLDefines extends MaterialDefines { FL_PROP = false; FL_CHAR = false; FL_INK = false; FL_TERRAIN = false; FL_LEAF = false; FL_GRASS = false; FL_WAVE = false; FL_DECAL = false; }
+class FLDefines extends MaterialDefines { FL_PROP = false; FL_CHAR = false; FL_INK = false; FL_TERRAIN = false; FL_LEAF = false; FL_GRASS = false; FL_WAVE = false; FL_DECAL = false; FL_GHOST = false; }
 
 /** The one surface shader of the game: painted detail + cel ramp + rim + local magic lights + atmosphere.
  *  Rides on StandardMaterial so skinning, instancing and cascaded shadows come from the engine. */
 export class FLPlugin extends MaterialPluginBase {
-  constructor(mat: StandardMaterial, public kind: Kind, private tex: BaseTexture[], private wave: boolean, decal: FLPlugin['decal'] = null) { super(mat, 'FL', 90, new FLDefines() as any, false, false); this.decal = decal; this._pluginManager._addPlugin(this); this._enable(true); }
+  constructor(mat: StandardMaterial, public kind: Kind, private tex: BaseTexture[], private wave: boolean, decal: FLPlugin['decal'] = null, private ghost = false) { super(mat, 'FL', 90, new FLDefines() as any, false, false); this.decal = decal; this._pluginManager._addPlugin(this); this._enable(true); }
   /** a painted sign on a dragon: 16 by 12 cells laid over the resting body */ decal: { tex: BaseTexture; c: number[] } | null = null;
   getClassName() { return 'FLPlugin'; }
   isCompatible(l: ShaderLanguage) { return l === ShaderLanguage.GLSL; }
-  prepareDefinesBeforeAttributes(d: any) { d._needUVs = true; d.FL_PROP = this.kind === 'prop'; d.FL_CHAR = this.kind === 'char'; d.FL_INK = this.kind === 'ink'; d.FL_TERRAIN = this.kind === 'terrain'; d.FL_LEAF = this.kind === 'leaf'; d.FL_GRASS = this.kind === 'grass'; d.FL_WAVE = this.wave; d.FL_DECAL = !!this.decal; }
+  prepareDefinesBeforeAttributes(d: any) { d._needUVs = true; d.FL_PROP = this.kind === 'prop'; d.FL_CHAR = this.kind === 'char'; d.FL_INK = this.kind === 'ink'; d.FL_TERRAIN = this.kind === 'terrain'; d.FL_LEAF = this.kind === 'leaf'; d.FL_GRASS = this.kind === 'grass'; d.FL_WAVE = this.wave; d.FL_DECAL = !!this.decal; d.FL_GHOST = this.ghost; }
   isReadyForSubMesh(_d: MaterialDefines, _s: Scene, _e: AbstractEngine, _m: SubMesh) { return this.tex.every(t => t.isReadyOrNotBlocking()); }
   getSamplers(s: string[]) { TEX[this.kind].forEach(n => s.push('t_' + n)); if (this.decal) s.push('t_decal'); }
   getUniforms() {
@@ -181,7 +181,11 @@ else
 c+=alb*emi*emi*3.4*flFog.w;
 vec3 vd=-V;float dist=length(vEyePosition.xyz-vPositionW);float hf=exp(-max(vPositionW.y-6.0,0.0)*flFog.y);float f=1.0-exp(-pow(dist*flFog.x,1.25)*(0.35+0.65*hf));f=min(f,flFog.z);
 vec3 fc=flSky(normalize(vec3(vd.x,max(vd.y,0.0)*0.6+0.04,vd.z)),flHor.rgb,flZen.rgb,flGlow.rgb,L);c=mix(c,fc,f);
-if(!(dot(c,c)<1e6))c=vec3(0.0);gl_FragColor=vec4(min(c,vec3(4.0)),1.0);}
+if(!(dot(c,c)<1e6))c=vec3(0.0);gl_FragColor=vec4(min(c,vec3(4.0)),1.0);
+#ifdef FL_GHOST
+{float rm=pow(clamp(1.0-abs(dot(N,V)),0.0,1.0),2.0),bd=smoothstep(0.93,1.0,sin(vPositionW.y*5.0-flSun.w*2.2));gl_FragColor=vec4(mix(c,vec3(0.10,0.42,0.80),0.38)+vec3(0.12,0.55,0.95)*(rm*0.55+bd*0.35),clamp(vDiffuseColor.a*(0.75+rm*0.5+bd*0.2),0.0,1.0));}
+#endif
+}
 #endif`,
     };
   }
@@ -189,9 +193,9 @@ if(!(dot(c,c)<1e6))c=vec3(0.0);gl_FragColor=vec4(min(c,vec3(4.0)),1.0);}
 /** The engine asks every surface whether it is ready, every frame. Once it was, nothing has been marked as changed and it is drawn the same way, the answer stands. */
 function quick(m: StandardMaterial) { const ask = m.isReadyForSubMesh.bind(m); m.isReadyForSubMesh = (mesh, sub, inst) => { const d = sub.materialDefines as any, w = (sub as any)._drawWrapper; if (d && !d.isDirty && w?.effect && w._wasPreviouslyReady && w._wasPreviouslyUsingInstances === !!inst) return true; const ok = ask(mesh, sub, inst); if (ok) { w._wasPreviouslyReady = true; w._wasPreviouslyUsingInstances = !!inst; } return ok; }; }
 export type Mats = Record<string, StandardMaterial>;
-export function makeMaterial(scene: Scene, name: string, kind: Kind, tex: Record<string, BaseTexture>, o: { twoSided?: boolean; wave?: boolean; decal?: FLPlugin['decal'] } = {}) {
+export function makeMaterial(scene: Scene, name: string, kind: Kind, tex: Record<string, BaseTexture>, o: { twoSided?: boolean; wave?: boolean; decal?: FLPlugin['decal']; /** see-through, for what is only planned */ ghost?: boolean } = {}) {
   const m = new StandardMaterial(name, scene); m.specularColor.set(0, 0, 0); m.backFaceCulling = !o.twoSided; m.maxSimultaneousLights = 1; m.fogEnabled = false;
   if (kind === 'leaf') { m.diffuseTexture = tex.leaves; m.useAlphaFromDiffuseTexture = false; }
-  new FLPlugin(m, kind, TEX[kind].map(n => tex[n]), !!o.wave, o.decal ?? null); quick(m); return m;
+  new FLPlugin(m, kind, TEX[kind].map(n => tex[n]), !!o.wave, o.decal ?? null, !!o.ghost); if (o.ghost) { m.alpha = .5; m.depthFunction = 515; m.zOffset = -1; } quick(m); return m;
 }
 export const instanceable = (m: AbstractMesh) => { m.isPickable = false; m.doNotSyncBoundingInfo = true; };

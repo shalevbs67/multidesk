@@ -54,6 +54,22 @@ const BROOK_S = spline(BROOK, 5);
 export const brookAt = (x: number, z: number) => (x < -140 || x > -30 || z < -124 || z > -94 ? [1e9, 0, 0] : segd(x, z, BROOK_S)), brookLine = () => BROOK_S;
 /** Off only while the forest is being planted: every tree beside the new water keeps the place it always had. */
 export const shape = { carve: true };
+// ---------------------------------------------------------------- ground the founder has prepared
+/** A level piece of land, or a flight of terraces, in its own directions: u along the street, v towards the low side. lv: height of every step from the high side down; lane: v of the street on each step. */
+export interface Land { x: number; z: number; ry: number; hu: number; hv: number; lv: number[]; lane: number[]; /** way to the nearest road */ road: P2[] }
+export const LAND_EDGE = 7, LANE = 1.5, lands: Land[] = [];
+/** Off while the ground as it was before is asked for. */
+export const dug = { on: true };
+export const reachOf = (l: Land) => Math.hypot(l.hu, l.hv) + LAND_EDGE;
+const boxes = new WeakMap<Land, number[]>();
+/** Everything a piece of land paints, its road included. */
+const boxOf = (l: Land) => { let b = boxes.get(l); if (!b) { const R = reachOf(l); b = [l.x - R, l.x + R, l.z - R, l.z + R]; for (const [x, z] of l.road) { b[0] = Math.min(b[0], x - 5); b[1] = Math.max(b[1], x + 5); b[2] = Math.min(b[2], z - 5); b[3] = Math.max(b[3], z + 5); } boxes.set(l, b); } return b; };
+/** World to the land's own directions. */
+export const inLand = (l: { x: number; z: number; ry: number }, x: number, z: number): P2 => { const s = Math.sin(l.ry), c = Math.cos(l.ry), dx = x - l.x, dz = z - l.z; return [dx * c - dz * s, dx * s + dz * c]; };
+export const outLand = (l: { x: number; z: number; ry: number }, u: number, v: number): P2 => { const s = Math.sin(l.ry), c = Math.cos(l.ry); return [l.x + u * c + v * s, l.z - u * s + v * c]; };
+/** Height of the prepared ground at v; the steps meet in a short slope behind their wall. */
+export const stepAt = (l: Land, v: number) => { const n = l.lv.length, d = 2 * l.hv / n, k = clamp((v + l.hv) / d, 0, n - 1e-6), i = Math.min(n - 1, Math.floor(k)), f = (k - i) * d; return i > 0 && f < 1.1 ? lerp(l.lv[i - 1], l.lv[i], smooth(-1.1, 1.1, f)) : i < n - 1 && f > d - 1.1 ? lerp(l.lv[i], l.lv[i + 1], smooth(-1.1, 1.1, f - d)) : l.lv[i]; };
+const worked = (h: number, x: number, z: number) => { for (const l of lands) { const R = reachOf(l), dx = x - l.x, dz = z - l.z; if (dx > R || dx < -R || dz > R || dz < -R) continue; const [u, v] = inLand(l, x, z), d = Math.hypot(Math.max(Math.abs(u) - l.hu, 0), Math.max(Math.abs(v) - l.hv, 0)); if (d < LAND_EDGE) h = lerp(stepAt(l, clamp(v, -l.hv, l.hv)), h, smooth(0, LAND_EDGE, d)); } return h; };
 const flat = (h: number, x: number, z: number, s: readonly number[], r0: number, r1: number) => lerp(s[2], h, smooth(r0, r1, Math.hypot(x - s[0], z - s[1])));
 export const cliffLine = (x: number) => 104 + 9 * noise2(x * 0.021, 2.2, 7) + 4 * noise2(x * 0.07, 5, 8) - smooth(90, 220, Math.abs(x)) * 26;
 /** The academy terrace: a level court 7 m above the plaza, cut off by a retaining wall on the town side. */
@@ -86,6 +102,7 @@ export function heightAt(x: number, z: number): number {
     const r1 = Math.hypot(x - POND.x, z - POND.z) + noise2(x * .16, z * .16, 61) * 1.5; if (r1 < POND.r + 4) { const rim = Math.max(h, POND.full + .28), bowl = POND.bed + 1.95 * smooth(3, POND.r - 1.2, r1); h = r1 < POND.r - 1.2 ? Math.min(rim, bowl) : lerp(Math.min(rim, bowl), r1 < POND.r + 1.5 ? rim : lerp(rim, h, smooth(POND.r + 1.5, POND.r + 4, r1)), smooth(POND.r - 1.2, POND.r + .6, r1)); }
     const [bd, bw, bl] = brookAt(x, z); if (bd < bw + 4.5) h = Math.min(h, lerp(bl - .5 * (1 - smooth(0, bw, bd)), Math.max(h, bl), smooth(bw * .7, bw + 4.5, bd)));
   }
+  if (lands.length && dug.on && shape.carve) h = worked(h, x, z);
   if (edge < 15) h = lerp(h - 46, h, smooth(-9, 7, edge + noise2(x * 0.09, z * 0.09, 12) * 3.2)) - (1 - smooth(-24, -9, edge)) * 60; // rim breaks off into the clouds
   return h;
 }
@@ -97,6 +114,7 @@ export function groundAtXZ(x: number, z: number): Ground {
   if (shape.carve && x < -70) { path = roads(ROADS2, x, z, path); if (z > -40) { const d = Math.abs(trackAt(x, z)); if (d < TRACK.w + 2) { sand = 1 - smooth(TRACK.w - .5, TRACK.w + .7, d + noise2(x * .3, z * .3, 23) * .35); path *= 1 - sand; } } }
   for (const R of ROADS) { const L = R.p; for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) + noise2(x * 0.25, z * 0.25, 20) * 0.5; path = Math.max(path, 1 - smooth(R.w - 0.9, R.w + 0.7, d)); } }
   path = Math.max(path, (1 - smooth(13, 15, Math.hypot(x, (z - 52) * 1.5) + noise2(x * .3, z * .3, 22) * .6)) * smooth(43, 44, z)); // the academy court
+  if (lands.length && dug.on && shape.carve) for (const l of lands) { const B = boxOf(l); if (x < B[0] || x > B[1] || z < B[2] || z > B[3]) continue; const [u, v] = inLand(l, x, z); if (Math.abs(u) < l.hu + 1.6) for (const q of l.lane) path = Math.max(path, (1 - smooth(LANE - .7, LANE + .9, Math.abs(v - q) + noise2(x * .3, z * .3, 24) * .35)) * (1 - smooth(l.hu - .4, l.hu + 1.4, Math.abs(u)))); if (l.road.length > 1) path = roads([{ w: 1.6, p: l.road }], x, z, path); }
   const [d, w] = riverAt(x, z), wet = 1 - smooth(w - 1, w + 1.8, d);
   let soil = Math.max(wet, 0.72 * (1 - smooth(9.5, 11.5, Math.max(Math.abs(x + 62), Math.abs(z + 70) * 1.15)))); soil = Math.max(soil, 0.75 * (1 - smooth(5.5, 7.5, Math.hypot(x + 38, z - 22))), sand * .85);
   if (shape.carve && x < -28 && x > -152 && z < -82 && z > -126) { const [bd, bw] = brookAt(x, z); soil = Math.max(soil, .85 * (1 - smooth(bw, bw + 1.5, bd)), .8 * (1 - smooth(POND.r - 2.4, POND.r - .6, Math.hypot(x - POND.x, z - POND.z)))); }

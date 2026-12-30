@@ -33,6 +33,8 @@ export class Collision {
     }
     return hit;
   }
+  /** Everything that stands within r of a point. */
+  around(x: number, z: number, r: number) { const o = new Set<Circle | Box>(); for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (const c of this.grid.get(this.key(i, j)) ?? []) if (Math.hypot(c.x - x, c.z - z) < r) o.add(c); return o; }
   /** Something other than the founder's own pieces stands in this place. */
   blocks(x: number, z: number, r: number, y0: number, y1: number, own: Set<object>) { for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (const c of this.grid.get(this.key(i, j)) ?? []) { if (own.has(c) || y0 > c.y1 || y1 < c.y0) continue; const dx = x - c.x, dz = z - c.z; if ('r' in c) { if (Math.hypot(dx, dz) < r + c.r) return true; continue; } const s = Math.sin(c.a), k = Math.cos(c.a); if (Math.hypot(Math.max(0, Math.abs(dx * k - dz * s) - c.hx), Math.max(0, Math.abs(dx * s + dz * k) - c.hz)) < r) return true; } return false; }
   /** Distance the camera may travel from a to b before touching terrain or a building. */

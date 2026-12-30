@@ -3,9 +3,9 @@ import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Stage } from '../rendering/stage';
-import type { Collision } from './collision';
+import type { Circle, Collision } from './collision';
 import { buffers, Pack, type Put } from './instances';
-import { VEILS, cliffLine, grassTint, groundAtXZ, heightAt, islandR, ISLES, isleHeight, riverAt, SPOTS, shape } from './layout';
+import { VEILS, cliffLine, grassTint, groundAtXZ, heightAt, islandR, ISLES, isleHeight, riverAt, SPOTS, shape, dug, inLand, lands } from './layout';
 import { PLANTERS } from './village';
 import { clamp, hash, noise2, rng, smooth } from '../core/math';
 type C3 = [number, number, number];
@@ -15,7 +15,7 @@ const slope = (x: number, z: number) => Math.hypot(heightAt(x + 1.5, z) - height
 /** Keep-out zones so nothing grows through buildings. */
 export const clear: { x: number; z: number; r: number }[] = [];
 /** Sites that may be built on later: whatever would have grown there is left out, and the rest of the forest keeps its place. */
-export const later: { x: number; z: number; r: number; /** something stands here now, so no grass either */ on?: boolean }[] = [];
+export const later: { x: number; z: number; r: number; /** something stands here now, so no grass either */ on?: boolean; /** only for as long as it stands here */ once?: boolean }[] = [];
 /** Floors and ponds the founder has laid: no grass comes through them. */
 export const cover: { x: number; z: number; r: number }[] = [];
 const kept = (x: number, z: number, m = 0) => later.some(c => Math.hypot(x - c.x, z - c.z) < c.r + m);
@@ -23,14 +23,26 @@ const blocked = (x: number, z: number, m = 0) => clear.some(c => Math.hypot(x - 
 
 interface Cell { m: Mesh[]; n: number[]; t: number[]; x: number; z: number; close?: boolean }
 /** Where the trees really stand, for the living map. */
-export const treeDots: { x: number; z: number; r: number; c: readonly number[] }[] = [];
+export const treeDots: { x: number; z: number; r: number; c: readonly number[]; /** cut down for prepared ground */ off?: boolean }[] = [];
 export class Vegetation {
   private cells = new Map<string, Cell>(); private growing: { k: string; g: Generator<void, Cell> } | null = null; private queue: string[] = []; static CELL = 24;
   constructor(private stage: Stage, private trees: Pack, private ground: Pack, private nature: Pack, private leaf: StandardMaterial, private wood: StandardMaterial, private grass: StandardMaterial, private rock: StandardMaterial, private col: Collision) {}
+  private stamps: { m: Mesh; b: Float32Array; x0: number; x1: number; z0: number; z1: number }[] = []; private solids: { x: number; z: number; c: Circle; y0: number; y1: number }[] = [];
+  /** Stones and trees standing in this place, as walls: they give way when land is prepared. */
+  wild(out = new Set<object>()) { for (const q of this.solids) out.add(q.c); return out; }
+  /** Trees, bushes and stones give way on prepared ground, and follow the slope around it. */
+  refit(at: { x: number; z: number; r: number }[], open: { x: number; z: number; r: number }[] = []) {
+    const rise = (x: number, z: number) => { dug.on = false; const a = heightAt(x, z); dug.on = true; return heightAt(x, z) - a; }, off = (x: number, z: number, m: number) => lands.some(l => { const [u, v] = inLand(l, x, z); return Math.abs(u) < l.hu + m && Math.abs(v) < l.hv + m; }) || open.some(o => Math.hypot(x - o.x, z - o.z) < o.r), here = (x: number, z: number) => at.some(a => Math.abs(x - a.x) < a.r && Math.abs(z - a.z) < a.r);
+    for (const s of this.stamps) { if (!at.some(a => s.x0 < a.x + a.r && s.x1 > a.x - a.r && s.z0 < a.z + a.r && s.z1 > a.z - a.r)) continue; const D = s.m.metadata.now as Float32Array ?? s.b.slice(); let any = false; for (let i = 0; i < s.b.length; i += 16) { const x = s.b[i + 12], z = s.b[i + 14]; if (!here(x, z) || s.b[i + 13] > 90) continue; any = true; const gone = off(x, z, 1.6); for (let k = 0; k < 12; k++) D[i + k] = gone ? 0 : s.b[i + k]; D[i + 13] = s.b[i + 13] + (gone ? 0 : rise(x, z)); } if (any) { s.m.metadata.now = D; s.m.thinInstanceSetBuffer('matrix', D, 16, true); } }
+    for (const q of this.solids) if (here(q.x, q.z)) { const gone = off(q.x, q.z, 1.6), d = gone ? 0 : rise(q.x, q.z); q.c.y0 = gone ? -2e3 : q.y0 + d; q.c.y1 = gone ? -2e3 : q.y1 + d; }
+    for (const q of treeDots) if (here(q.x, q.z)) q.off = off(q.x, q.z, 1.6);
+  }
+  private rooted(x: number, z: number, c: Circle) { if (c.y0 < 90) this.solids.push({ x, z, c, y0: c.y0, y1: c.y1 }); }
+  private grown(L: Mesh[]) { for (const m of L) { const b = m.metadata.put as Float32Array; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < b.length; i += 16) { x0 = Math.min(x0, b[i + 12]); x1 = Math.max(x1, b[i + 12]); z0 = Math.min(z0, b[i + 14]); z1 = Math.max(z1, b[i + 14]); } this.stamps.push({ m, b, x0, x1, z0, z1 }); } }
   /** Forests, blossom groves, cliffs, boulders and crystals: static, placed once. */
   populate() { shape.carve = false; try { this.plant(); } finally { shape.carve = true; } }
   private plant() {
-    const r = rng(1234), T: Record<string, Put[]> = {}, put = (k: string, p: Put) => (T[k] ??= []).push(p), tree = (kind: string, x: number, y: number, z: number, s: number, c: C3, solid = true) => { const p = { x, y: y - 0.12, z, s, ry: r() * 6.28, c }; if (kept(x, z, 1.3)) return; put('wood_' + kind, { ...p, c: [1, 1, 1] }); put('leaves_' + kind, p); if (y < 90 && x < 1500) treeDots.push({ x, z, r: (kind === 'pine' ? 1.5 : 2.4) * s, c }); if (solid) this.col.circle(x, z, (kind === 'great' ? 1.9 : 0.42) * s, y - 2, y + 9 * s); };
+    const r = rng(1234), T: Record<string, Put[]> = {}, put = (k: string, p: Put) => (T[k] ??= []).push(p), tree = (kind: string, x: number, y: number, z: number, s: number, c: C3, solid = true) => { const p = { x, y: y - 0.12, z, s, ry: r() * 6.28, c }; if (kept(x, z, 1.3)) return; put('wood_' + kind, { ...p, c: [1, 1, 1] }); put('leaves_' + kind, p); if (y < 90 && x < 1500) treeDots.push({ x, z, r: (kind === 'pine' ? 1.5 : 2.4) * s, c }); if (solid) this.rooted(x, z, this.col.circle(x, z, (kind === 'great' ? 1.9 : 0.42) * s, y - 2, y + 9 * s)); };
     const pts: [number, number, number][] = [], far = (x: number, z: number, d: number) => { for (const p of pts) if (Math.hypot(p[0] - x, p[1] - z) < d + p[2]) return false; return true; };
     // the founder's great tree
     tree('great', SPOTS.home[0] - 8, heightAt(SPOTS.home[0] - 8, SPOTS.home[1] - 9) + 0.1, SPOTS.home[1] - 9, 1, [.60, .80, .32]); pts.push([SPOTS.home[0] - 8, SPOTS.home[1] - 9, 5]);
@@ -53,16 +65,16 @@ export class Vegetation {
     for (const [x, z, s] of [[24.5, 90, 1.5], [51.5, 91, 1.7], [27, 97, 1.9], [49.5, 98, 1.8], [33, 99, 0.9], [44, 98.5, 1.0]] as const) rk('rock' + ((s * 10) % 3 | 0), { x, y: Math.max(heightAt(x, z), 6.8), z, s, ry: x });
     // broken rim
     for (let i = 0; i < 230; i++) { const a = i / 230 * 6.283 + r() * 0.02, R = islandR(a) - 1.5 + r() * 3, x = Math.cos(a) * R, z = Math.sin(a) * R; if (Math.hypot(x, z + 292) < 13) continue; const y = heightAt(Math.cos(a) * (R - 8), Math.sin(a) * (R - 8)); rk('cliff' + ((r() * 4) | 0), { x, y: y - 7 - r() * 5, z, s: 0.8 + r() * 0.6, ry: Math.PI / 2 - a + (r() - 0.5) * 0.6 }); }
-    for (let i = 0; i < 1500 && (N.rock0?.length ?? 0) + (N.rock1?.length ?? 0) + (N.rock2?.length ?? 0) < 380; i++) { const a = r() * 6.283, R = 24 + Math.sqrt(r()) * 262, x = Math.cos(a) * R, z = Math.sin(a) * R; if (blocked(x, z, 1.5)) continue; const [d, w] = riverAt(x, z), g = groundAtXZ(x, z), near = d < w + 2.2 && d > w - 1; if (g.path > 0.05 || d < w - 1 || (!near && r() > 0.22)) continue; const s = near ? 0.35 + r() * 0.75 : 0.5 + r() * 1.7, y = heightAt(x, z); rk('rock' + ((r() * 3) | 0), { x, y: y + 0.05 * s, z, s, ry: r() * 6.28, rx: r() * 0.4, sy: 0.8 + r() * 0.5 }); if (s > 0.75 && !kept(x, z, .8)) this.col.circle(x, z, s * 0.85, y - 2, y + s * 0.8); }
-    const cr = (x: number, z: number, k: string, s: number) => { const y = heightAt(x, z); rk('crystal_' + k, { x, y: y - 0.1, z, s, ry: r() * 6.28 }); if (s > 0.8 && !kept(x, z, .8)) this.col.circle(x, z, 0.5 * s, y - 1, y + 2 * s); };
+    for (let i = 0; i < 1500 && (N.rock0?.length ?? 0) + (N.rock1?.length ?? 0) + (N.rock2?.length ?? 0) < 380; i++) { const a = r() * 6.283, R = 24 + Math.sqrt(r()) * 262, x = Math.cos(a) * R, z = Math.sin(a) * R; if (blocked(x, z, 1.5)) continue; const [d, w] = riverAt(x, z), g = groundAtXZ(x, z), near = d < w + 2.2 && d > w - 1; if (g.path > 0.05 || d < w - 1 || (!near && r() > 0.22)) continue; const s = near ? 0.35 + r() * 0.75 : 0.5 + r() * 1.7, y = heightAt(x, z); rk('rock' + ((r() * 3) | 0), { x, y: y + 0.05 * s, z, s, ry: r() * 6.28, rx: r() * 0.4, sy: 0.8 + r() * 0.5 }); if (s > 0.75 && !kept(x, z, .8)) this.rooted(x, z, this.col.circle(x, z, s * 0.85, y - 2, y + s * 0.8)); }
+    const cr = (x: number, z: number, k: string, s: number) => { const y = heightAt(x, z); rk('crystal_' + k, { x, y: y - 0.1, z, s, ry: r() * 6.28 }); if (s > 0.8 && !kept(x, z, .8)) this.rooted(x, z, this.col.circle(x, z, 0.5 * s, y - 1, y + 2 * s)); };
     for (const [x, z, k, s] of [[27, 87, 'blue', 1.5], [51, 88, 'violet', 1.7], [22, 80, 'pink', 1.1], [55, 80, 'blue', 1.0], [-12, 62, 'violet', 1.1], [10, 63, 'blue', 1.1], [112, 46, 'blue', 1.6], [133, 30, 'violet', 1.7], [130, 48, 'blue', 1.1], [-105, 10, 'pink', 1.2], [-88, 7, 'violet', .9], [60, 22, 'pink', .9], [86, -50, 'violet', 1.3], [70, -52, 'blue', 1.1]] as const) cr(x, z, k, s);
     for (let i = 0; i < 90; i++) { const a = r() * 6.283, R = 50 + r() * 220, x = Math.cos(a) * R, z = Math.sin(a) * R, [d, w] = riverAt(x, z); if (d < w + 1 || groundAtXZ(x, z).path > 0.05 || blocked(x, z, 2) || !far(x, z, 1.2)) continue; cr(x, z, ['blue', 'violet', 'pink'][(r() * 3) | 0], 0.4 + r() * 0.6); }
     for (const I of ISLES) {
       const n = I.kind === 'castle' ? 46 : I.kind === 'temple' ? 14 : Math.round(I.r * 0.55); for (let i = 0; i < n; i++) { const a = r() * 6.283, m = I.kind === 'castle' ? 0.56 : I.kind === 'temple' ? 0.46 : 0.05, R = I.r * (m + (0.9 - m) * r()), x = I.x + Math.cos(a) * R, z = I.z + Math.sin(a) * R; if (I.kind === 'castle' && z < I.z - 40 && Math.abs(x - I.x) < 13) continue; const y = isleHeight(I, x, z), q = r(); q < 0.42 ? tree('blossom', x, y, z, 0.75 + r() * 0.5, PINKS[(r() * 4) | 0], I.land) : q < 0.75 ? tree('oak', x, y, z, 0.7 + r() * 0.5, GREENS[(r() * 4) | 0], I.land) : tree('pine', x, y, z, 0.7 + r() * 0.5, PINES[(r() * 3) | 0], I.land); }
       for (let i = 0; i < I.r * 0.45; i++) { const a = r() * 6.283, R = I.r * (0.86 + r() * 0.14); rk('rock' + ((r() * 3) | 0), { x: I.x + Math.cos(a) * R, y: isleHeight(I, I.x + Math.cos(a) * R * 0.97, I.z + Math.sin(a) * R * 0.97), z: I.z + Math.sin(a) * R, s: I.r * (0.03 + r() * 0.05), ry: r() * 6 }); }
     }
-    for (const [k, L] of Object.entries(T)) { const tr = !/great|bush|pine/.test(k); this.trees.stamp(k, k.startsWith('wood') ? this.wood : this.leaf, L, { cell: 80, lod: tr ? 85 : undefined, far: k.includes('bush') ? 230 : undefined }); }
-    for (const [k, L] of Object.entries(N)) this.nature.stamp(k, this.rock, L, { cell: k.startsWith('cliff') ? 62 : 80, lod: k.startsWith('cliff') ? 48 : k.startsWith('rock') ? 40 : undefined, far: k.startsWith('rock') ? 420 : k.startsWith('crystal') ? 300 : undefined });
+    for (const [k, L] of Object.entries(T)) { const tr = !/great|bush|pine/.test(k); this.grown(this.trees.stamp(k, k.startsWith('wood') ? this.wood : this.leaf, L, { cell: 80, lod: tr ? 85 : undefined, far: k.includes('bush') ? 230 : undefined })); }
+    for (const [k, L] of Object.entries(N)) { const M = this.nature.stamp(k, this.rock, L, { cell: k.startsWith('cliff') ? 62 : 80, lod: k.startsWith('cliff') ? 48 : k.startsWith('rock') ? 40 : undefined, far: k.startsWith('rock') ? 420 : k.startsWith('crystal') ? 300 : undefined }); if (!k.startsWith('cliff')) this.grown(M); }
     return pts;
   }
   /** Grows one cell in slices; yields so the caller can spread the work over frames. */
