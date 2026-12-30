@@ -35,7 +35,7 @@ const seeded = (s: string) => { let h = 2166136261; for (const c of s) h = Math.
 const BUILDERS = ['student', 'villager_b', 'scholar', 'cartographer'];
 /** The town that grows with every good deed: its buildings, notice board, quarters and newcomers. Everything that happens in it hangs from here. */
 export class Settlement {
-  pack!: Pack; folk: Folk; inn: Inn; road: Road; court: Court; hunt: Hunt; cave: Cave; mine: Mine; on = false; /** which task leads the founder; null is the main story */ track: string | null = null;
+  pack!: Pack; folk: Folk; inn: Inn; road: Road; court: Court; hunt: Hunt; cave: Cave; mine: Mine; on = false; /** which task leads the founder; null is the main story */
   private live = new Map<string, Live>(); private board!: Mesh; private hammers: Mesh[] = []; crew: Npc[] = []; private beat = 0; private party = 0; private busy = false; private spotsOf = new Map<string, number[][]>();
   constructor(public f: Frontier) { this.folk = new Folk(f); this.inn = new Inn(this); this.road = new Road(this); this.court = new Court(this); this.hunt = new Hunt(this); this.cave = new Cave(this); this.mine = new Mine(this); }
   /** Ground kept free of trees and stones for everything that may be built one day. */
@@ -56,7 +56,7 @@ export class Settlement {
     this.cave.build(); this.mine.build(); this.on = true;
   }
   // ---------------------------------------------------------------- state
-  sync() { if (!this.on) return; this.folk.clear(); this.crewHome(); this.track = null; this.party = 0; for (const id of [...this.live.keys()]) this.remove(id); for (const id of Object.keys(this.s.lots)) this.raise(id, true); this.road.reset(); this.court.reset(); this.hunt.reset(); this.cave.reset(); this.mine.reset(); }
+  sync() { if (!this.on) return; this.folk.clear(); this.crewHome(); this.party = 0; for (const id of [...this.live.keys()]) this.remove(id); for (const id of Object.keys(this.s.lots)) this.raise(id, true); this.road.reset(); this.court.reset(); this.hunt.reset(); this.cave.reset(); this.mine.reset(); }
   private remove(id: string) { const l = this.live.get(id); if (!l) return; this.floor(id, false); this.live.delete(id); this.g.world.stage.uncast(l.m); l.m.dispose(); for (const c of l.walls) this.g.world.col.remove(c); }
   /** Puts up the scaffold, or the finished building. */
   private raise(id: string, instant: boolean) {
@@ -102,7 +102,8 @@ export class Settlement {
     const u = GUESTS.find(x => x.id === s.guest?.id); if (u) { const d = s.guest!.hits.length >= u.n; o.push({ id: 'guest', title: t(`guest.${u.id}.name`), text: d ? t('settle.backInn') : t(`guest.${u.id}.todo`), n: s.guest!.hits.length, of: u.n, at: d ? this.inn.at.add(V3(0, 2.3, 0)) : left('guest') }); }
     for (const x of [this.court.task(left('ev')), this.road.task(), this.hunt.task(), this.cave.task()]) if (x) o.push(x); o.push(...this.f.life.tasks()); { const x = this.f.verd.task(); if (x) o.push(x); } o.push(...this.f.works.tasks()); { const x = this.f.visits.task(); if (x) o.push(x); } o.push(...this.f.crews.tasks()); for (const x of [this.f.haul.task(), this.f.brood.task()]) if (x) o.push(x); { const x = this.f.kin.task(); if (x) o.push(x); } o.push(...this.f.land.tasks()); return o;
   }
-  get task(): Task | null { return this.track ? this.tasks().find(x => x.id === this.track) ?? null : null; }
+  get track() { return this.f.agenda.track; } set track(id: string | null) { this.f.agenda.track = id; }
+  get task(): Task | null { return this.f.agenda.task; }
   /** Position of the journal's page about the town. */
   view() { if (!this.open) return null; const s = this.s, n = toNext(s); return { stage: t(`settle.stage.s${s.stage}`), k: n ? clamp(n.have / n.need) : 1, text: n ? t('settle.next', { n: n.need - n.have }) : t('settle.full'), folk: s.folk.length, tasks: this.tasks().map(x => ({ id: x.id, title: x.title, text: x.text, n: x.n, of: x.of, on: this.track === x.id })) }; }
   follow(id: string | null) { this.track = this.track === id ? null : id; }
