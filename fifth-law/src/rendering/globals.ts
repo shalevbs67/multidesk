@@ -3,7 +3,7 @@ import { clamp, lerp, smooth } from '../core/math';
 /** Per-frame values shared by every shader in the game. One writer (Atmosphere), many readers. */
 export const MAX_LIGHTS = 6;
 export const G = {
-  time: 0, hour: 9.2, night: 0, /** 0..1: the camera is below the water */ under: 0,
+  time: 0, hour: 9.2, night: 0, /** which far land is around the camera (1 sand, 2 snow, 3 marsh) and how much of it, 0..1 */ clime: [0, 0] as number[], /** 0..1: the camera is below the water */ under: 0,
   sun: new Vector3(0, 1, 0), sunCol: new Vector3(1, 1, 1), sky: new Vector3(), ground: new Vector3(), horizon: new Vector3(), zenith: new Vector3(), glow: new Vector3(),
   /** x: density, y: height falloff, z: max amount, w: emissive boost */
   fog: [0.00112, 0.012, 0.93, 1] as number[],
@@ -24,16 +24,20 @@ const KEYS: K[] = [
   { h: 20.4, sun: [.40, .42, .85], sky: [.22, .25, .55], gr: [.11, .12, .27], hor: [.30, .22, .52], zen: [.03, .05, .24], glow: [.45, .25, .5] },
   { h: 24, sun: [.34, .46, .95], sky: [.17, .23, .52], gr: [.09, .11, .25], hor: [.10, .16, .42], zen: [.014, .024, .13], glow: [.18, .22, .55] },
 ];
+/** What the air of each land does to the light, as factors. */
+const CLIME: Record<number, { hor: number[]; zen: number[]; sky: number[]; sun: number[] }> = { 1: { hor: [1.45, 1.04, .72], zen: [1.5, 1.1, .92], sky: [1.12, .98, .84], sun: [1.06, 1, .90] }, 2: { hor: [1.12, 1.08, 1.06], zen: [1.7, 1.35, 1.08], sky: [.94, 1.02, 1.10], sun: [.90, .98, 1.14] }, 3: { hor: [.92, 1.04, .82], zen: [1.1, 1.35, .84], sky: [.86, 1.04, .90], sun: [.94, 1, .86] } };
 export function updateAtmosphere(hour: number) {
   G.hour = hour = ((hour % 24) + 24) % 24;
   let i = 0; while (KEYS[i + 1].h < hour) i++;
   const a = KEYS[i], b = KEYS[i + 1], t = (hour - a.h) / (b.h - a.h), mix = (k: keyof Omit<K, 'h'>, o: Vector3) => o.set(lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t), lerp(a[k][2], b[k][2], t));
   mix('sun', G.sunCol); mix('sky', G.sky); mix('gr', G.ground); mix('hor', G.horizon); mix('zen', G.zenith); mix('glow', G.glow);
+  { const [k, m] = G.clime; if (m > .01) { const C = CLIME[k] ?? CLIME[1], w = m * (.35 + .65 * (1 - G.night)), to = (v: Vector3, c: number[]) => v.set(v.x * lerp(1, c[0], w), v.y * lerp(1, c[1], w), v.z * lerp(1, c[2], w)); to(G.horizon, C.hor); to(G.zenith, C.zen); to(G.sky, C.sky); to(G.sunCol, C.sun); } }
   // the light never crosses the horizon: the sun hands over to the moon at dusk with a dip in intensity
   const day = hour > 5.6 && hour < 19.7, p = day ? (hour - 5.6) / 14.1 : ((hour + (hour < 12 ? 24 : 0)) - 19.7) / 9.9, ang = p * Math.PI, el = 0.24 + 0.62 * Math.sin(ang);
   const dip = clamp(Math.min(Math.abs(hour - 5.6), Math.abs(hour - 19.7)) / 0.5, 0.05, 1); G.sunCol.scaleInPlace(dip * 0.62);
   G.sun.set(-Math.cos(ang) * 0.95, el, -0.30 - 0.16 * Math.sin(ang)).normalize();
   G.night = Math.max(1 - smooth(5, 6.8, hour), smooth(18.6, 20.4, hour)); G.fog[3] = 1 + G.night * 0.8; G.fog[0] = 0.00112; G.fog[2] = 0.93;
+  { const [k, m] = G.clime; if (m > .01) { G.fog[0] *= lerp(1, k === 3 ? 2.3 : k === 2 ? 1.5 : 1.25, m); } }
   // below the surface: blue-green haze close by, light only from above
   const u = G.under; if (u > 0) { const d = 0.35 + 0.65 * (1 - G.night), to = (v: Vector3, r: number, g: number, b: number) => v.set(lerp(v.x, r * d, u), lerp(v.y, g * d, u), lerp(v.z, b * d, u)); to(G.horizon, 0.05, 0.36, 0.44); to(G.zenith, 0.10, 0.52, 0.62); to(G.glow, 0.10, 0.30, 0.30); to(G.sky, 0.20, 0.50, 0.58); to(G.ground, 0.06, 0.22, 0.28); G.sunCol.set(G.sunCol.x * (1 - 0.62 * u), G.sunCol.y * (1 - 0.25 * u), G.sunCol.z * (1 - 0.10 * u)); G.fog[0] = lerp(0.00112, 0.042, u); G.fog[2] = lerp(0.93, 0.985, u); }
 }

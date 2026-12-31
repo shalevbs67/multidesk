@@ -9,7 +9,7 @@ import type { Model } from '../core/assets';
 import type { World } from '../world/world';
 import { waterLevel } from '../characters/player';
 import { clamp, damp, V3, wrapPi } from '../core/math';
-import { BeastBody, type Kind } from './beast';
+import { BeastBody, SPEC, type Kind } from './beast';
 type Dye = [number, number, number];
 /** Several bodies from one file: the shapes are shared on the GPU, each body has its own skeleton. */
 export async function loadHerd(stage: Stage, file: string, n: number): Promise<Model[]> {
@@ -31,7 +31,7 @@ const tack = (m: Model, on: boolean) => [...m.meshes, ...m.lows, ...m.inks].forE
 export class Animal {
   private beat = new Beat(); pos = V3(); yaw = 0; v = 0; vy = 0; aloft = false; on = false; private want = 0; private pitch = 0; private turn = 0; private dodge = 0; private rot = new Quaternion(); wet = 0; saddled = true;
   constructor(public w: World, public model: Model, public kind: Kind, public scale: number, public body = new BeastBody(model, kind, scale)) { model.root.rotationQuaternion = new Quaternion(); }
-  get size() { return this.scale * ({ horse: 1.42, stag: 1.12, wolf: .8, rabbit: .235, otter: .30, beaver: .34, giant: 2.3, longneck: 2.4, frillhorn: 1.75 })[this.kind]; }
+  get size() { return this.scale * SPEC[this.kind].size; }
   gear(on: boolean) { if (on !== this.saddled) { this.saddled = on; tack(this.model, on); } }
   place(x: number, z: number, yaw = this.yaw, y = 200) { this.pos.set(x, y === 200 ? this.w.col.ground(x, z, 60, 0) : this.w.col.ground(x, z, y), z); this.yaw = yaw; this.v = this.vy = 0; this.aloft = false; }
   leap(v: number) { if (this.aloft) return; this.vy = v; this.aloft = true; this.pos.y += .05; }
@@ -40,9 +40,9 @@ export class Animal {
   /** One step of movement. yaw = wanted direction, or null to stand. */
   go(dt: number, yaw: number | null, speed: number, o: { rate?: number; accel?: number; swim?: boolean; free?: boolean } = {}) {
     const p = this.pos, c = this.w.col, S = this.size, rate = o.rate ?? 2.6; let sp = yaw === null ? 0 : speed;
-    if (yaw !== null && sp > .05 && !o.free) { const r = 1.2 * S + this.v * .45 + .5, ok = (a: number) => { const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, q = { x, y: p.y + .3, z }; return this.safe(x, z, o.swim ? 9 : .5) && !(c.resolve(q, .35 * S, 1.2 * S) && Math.hypot(q.x - x, q.z - z) > .25); }; let a = yaw; if (!ok(a)) { let found = false; for (const k of [.5, 1, 1.6, 2.3, 3.1]) { for (const s of this.dodge >= 0 ? [1, -1] : [-1, 1]) if (ok(yaw + k * s)) { a = yaw + k * s; this.dodge = s; found = true; break; } if (found) break; } if (!found) sp = 0; } yaw = a; }
+    if (yaw !== null && sp > .05 && !o.free) { const r = 1.2 * S + this.v * .45 + .5, ok = (a: number) => { const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, q = { x, y: p.y + .3, z }; return this.safe(x, z, o.swim ? 9 : .5) && !(c.resolve(q, Math.min(.35 * S, .9), 1.2 * S) && Math.hypot(q.x - x, q.z - z) > .25); }; let a = yaw; if (!ok(a)) { let found = false; for (const k of [.5, 1, 1.6, 2.3, 3.1]) { for (const s of this.dodge >= 0 ? [1, -1] : [-1, 1]) if (ok(yaw + k * s)) { a = yaw + k * s; this.dodge = s; found = true; break; } if (found) break; } if (!found) sp = 0; } yaw = a; }
     let e = 0; if (yaw !== null) { e = wrapPi(yaw - this.yaw); const st = clamp(e * 3.4, -rate, rate); this.turn += (st - this.turn) * damp(7, dt); } else this.turn *= 1 - damp(6, dt); this.yaw = wrapPi(this.yaw + this.turn * dt); if (Math.abs(e) > 1.2 && !o.free) sp *= .4;
-    this.want += (sp - this.want) * damp(o.accel ?? 2.4, dt); this.v = this.want; if (this.v < .02) this.v = 0; const ox = p.x, oz = p.z; p.x += Math.sin(this.yaw) * this.v * dt; p.z += Math.cos(this.yaw) * this.v * dt; const q = { x: p.x, y: p.y + .25, z: p.z }; if (c.resolve(q, .42 * S, 1.3 * S)) { p.x = q.x; p.z = q.z; }
+    this.want += (sp - this.want) * damp(o.accel ?? 2.4, dt); this.v = this.want; if (this.v < .02) this.v = 0; const ox = p.x, oz = p.z; p.x += Math.sin(this.yaw) * this.v * dt; p.z += Math.cos(this.yaw) * this.v * dt; const q = { x: p.x, y: p.y + .25, z: p.z }; if (c.resolve(q, Math.min(.42 * S, .95), 1.3 * S)) { p.x = q.x; p.z = q.z; const real = Math.hypot(p.x - ox, p.z - oz) / Math.max(dt, .001); if (real < this.v * .6) this.v = this.want += (real - this.want) * .35; /* legs never run on the spot */ }
     const g = c.ground(p.x, p.z, p.y + .1, .7), wl = waterLevel(p.x, p.z), float = wl - g > .85 * S; if (!this.aloft && (g < p.y - 2.4 || g > p.y + 1.6) && !float) { p.x = ox; p.z = oz; this.v = this.want = 0; }
     if (this.aloft) { this.vy -= 15 * dt; p.y += this.vy * dt; const f = float ? wl - .75 * S : g; if (this.vy < 0 && p.y <= f) { p.y = f; this.aloft = false; this.body.land(-this.vy); this.vy = 0; } } else if (float) p.y += (wl - .75 * S - p.y) * damp(6, dt); else p.y += (this.w.col.ground(p.x, p.z, p.y + .1, .7) - p.y) * damp(14, dt);
     const was = this.wet; this.wet = float ? 1 : Math.max(0, this.wet - dt * .4); if (was > .6 && this.wet <= .6) this.body.shake(); const P = this.body.p; P.swim = float ? 1 : 0; P.air = this.aloft ? 1 : 0; P.vy = this.vy; P.speed = this.v; P.turn = this.turn; void e;

@@ -1,6 +1,7 @@
 import { ICON } from './icons';
 import { t } from '../localization/he';
 import { BRIDGE, groundAtXZ, heightAt, VERD } from '../world/layout';
+import { FAR, farAt, SPANS } from '../world/far';
 import { treeDots } from '../world/vegetation';
 import { waterLevel } from '../characters/player';
 import { clamp, fbm2, lerp, smooth } from '../core/math';
@@ -12,33 +13,38 @@ export interface LiveOptions { read(): LiveItem[]; houses(): LiveHouse[]; night(
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 // ---------------------------------------------------------------- the land, painted once a visit to the page
 const SPAN = 700, N = 500, FULL = 1400;
-interface Sheet { x: number; z: number; far: boolean; c: HTMLCanvasElement; img: ImageData; low: HTMLCanvasElement; H: Float32Array; row: number }
+interface Sheet { x: number; z: number; far: boolean; c: HTMLCanvasElement; img: ImageData; low: HTMLCanvasElement; H: Float32Array; row: number; /** trees drawn so far */ trees?: number }
 let sheets: Sheet[] | null = null;
 const wx = (S: Sheet, i: number) => S.x + (.5 - i / N) * SPAN, wz = (S: Sheet, j: number) => S.z + (.5 - j / N) * SPAN;
-function lay(): Sheet[] { return [[0, 0, false], [VERD.x, VERD.z, true]].map(([x, z, far]) => { const c = document.createElement('canvas'), low = document.createElement('canvas'); c.width = c.height = FULL; low.width = low.height = N; return { x, z, far, c, low, img: low.getContext('2d')!.createImageData(N, N), H: new Float32Array(N * N), row: 0 } as Sheet; }); }
-/** A few milliseconds of painting. True once both islands are finished. */
+function lay(): Sheet[] { return ([[0, 0, false], [VERD.x, VERD.z, true], ...FAR.map(l => [l.x, l.z, true])] as [number, number, boolean][]).map(([x, z, far]) => { const c = document.createElement('canvas'), low = document.createElement('canvas'); c.width = c.height = FULL; low.width = low.height = N; return { x, z, far, c, low, img: low.getContext('2d')!.createImageData(N, N), H: new Float32Array(N * N), row: 0 } as Sheet; }); }
+/** Open ground, the other ground (oasis, ice, mud), and road or rock, for each kind of far land. */
+const TONE: Record<number, [number, number, number][]> = { 1: [[226, 184, 112], [122, 160, 84], [196, 140, 92]], 2: [[226, 234, 246], [150, 196, 226], [150, 160, 184]], 3: [[104, 146, 84], [116, 112, 78], [178, 150, 104]] };
+/** A few milliseconds of painting. True once all islands are finished. */
 function paint(ms: number) {
   sheets ??= lay(); const end = performance.now() + ms; for (const S of sheets) {
     while (S.row < N * 2 && performance.now() < end) {
       const j = S.row % N; if (S.row < N) { for (let i = 0; i < N; i++) S.H[j * N + i] = heightAt(wx(S, i), wz(S, j)); S.row++; continue; }
       const D = S.img.data; for (let i = 0; i < N; i++) {
         const h = S.H[j * N + i], o = (j * N + i) * 4; if (h < -30) continue; const X = wx(S, i), Z = wz(S, j), dx = S.H[j * N + Math.min(i + 1, N - 1)] - h, dz = S.H[Math.min(j + 1, N - 1) * N + i] - h, s = clamp(1 - (dx * .14 + dz * .18), .45, 1.35), q = groundAtXZ(X, Z), steep = smooth(.9, 2.2, Math.hypot(dx, dz)), hi = smooth(8, 70, h), n = fbm2(X * .03, Z * .03, 3, 9) * 26; let r = lerp(S.far ? 52 : 104, 150, hi) + n, g = lerp(S.far ? 124 : 172, 180, hi) + n, b = lerp(S.far ? 70 : 78, 112, hi) + n * .5;
-        r = lerp(r, 150, steep); g = lerp(g, 136, steep); b = lerp(b, 132, steep); r = lerp(r, 230, q.path); g = lerp(g, 206, q.path); b = lerp(b, 160, q.path); const wl = waterLevel(X, Z); if (wl > h) { const k = clamp((wl - h) / 7); r = lerp(96, 30, k); g = lerp(190, 118, k); b = lerp(232, 204, k); D[o] = r; D[o + 1] = g; D[o + 2] = b; } else { D[o] = r * s; D[o + 1] = g * s; D[o + 2] = b * s; } D[o + 3] = 255 * smooth(-30, -6, h);
+        r = lerp(r, 150, steep); g = lerp(g, 136, steep); b = lerp(b, 132, steep); r = lerp(r, 230, q.path); g = lerp(g, 206, q.path); b = lerp(b, 160, q.path); const land = S.far ? farAt(X, Z, 60) : null; if (land) { const C = TONE[land.k], p = clamp(q.path), m = q.soil, sh = n * .8; r = lerp(lerp(C[0][0], C[1][0], m), C[2][0], Math.max(p * .8, steep * .6)) + sh; g = lerp(lerp(C[0][1], C[1][1], m), C[2][1], Math.max(p * .8, steep * .6)) + sh; b = lerp(lerp(C[0][2], C[1][2], m), C[2][2], Math.max(p * .8, steep * .6)) + sh * .6; } const wl = waterLevel(X, Z); if (wl > h) { const k = clamp((wl - h) / 7); r = lerp(96, 30, k); g = lerp(190, 118, k); b = lerp(232, 204, k); D[o] = r; D[o + 1] = g; D[o + 2] = b; } else { D[o] = r * s; D[o + 1] = g * s; D[o + 2] = b * s; } D[o + 3] = 255 * smooth(-30, -6, h);
       } S.row++;
     }
     if (S.row === N * 2) { S.row++; finish(S); return false; } if (performance.now() >= end) return false;
-  } return true;
+  } for (const S of sheets) if (S.far && S.trees === 0) { const n = dots(S); if (n) { trees(S); return false; } } return true;
 }
+const dots = (S: Sheet) => treeDots.reduce((n, q) => n + (!q.off && Math.abs(q.x - S.x) < SPAN / 2 && Math.abs(q.z - S.z) < SPAN / 2 ? 1 : 0), 0);
 /** Sharper than the relief: every real tree of the world, with its shadow. */
 function finish(S: Sheet) {
-  S.low.getContext('2d')!.putImageData(S.img, 0, 0); const g = S.c.getContext('2d')!, k = FULL / SPAN, u = (x: number) => FULL / 2 - (x - S.x) * k, v = (z: number) => FULL / 2 - (z - S.z) * k; g.imageSmoothingQuality = 'high'; g.save(); g.shadowColor = 'rgba(20,40,90,.55)'; g.shadowBlur = 26; g.shadowOffsetY = 22; g.drawImage(S.low, 0, 0, FULL, FULL); g.restore();
-  const L = treeDots.filter(q => !q.off && Math.abs(q.x - S.x) < SPAN / 2 && Math.abs(q.z - S.z) < SPAN / 2 && heightAt(q.x, q.z) > -20).sort((a, b) => b.z - a.z); for (const q of L) { const r = Math.max(2.4, q.r * k), x = u(q.x), y = v(q.z), c = q.c.map(n => Math.round(clamp(n) * 255)); g.fillStyle = 'rgba(14,34,40,.34)'; g.beginPath(); g.ellipse(x + r * .5, y + r * .55, r, r * .8, 0, 0, 7); g.fill(); g.fillStyle = `rgb(${c.map(n => Math.round(n * .72))})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = `rgb(${c})`; g.beginPath(); g.arc(x - r * .22, y - r * .26, r * .66, 0, 7); g.fill(); }
-  S.low.width = 1; S.H = new Float32Array(0);
+  S.low.getContext('2d')!.putImageData(S.img, 0, 0); const g = S.c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.save(); g.shadowColor = 'rgba(20,40,90,.55)'; g.shadowBlur = 26; g.shadowOffsetY = 22; g.drawImage(S.low, 0, 0, FULL, FULL); g.restore(); trees(S); S.low.width = 1; S.H = new Float32Array(0);
+}
+/** Every real tree, with its shadow. A land that was not planted yet gets them on a later visit. */
+function trees(S: Sheet) {
+  const g = S.c.getContext('2d')!, k = FULL / SPAN, u = (x: number) => FULL / 2 - (x - S.x) * k, v = (z: number) => FULL / 2 - (z - S.z) * k; S.trees = dots(S); const L = treeDots.filter(q => !q.off && Math.abs(q.x - S.x) < SPAN / 2 && Math.abs(q.z - S.z) < SPAN / 2 && heightAt(q.x, q.z) > -20).sort((a, b) => b.z - a.z); for (const q of L) { const r = Math.max(2.4, q.r * k), x = u(q.x), y = v(q.z), c = q.c.map(n => Math.round(clamp(n) * 255)); g.fillStyle = 'rgba(14,34,40,.34)'; g.beginPath(); g.ellipse(x + r * .5, y + r * .55, r, r * .8, 0, 0, 7); g.fill(); g.fillStyle = `rgb(${c.map(n => Math.round(n * .72))})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = `rgb(${c})`; g.beginPath(); g.arc(x - r * .22, y - r * .26, r * .66, 0, 7); g.fill(); }
 }
 // ---------------------------------------------------------------- icons on the canvas
 const stamps = new Map<string, HTMLCanvasElement>();
 function stamp(icon: string, c: string): HTMLCanvasElement { const k = icon + c; let q = stamps.get(k); if (q) return q; q = document.createElement('canvas'); q.width = q.height = 64; stamps.set(k, q); const im = new Image(), g = q.getContext('2d')!; im.onload = () => g.drawImage(im, 0, 0, 64, 64); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent((ICON[icon] ?? ICON.gem).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" ').replace(/currentColor/g, c).replace('stroke-width="1.7"', 'stroke-width="2"')); return q; }
-const VIEWS = { all: [-315, -225, 1290], elyndor: [0, -4, 560], town: [-14, 4, 270], verdania: [VERD.x, VERD.z, 520] } as const, FILTERS = ['now', 'folk', 'wild'] as const, of = (k: LiveKind): (typeof FILTERS)[number] => (k === 'folk' ? 'folk' : k === 'wild' ? 'wild' : 'now');
+const VIEWS = { all: [-335, 35, 2330], elyndor: [0, -4, 560], town: [-14, 4, 270], verdania: [VERD.x, VERD.z, 520], solmara: [FAR[0].x, FAR[0].z, 640], frostveil: [FAR[1].x, FAR[1].z, 640], nympha: [FAR[2].x, FAR[2].z, 640] } as const, FILTERS = ['now', 'folk', 'wild'] as const, of = (k: LiveKind): (typeof FILTERS)[number] => (k === 'folk' ? 'folk' : k === 'wild' ? 'wild' : 'now');
 interface Pin { i: LiveItem; x: number; z: number; ax: number; ay: number }
 /** The living map: both islands from above, with everyone in their true place while the world goes on. */
 export function livePanel(o: LiveOptions, end: () => void): { el: HTMLElement; stop: () => void } {
@@ -61,9 +67,9 @@ export function livePanel(o: LiveOptions, end: () => void): { el: HTMLElement; s
   // ---------------------------------------------------------------- drawing
   const cloud = (x: number, y: number, r: number, a: number) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
   function draw() {
-    const night = o.night(), K = k(); g.setTransform(px, 0, 0, px, 0, 0); const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#3f78c4'); sky.addColorStop(1, '#8fc0ea'); g.fillStyle = sky; g.fillRect(0, 0, W, H); for (let i = 0; i < 9; i++) { const x = ((i * 211 + time * (3 + i % 3)) % 1700) - 1150, z = -760 + ((i * 397) % 1100); cloud(U(-x - 300), V(z), 130 * K, .30); }
+    const night = o.night(), K = k(); g.setTransform(px, 0, 0, px, 0, 0); const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#3f78c4'); sky.addColorStop(1, '#8fc0ea'); g.fillStyle = sky; g.fillRect(0, 0, W, H); for (let i = 0; i < 9; i++) { const x = ((i * 311 + time * (3 + i % 3)) % 2300) - 1150, z = -1000 + ((i * 397) % 2000); cloud(U(-x - 300), V(z), 130 * K, .30); }
     for (const S of sheets ?? []) { if (S.row <= N * 2) continue; const s = SPAN * K; g.drawImage(S.c, U(S.x) - s / 2, V(S.z) - s / 2, s, s); }
-    g.lineCap = g.lineJoin = 'round'; for (const [c, w] of [['#4b301b', 6.4], ['#d9b27c', 3.8]] as const) { g.strokeStyle = c; g.lineWidth = Math.max(w * K, w * .4); g.beginPath(); BRIDGE.forEach((q, i) => (i ? g.lineTo(U(q.x), V(q.z)) : g.moveTo(U(q.x), V(q.z)))); g.stroke(); }
+    g.lineCap = g.lineJoin = 'round'; for (const [c, w] of [['#4b301b', 6.4], ['#d9b27c', 3.8]] as const) { g.strokeStyle = c; g.lineWidth = Math.max(w * K, w * .4); g.beginPath(); for (const L of [BRIDGE, ...SPANS.map(q => q.P)]) L.forEach((q, i) => (i ? g.lineTo(U(q.x), V(q.z)) : g.moveTo(U(q.x), V(q.z)))); g.stroke(); }
     for (const h of o.houses()) { const x = U(h.x), y = V(h.z), f = Math.max(1, 4.5 / (Math.max(h.w, h.d) * K)), w = h.w * K * f, d = h.d * K * f; if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue; g.save(); g.translate(x, y); g.rotate(-h.ry); if (h.site) { g.setLineDash([3, 2]); g.strokeStyle = '#ffe2a0'; g.lineWidth = 1.6; g.fillStyle = 'rgba(120,84,44,.75)'; g.fillRect(-w, -d, w * 2, d * 2); g.strokeRect(-w, -d, w * 2, d * 2); } else { g.fillStyle = 'rgba(14,24,40,.36)'; if (h.round) { g.beginPath(); g.arc(1.5, 2, w, 0, 7); g.fill(); } else g.fillRect(-w + 1.5, -d + 2, w * 2, d * 2); g.fillStyle = h.c; if (h.round) { g.beginPath(); g.arc(0, 0, w, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.arc(-w * .25, -w * .25, w * .5, 0, 7); g.fill(); } else { g.fillRect(-w, -d, w * 2, d * 2); g.fillStyle = 'rgba(255,255,255,.24)'; g.fillRect(-w, -d, w, d * 2); g.strokeStyle = 'rgba(40,20,20,.5)'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, -d); g.lineTo(0, d); g.stroke(); } } g.restore(); }
     if (night > .02) { g.fillStyle = `rgba(8,14,58,${.56 * night})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; for (const h of o.houses()) if (!h.site) { const x = U(h.x), y = V(h.z), r = Math.max(6, 11 * K), q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(255,190,90,${.55 * night})`); q.addColorStop(1, 'rgba(255,150,40,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } g.globalCompositeOperation = 'source-over'; }
     if (!ready) { g.fillStyle = 'rgba(8,14,40,.7)'; g.font = '16px Heebo,sans-serif'; g.textAlign = 'center'; g.fillText(t('live.drawing'), W / 2, H / 2); }

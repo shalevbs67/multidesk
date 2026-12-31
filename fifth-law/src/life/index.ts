@@ -50,6 +50,8 @@ export class Life {
   marks() { const o: { x: number; z: number; k: string }[] = []; if (!this.open) return o; const s = this.s, L = LIFE, add = (p: { x: number; z: number }, k: string) => o.push({ x: p.x, z: p.z, k }); add(L.crows, 'air'); add(L.bower, 'gem'); add(L.otter, 'water'); add(POND, 'leaf'); add(L.atelier, 'dragon'); add(L.trek, 'flag'); if (this.port.here) add(L.berth, 'ship'); if (s.mail.box.length) add(L.mail, 'quest'); const h = this.herd.mark; if (h) add(h, 'horse'); const q = this.trek.mark; if (q) add(q, 'medal'); return o; }
   offers(p: Vector3, add: Add) { if (!this.open) return; for (const m of this.parts) m.offers(p, add); }
   hit(f: Family | string, p: Vector3, r: number) { if (!this.open) return; this.crows.hit(p, r); this.herd.hit(p, r); void f; }
+  /** Animals that owe the founder a kindness and could come along. */
+  get friends(): ['otter' | 'beaver', Vector3][] { const o: ['otter' | 'beaver', Vector3][] = [], a = this.otters.lead1, b = this.beavers.elder; if (a) o.push(['otter', a]); if (b) o.push(['beaver', b]); return o; }
   /** Doors, portals and rides end whatever is held in the hands. */
   interrupt() { this.beavers.letGo(); }
   update(dt: number, eye: Vector3, sky: boolean) { if (!this.on) return; const open = this.open; for (const m of this.parts) m.update(dt, eye, sky, open); void G; void clamp; }

@@ -53,9 +53,16 @@ void main(){vec3 V=normalize(eye-vP);float dist=length(eye-vP);float t=time;
   }
   /** The brook that leaves the beavers' hollow. */
   brook() { this.ribbon(brookLine(), 1.2); }
+  /** Still water at one level over uneven ground: only the cells that really hold water are drawn. Built in slices, so it never holds up a frame. */
+  async still(x: number, z: number, r: number, y: number, n: number, rest: () => Promise<unknown>) {
+    const H = new Float32Array((n + 1) * (n + 1)), id = new Int32Array(H.length).fill(-1), P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [], X = (i: number) => x + (i / n * 2 - 1) * r, Z = (j: number) => z + (j / n * 2 - 1) * r; for (let j = 0; j <= n; j++) { for (let i = 0; i <= n; i++) H[j * (n + 1) + i] = heightAt(X(i), Z(j)); if (j % 6 === 5) await rest(); }
+    const v = (k: number) => { if (id[k] >= 0) return id[k]; const i = k % (n + 1), j = k / (n + 1) | 0, d = y - H[k], a = X(i), b = Z(j); P.push(a, y, b); N.push(0, 1, 0); U.push(a * .32, b); C.push(clamp(d / 4), 1 - smooth(0, .45, d), 0, H[k] < -50 ? 0 : 1); return id[k] = P.length / 3 - 1; };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, L = [a, a + 1, a + n + 1, a + n + 2]; if (Math.min(...L.map(k => H[k])) > y + .05 || Math.max(...L.map(k => H[k])) < -50) continue; const [p, q, s, t] = L.map(v); I.push(p, s, q, q, s, t); }
+    return this.build('still', P, N, U, C, I);
+  }
   /** Still water in a hollow whose level can change. */
   pool(x: number, z: number, r: number) {
-    const n = 34, P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [], H: number[] = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const a = x + (i / n * 2 - 1) * r, b = z + (j / n * 2 - 1) * r; H.push(heightAt(a, b)); P.push(a, 0, b); N.push(0, 1, 0); U.push(a, b * .15); C.push(0, 0, 0, 0); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+    const n = 34, P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [], H: number[] = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const a = x + (i / n * 2 - 1) * r, b = z + (j / n * 2 - 1) * r; H.push(heightAt(a, b)); P.push(a, 0, b); N.push(0, 1, 0); U.push(a * .32, b); C.push(0, 0, 0, 0); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
     const m = this.build('pool', P, N, U, C, I, true); return { m, set: (y: number) => { for (let i = 0; i < H.length; i++) { const d = y - H[i], out = Math.hypot(P[i * 3] - x, P[i * 3 + 2] - z) > r; P[i * 3 + 1] = y; C[i * 4] = clamp(d / 4); C[i * 4 + 1] = (1 - smooth(0, .4, d)) * .75; C[i * 4 + 3] = d > -.5 && !out ? 1 : 0; } m.updateVerticesData('position', P); m.updateVerticesData('color', C); m.refreshBoundingInfo(); } };
   }
   ripple(x: number, z: number, k = 1) { this.ripples.unshift([x, z, 0.1, k]); this.ripples.length = Math.min(4, this.ripples.length); }

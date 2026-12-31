@@ -1,5 +1,6 @@
 /** Elyndor: pure, deterministic world definition. Runs on the main thread and inside the terrain worker. */
 import { clamp, fbm2, lerp, noise2, smooth } from '../core/math';
+import { FAR, farAt, farGround, farHeight, FAR_ROADS, SPANS } from './far';
 export type P2 = [number, number];
 export const CHUNK = 64;
 export const islandR = (a: number) => 292 + 34 * noise2(Math.cos(a) * 1.7 + 5, Math.sin(a) * 1.7, 3) + 11 * noise2(Math.cos(a) * 6, Math.sin(a) * 6 + 9, 4);
@@ -38,8 +39,8 @@ export const BRIDGE = (() => { const P = spline(BR, 9), n = P.length - 1, L = [0
 export function bridgeAt(x: number, z: number) { if (x > -212 || x < -528 || z > -140 || z < -388) return null; let b = 1e9, o: { s: number; d: number; y: number; w: number; side: number } | null = null; for (let i = 0; i < BRIDGE.length - 1; i++) { const a = BRIDGE[i], c = BRIDGE[i + 1], dx = c.x - a.x, dz = c.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)), ex = x - a.x - dx * t, ez = z - a.z - dz * t, d = Math.hypot(ex, ez); if (d < b) { b = d; o = { s: lerp(a.s, c.s, t), d, y: lerp(a.y, c.y, t), w: lerp(a.w, c.w, t), side: Math.sign(ex * dz - ez * dx) || 1 }; } } return b < 14 ? o : null; }
 /** Point and heading at a distance along the bridge. */
 export const bridgePoint = (s: number) => { let i = 0; while (i < BRIDGE.length - 2 && BRIDGE[i + 1].s < s) i++; const a = BRIDGE[i], c = BRIDGE[i + 1], t = clamp((s - a.s) / (c.s - a.s)); return { x: lerp(a.x, c.x, t), y: lerp(a.y, c.y, t), z: lerp(a.z, c.z, t), w: lerp(a.w, c.w, t), yaw: Math.atan2(c.x - a.x, c.z - a.z), rise: Math.atan2(c.y - a.y, c.s - a.s) }; };
-/** Ground that a save may put the founder back on: both islands and the bridge between them. */
-export const onLand = (p: { x: number; z: number }) => Math.hypot(p.x, p.z) < 270 || Math.hypot(p.x - VERD.x, p.z - VERD.z) < 196 || (bridgeAt(p.x, p.z)?.d ?? 99) < 2.6;
+/** Ground that a save may put the founder back on: every land and the bridges between them. */
+export const onLand = (p: { x: number; z: number }) => Math.hypot(p.x, p.z) < 270 || Math.hypot(p.x - VERD.x, p.z - VERD.z) < 196 || (bridgeAt(p.x, p.z)?.d ?? 99) < 2.6 || FAR.some(l => Math.hypot(p.x - l.x, p.z - l.z) < 236) || SPANS.some(b => (b.at(p.x, p.z)?.d ?? 99) < 2.6);
 export const inVerdania = (x: number, z: number) => x < -400 && z < -200;
 /** The race track: a level oval west of the hills, close to the founder's house. */
 export const TRACK = { x: -190, z: 27, h: 14, a: 34, b: 17, w: 5.2 } as const;
@@ -83,7 +84,7 @@ function verdHeight(x: number, z: number) {
   return h;
 }
 export function heightAt(x: number, z: number): number {
-  if (x < -420) return verdHeight(x, z);
+  if (farAt(x, z, 40)) return farHeight(x, z); if (x < -420) return verdHeight(x, z);
   const r = Math.hypot(x, z), edge = islandR(Math.atan2(z, x)) - r;
   if (edge < -24) return -400;
   let h = 10.5 + fbm2(x * 0.0075, z * 0.0075, 3, 1) * 13 + fbm2(x * 0.035, z * 0.035, 3, 2) * 1.8;
@@ -109,8 +110,10 @@ export function heightAt(x: number, z: number): number {
 export interface Ground { path: number; soil: number; macro: number; wet: number; edge: number }
 const roads = (L: { w: number; p: P2[] }[], x: number, z: number, path: number) => { for (const R of L) { const P = R.p; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; if (x < Math.min(a[0], b[0]) - 5 || x > Math.max(a[0], b[0]) + 5 || z < Math.min(a[1], b[1]) - 5 || z > Math.max(a[1], b[1]) + 5) continue; const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) + noise2(x * .25, z * .25, 20) * .5; path = Math.max(path, 1 - smooth(R.w - .9, R.w + .7, d)); } } return path; };
 export function groundAtXZ(x: number, z: number): Ground {
+  if (farAt(x, z, 40)) return farGround(x, z);
   if (x < -420) { const u = x - VERD.x, v = z - VERD.z, T = VERD.town, G2 = VERD.glade, path = roads(ROADS2, x, z, 1 - smooth(11, 13, Math.hypot(x - T[0], z - T[1]) + noise2(x * .3, z * .3, 22) * .8)), soil = Math.max(.7 * (1 - smooth(9, 20, Math.hypot(x - VERD.tree[0], z - VERD.tree[1]))), .6 * (1 - smooth(6, 9, Math.hypot(x - G2[0], z - G2[1])))); return { path, soil, macro: clamp(.30 + fbm2(x * .02, z * .02, 3, 76) * .9), wet: 0, edge: verdR(Math.atan2(v, u)) - Math.hypot(u, v) }; }
   const r = Math.hypot(x, z); let sand = 0, path = 1 - smooth(PLAZA - 1.5, PLAZA + 1.2, r);
+  if (shape.carve) path = roads(FAR_ROADS, x, z, path);
   if (shape.carve && x < -70) { path = roads(ROADS2, x, z, path); if (z > -40) { const d = Math.abs(trackAt(x, z)); if (d < TRACK.w + 2) { sand = 1 - smooth(TRACK.w - .5, TRACK.w + .7, d + noise2(x * .3, z * .3, 23) * .35); path *= 1 - sand; } } }
   for (const R of ROADS) { const L = R.p; for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) + noise2(x * 0.25, z * 0.25, 20) * 0.5; path = Math.max(path, 1 - smooth(R.w - 0.9, R.w + 0.7, d)); } }
   path = Math.max(path, (1 - smooth(13, 15, Math.hypot(x, (z - 52) * 1.5) + noise2(x * .3, z * .3, 22) * .6)) * smooth(43, 44, z)); // the academy court
@@ -137,7 +140,7 @@ export const AETHER: Isle[] = [
   { x: 2800, y: 50, z: -80, r: 18, depth: 1.6, kind: 'wild', seed: 26, land: true }, { x: 3100, y: 130, z: 90, r: 12, depth: 1.9, kind: 'wild', seed: 27, land: true }, { x: 2900, y: 110, z: 170, r: 16, depth: 1.6, kind: 'wild', seed: 28, land: true }, { x: 3220, y: 60, z: 80, r: 30, depth: 1.3, kind: 'wild', seed: 29, fall: 1, land: true }, { x: 2840, y: 140, z: -30, r: 10, depth: 2.0, kind: 'wild', seed: 30, land: true }, { x: 3060, y: 40, z: -140, r: 20, depth: 1.5, kind: 'wild', seed: 31, fall: 1, land: true }, { x: 2720, y: 90, z: 200, r: 44, depth: 1.3, kind: 'wild', seed: 32, fall: 2, land: true }, { x: 3340, y: 120, z: -180, r: 52, depth: 1.2, kind: 'wild', seed: 33, fall: 2, land: true }];
 export const ALL_ISLES = [...ISLES, ...AETHER];
 /** Which of the two built regions a point belongs to, and the middle of its flying space. */
-export const realmAt = (x: number) => (x > 1500 ? 'aetheria' : 'elyndor') as 'aetheria' | 'elyndor', REALM = { elyndor: { x: -300, z: -120, r: 1000 }, aetheria: { x: 3000, z: 0, r: 420 } };
+export const realmAt = (x: number) => (x > 1500 ? 'aetheria' : 'elyndor') as 'aetheria' | 'elyndor', REALM = { elyndor: { x: -270, z: 40, r: 1290 }, aetheria: { x: 3000, z: 0, r: 420 } };
 /** Local height above an isle's reference plane. */
 export const isleHeight = (I: Isle, x: number, z: number) => { const d = Math.hypot(x - I.x, z - I.z) / I.r; if (d > 1) return -1e4; const flatR = I.kind === 'castle' ? 0.62 : I.kind === 'temple' ? 0.5 : 0.15, e = smooth(flatR, 1, d), n = fbm2((x + I.seed * 90) * 3.2 / I.r, z * 3.2 / I.r, 3, I.seed); return I.y + n * I.r * 0.14 * smooth(flatR * 0.7, flatR * 1.3, d) - e * e * I.r * 0.10; };
 /** Thin veil falls along the northern cliff. They turn to mist above the ground, so they need no pool. */
@@ -147,3 +150,5 @@ export const LAP = 4 * (TRACK.a - TRACK.b) + 2 * Math.PI * TRACK.b;
 export function trackPoint(s: number, off = 0): { x: number; z: number; yaw: number } { const T = TRACK, L = T.a - T.b, C = Math.PI * T.b, r = T.b + off; s = ((s % LAP) + LAP) % LAP; if (s < L) return { x: T.x - s, z: T.z - r, yaw: -Math.PI / 2 }; s -= L; if (s < C) { const a = s / T.b; return { x: T.x - L - Math.sin(a) * r, z: T.z - Math.cos(a) * r, yaw: -Math.PI / 2 + a }; } s -= C; if (s < 2 * L) return { x: T.x - L + s, z: T.z + r, yaw: Math.PI / 2 }; s -= 2 * L; if (s < C) { const a = s / T.b; return { x: T.x + L + Math.sin(a) * r, z: T.z + Math.cos(a) * r, yaw: Math.PI / 2 + a }; } s -= C; return { x: T.x + L - s, z: T.z - r, yaw: -Math.PI / 2 }; }
 /** Distance along the middle line for any point near it. */
 export function trackDist(x: number, z: number) { const T = TRACK, L = T.a - T.b, C = Math.PI * T.b, u = x - T.x, v = z - T.z; if (u < -L) return L + T.b * (Math.PI - Math.abs(Math.atan2(-(u + L), v)) * 1); if (u > L) return 3 * L + C + T.b * Math.abs(Math.atan2(u - L, v)); return v < 0 ? (u <= 0 ? -u : LAP - u) : L + C + u + L; }
+/** Middle of the land a point belongs to, for maps and for the view from above. */
+export const mapMid = (x: number, z: number): { x: number; z: number } => farAt(x, z, 60) ?? (inVerdania(x, z) ? VERD : { x: 0, z: 0 });

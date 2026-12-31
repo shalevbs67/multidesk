@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Collision } from '../world/collision';
 import { brookAt, heightAt, POND, riverAt } from '../world/layout';
+import { farAt, farWater } from '../world/far';
 import { clamp, damp, lerp, smooth, V3, wrapPi } from '../core/math';
 import { AIR, begin, chooseTrick, fly as air, TRICK_T, type Stick, type Trick } from './flight';
 import type { Humanoid, Move } from './humanoid';
@@ -14,7 +15,7 @@ const G_ = 19, JUMP = 7.4, tmp = V3();
 export const DOUBLE = { from: 0.05, to: 0.62, height: 2 * JUMP * JUMP / (2 * G_) };
 /** Height of the beavers' pond right now; it rises when their dam is closed. */
 export const pond = { level: POND.low as number };
-export const waterLevel = (x: number, z: number) => { const [d, w, l] = riverAt(x, z); if (d < w + 2.5) return l; if (x > -152 && x < -28 && z > -126 && z < -82) { if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 1) return pond.level; const [bd, bw, bl] = brookAt(x, z); if (bd < bw + 1) return bl; } return -999; };
+export const waterLevel = (x: number, z: number) => { const [d, w, l] = riverAt(x, z); if (d < w + 2.5 && !farAt(x, z, 20)) return l; const f = farWater(x, z); if (f > -900) return f; if (x > -152 && x < -28 && z > -126 && z < -82) { if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 1) return pond.level; const [bd, bw, bl] = brookAt(x, z); if (bd < bw + 1) return bl; } return -999; };
 /** Character motor on foot, in water, in the air and on Aetherion's back. */
 export class Player {
   pos = V3(0, 11, -20); vel = V3(); yaw = 0; state: PState = 'foot'; onGround = true; gliding = false; swim = false; private coyote = 0; private turn = 0; private k = 0; private from = V3(); safe = V3(0, 11, -20); private safeT = 0; private still = 0; lock = 0; face: number | null = null; /** staged spot to stand on during a story beat */ mark: Vector3 | null = null; rot = new Quaternion(); fell = 0; airspeed = 0; private fPitch = 0; private fYaw = 0; events = { land: (_v: number) => {}, splash: (_v: number) => {}, jump: () => {}, double: () => {}, fall: () => {}, mounted: (_: boolean) => {}, takeoff: () => {} };

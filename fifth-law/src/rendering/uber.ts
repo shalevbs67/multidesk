@@ -1,3 +1,4 @@
+import { FAR } from '../world/far';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { MaterialDefines } from '@babylonjs/core/Materials/materialDefines';
@@ -130,12 +131,18 @@ if(hairy){float st=sin(vR.x*520.0+vR.z*430.0+sin(vR.y*60.0)*2.0);alb*=1.0+0.045*
 vec3 p=vPositionW;float ds=length(vEyePosition.xyz-p);vec3 g1=sq(texture2D(t_grass,p.xz*0.17).rgb),g2=sq(texture2D(t_grass,p.zx*0.041+0.3).rgb);vec3 gr=mix(g1,g2,0.35+0.45*smoothstep(20.0,120.0,ds));gr=mix(gr,vec3(dot(gr,vec3(0.33))),0.26);
 float n1=texture2D(t_soil,p.xz*0.09).g,n0=texture2D(t_soil,p.xz*0.017).g;float sl=N.y+(n1-0.45)*0.28;float wr=1.0-smoothstep(0.70,0.79,sl);float pk=smoothstep(0.42,0.58,vC.r+(n1-0.45)*0.7),sk=smoothstep(0.42,0.6,vC.g+(n1-0.45)*0.9);
 vec3 nG=N,nR=N,nP=N;vec3 tf=texture(t_mats,vec3(p.xz*0.26,8.0)).rgb;float fd=1.0-smoothstep(30.0,90.0,ds);
-gr*=vec3(0.70+vC.b*0.40,0.70,0.80-vC.b*0.20)*(0.72+0.40*n0+0.16*vC.b)*mix(1.0,0.45+1.1*tf.z,fd*0.8);nG=normalize(N+vec3(tf.x-0.502,0.0,tf.y-0.502)*1.1*fd);alb=gr;N=nG;
-if(sk>0.01){vec3 s1=texture(t_mats,vec3(p.xz*0.3,9.0)).rgb;vec3 so=mix(vec3(0.15,0.085,0.045),vec3(0.52,0.36,0.21),s1.z*0.75+n1*0.25);alb=mix(alb,so,sk);N=normalize(mix(N,normalize(flN+vec3(s1.x-0.502,0.0,s1.y-0.502)*2.0),sk));}
+gr*=vec3(0.70+vC.b*0.40,0.70,0.80-vC.b*0.20)*(0.72+0.40*n0+0.16*vC.b)*mix(1.0,0.45+1.1*tf.z,fd*0.8);float ld=${FAR.map(l => `step(dot(p.xz-vec2(${l.x}.0,${l.z}.0),p.xz-vec2(${l.x}.0,${l.z}.0)),${(l.r + 60) ** 2}.0)*${l.k}.0`).join('+')};
+if(ld>0.5){
+ if(ld<1.5){vec3 q=texture(t_mats,vec3(p.xz*0.07,9.0)).rgb;float wv=sin(p.x*2.1+p.z*1.0+n1*9.0+n0*14.0)*0.5+0.5;vec3 sd=mix(vec3(0.40,0.22,0.075),vec3(0.64,0.41,0.18),clamp(0.25+n0*0.55+vC.b*0.25+(q.z-0.5)*0.3,0.0,1.0));sd*=mix(1.0,0.86+0.26*wv,fd*0.7);gr=mix(sd,gr*vec3(0.85,1.05,0.7),sk);sk=0.0;tf.xy=vec2(0.502)+vec2(0.89,0.42)*cos(p.x*2.1+p.z*1.0+n1*9.0+n0*14.0)*0.10;}
+ else if(ld<2.5){float ic=sk;sk=0.0;vec3 sn=mix(vec3(0.26,0.35,0.56),vec3(0.50,0.57,0.68),clamp(0.35+n0*0.6+vC.b*0.3,0.0,1.0));float gl=step(0.985,texture2D(t_soil,p.xz*1.7).g*0.5+texture2D(t_soil,p.zx*2.3+0.4).g*0.5+0.32*fd)*fd;vec3 q=texture(t_mats,vec3(p.xz*0.11,6.0)).rgb;vec3 ice=mix(vec3(0.10,0.34,0.52),vec3(0.48,0.78,0.92),smoothstep(0.2,0.8,q.z*0.7+n0*0.4));ice=mix(ice,vec3(0.85,0.95,1.0),smoothstep(0.05,0.0,abs(n1-0.47))*0.6);gr=mix(sn+gl*0.35,ice,ic);gls=0.55*ic;tf.xy=mix(vec2(0.502)+(tf.xy-0.502)*0.35,vec2(0.502),ic);}
+ else{gr*=mix(vec3(0.78,0.80,0.72),vec3(0.62,0.92,0.86),smoothstep(0.35,0.65,n0));}
+}nG=normalize(N+vec3(tf.x-0.502,0.0,tf.y-0.502)*1.1*fd);alb=gr;N=nG;
+if(sk>0.01){vec3 s1=texture(t_mats,vec3(p.xz*0.3,9.0)).rgb;vec3 so=mix(vec3(0.15,0.085,0.045),vec3(0.52,0.36,0.21),s1.z*0.75+n1*0.25);if(ld>2.5)so*=vec3(0.50,0.55,0.50);alb=mix(alb,so,sk);N=normalize(mix(N,normalize(flN+vec3(s1.x-0.502,0.0,s1.y-0.502)*2.0),sk));}
 if(pk>0.01){vec3 c1=texture(t_mats,vec3(p.xz*0.40,7.0)).rgb;float gap=smoothstep(0.26,0.13,c1.z);vec3 st=mix(vec3(0.19,0.155,0.135),vec3(0.49,0.415,0.325),smoothstep(0.15,0.9,c1.z))*(0.78+0.42*n0+0.1*n1);st*=mix(vec3(0.84,0.90,1.02),vec3(1.10,1.0,0.90),smoothstep(0.35,0.65,texture2D(t_soil,p.xz*0.13+0.4).g));
- vec3 gc=mix(vec3(0.10,0.075,0.05),gr*0.75,smoothstep(0.50,0.72,n0+(1.0-vC.r)*0.45));st=mix(st,gc,gap*0.85);alb=mix(alb,st,pk);nP=normalize(flN+vec3(c1.x-0.502,0.0,c1.y-0.502)*2.3);N=normalize(mix(N,nP,pk));gls=0.12*pk*(1.0-gap);}
+ vec3 gc=mix(vec3(0.10,0.075,0.05),gr*0.75,smoothstep(0.50,0.72,n0+(1.0-vC.r)*0.45));st=mix(st,gc,gap*0.85);if(ld>0.5)st*=ld<1.5?vec3(1.50,1.08,0.66):ld<2.5?vec3(0.95,1.10,1.36):vec3(0.86,0.92,0.80);alb=mix(alb,st,pk);nP=normalize(flN+vec3(c1.x-0.502,0.0,c1.y-0.502)*2.3);N=normalize(mix(N,nP,pk));gls=0.12*pk*(1.0-gap);}
+if(ld>0.5&&ld<2.5)wr=1.0-smoothstep(0.76,0.86,sl);
 if(wr>0.01){vec3 on=flN;vec3 q=p+vec3(0.0,sin(p.x*0.07+p.z*0.05)*2.5,0.0);float t1=flRelief(q,on,6.0,0.115,1.4);float t2=texture(t_mats,vec3(p.xy*0.027+p.z*0.012,6.0)).z;float bd=sin(q.y*0.55+n0*5.0)*0.5+0.5;vec3 rk=mix(vec3(0.205,0.165,0.165),vec3(0.60,0.50,0.385),clamp(t1*0.75+t2*0.35-0.05,0.0,1.0))*mix(vec3(0.84,0.86,0.94),vec3(1.10,1.03,0.92),bd);
- float moss=smoothstep(0.42,0.66,flN.y+n1*0.35+(t1-0.5)*0.4)*0.7;rk=mix(rk,gr*0.9,moss);alb=mix(alb,rk,wr);N=normalize(mix(N,on,wr));}
+ float moss=smoothstep(0.42,0.66,flN.y+n1*0.35+(t1-0.5)*0.4)*0.7;if(ld>0.5){if(ld<1.5){rk*=mix(vec3(1.75,1.0,0.60),vec3(1.95,1.32,0.80),smoothstep(0.3,0.7,sin(q.y*0.9+n0*3.0)*0.5+0.5));moss*=0.55;}else if(ld<2.5){rk=rk.ggg*vec3(0.80,0.94,1.20);moss=min(1.0,moss*1.4);}else rk*=vec3(0.80,0.92,0.80);}rk=mix(rk,gr*0.9,moss);alb=mix(alb,rk,wr);N=normalize(mix(N,on,wr));}
 ao=vC.a;rimK=0.25;
 #elif defined(FL_LEAF)
 float tl=dot(flLeaf.rgb,vec3(0.34));alb=sq(vIC.rgb)*mix(vec3(0.40,0.46,0.62),vec3(1.16,1.10,0.96),smoothstep(0.35,1.0,tl))*(0.55+0.55*flLeaf.rgb)*(0.80+0.40*texture2D(t_leaves,vX.xy*0.5+0.1).g);ao=vC.a;wrap=0.38;trans=0.55;rimK=0.35;

@@ -1,3 +1,4 @@
+import { farAt } from './far';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -79,10 +80,10 @@ export class Vegetation {
   }
   /** Grows one cell in slices; yields so the caller can spread the work over frames. */
   private *make(i: number, j: number): Generator<void, Cell> {
-    const S = Vegetation.CELL, den = this.stage.q.grassDensity, r = rng((i * 7919 + j * 104729) | 0), G: [Put[], Put[]] = [[], []], F: Record<string, Put[]> = {}, step = 0.56 / Math.sqrt(den), n = Math.floor(S / step), hx = (i + .5) * S, hz = (j + .5) * S, here = <T extends { x: number; z: number; r: number }>(L: T[]) => L.filter(c => Math.hypot(hx - c.x, hz - c.z) < c.r + S * .75), C = here(clear), O = [...here(later).filter(c => c.on), ...here(cover)];
-    for (let a = 0; a < n; a++, yield) for (let b = 0; b < n; b++) {
-      const x = i * S + (a + r()) * step, z = j * S + (b + r()) * step; if (C.some(c => Math.hypot(x - c.x, z - c.z) < c.r - .2) || O.some(q => Math.hypot(x - q.x, z - q.z) < q.r - .8)) continue; const g = groundAtXZ(x, z); if (g.path > 0.4 || g.soil > 0.42 || g.edge < 3) continue; const y = heightAt(x, z); if (y < 3 || slope(x, z) > 0.75) continue;
-      const m = noise2(x * 0.09, z * 0.09, 60), t = grassTint(g.macro), v = 0.92 + r() * 0.3, h = (0.72 + 0.5 * clamp(m + 0.5) + r() * 0.3) * (1 - 0.55 * smooth(0.05, 0.4, g.path));
+    const S = Vegetation.CELL, den = this.stage.q.grassDensity, r = rng((i * 7919 + j * 104729) | 0), G: [Put[], Put[]] = [[], []], F: Record<string, Put[]> = {}, step = 0.56 / Math.sqrt(den), n = Math.floor(S / step), hx = (i + .5) * S, hz = (j + .5) * S, here = <T extends { x: number; z: number; r: number }>(L: T[]) => L.filter(c => Math.hypot(hx - c.x, hz - c.z) < c.r + S * .75), C = here(clear), O = [...here(later).filter(c => c.on), ...here(cover)], L = farAt(hx, hz, 40), W = L?.water?.[3] ?? -99, sand = L?.k === 1;
+    if (L?.k !== 2) for (let a = 0; a < n; a++, yield) for (let b = 0; b < n; b++) {
+      const x = i * S + (a + r()) * step, z = j * S + (b + r()) * step; if (C.some(c => Math.hypot(x - c.x, z - c.z) < c.r - .2) || O.some(q => Math.hypot(x - q.x, z - q.z) < q.r - .8)) continue; const g = groundAtXZ(x, z); if (g.path > 0.4 || (sand ? g.soil < .55 : g.soil > 0.42) || g.edge < 3) continue; const y = heightAt(x, z); if (y < 3 || y < W + .1 || slope(x, z) > 0.75) continue;
+      const m = noise2(x * 0.09, z * 0.09, 60), t = grassTint(g.macro) as [number, number, number], marsh = L?.k === 3 ? (t[0] *= .7, t[1] *= .86, t[2] *= 1.3, 1.45) : 1, v = 0.92 + r() * 0.3, h = (0.72 + 0.5 * clamp(m + 0.5) + r() * 0.3) * (1 - 0.55 * smooth(0.05, 0.4, g.path)) * marsh;
       G[r() < 0.6 ? 0 : 1].push({ x, y: y - 0.03, z, ry: r() * 6.28, s: 0.95 + r() * 0.35, sy: h, c: [t[0] * v * 1.12, t[1] * v * 1.05, t[2] * v] });
       const fm = noise2(x * 0.045 + 3, z * 0.045, 61) + 0.35 * noise2(x * 0.2, z * 0.2, 62); if (g.path < 0.1 && r() < 0.012 + 0.11 * smooth(0.12, 0.55, fm)) { const k = r() < 0.6 ? 'flower_daisy' : r() < 0.55 ? 'flower_bell' : 'flower_glow', zone = Math.floor((noise2(x * 0.03, z * 0.03, 63) * 0.5 + 0.5) * 5.99); (F[k] ??= []).push({ x, y: y - 0.02, z, ry: r() * 6.28, s: 0.95 + r() * 0.6, c: FLOWERS[r() < 0.7 ? zone : (r() * 6) | 0] }); }
       else if (r() < 0.006 + 0.03 * smooth(0.1, 0.5, noise2(x * 0.07, z * 0.07, 64))) (F.fern ??= []).push({ x, y: y - 0.03, z, ry: r() * 6.28, s: 0.7 + r() * 0.7 });

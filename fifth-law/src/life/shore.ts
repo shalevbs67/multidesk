@@ -24,6 +24,8 @@ export class Otters {
   sync() { const s = this.l.s; this.a.forEach((a, i) => { a.on = true; a.place(O.x + i * 1.1, O.z + i * .8, 1.2 + i); }); this.joy = 0; this.lead = false; this.goal.set(O.x, 0, O.z); this.stone.isVisible = s.otter.stone !== 1; this.shells.forEach(q => this.l.drop(q.m)); this.shells = []; this.lay(); }
   /** The stone lies on the lake floor, then in her paws. */
   private lay() { const s = this.l.s, m = this.stone; if (s.otter.stone === 0) { m.position.set(ST.x, this.bed(ST.x, ST.z), ST.z); m.isVisible = true; } }
+  /** The mother, once her stone is back. */
+  get lead1() { return this.l.s.otter.stone >= 2 ? this.a[0]?.pos ?? null : null; }
   get diving() { return this.lead && canDive(this.l.s, this.l.day); }
   private begin() { const l = this.l, s = l.s; this.lead = true; l.c.track = 'otter'; for (let k = 0; k < DIVES.length; k++) { const i = (k + l.day * 2) % DIVES.length; if (this.shells.length + s.otter.hits.length >= DIVE_N) break; if (s.otter.hits.includes(i) || this.shells.some(q => q.i === i)) continue; const [x, z] = DIVES[i]; this.shells.push({ i, m: l.put('mussel', x, z, i, { y: this.bed(x, z) - .08, far: 70, live: true, s: 1.5 }) }); } l.g.ui.toast(t('otter.name'), t('otter.dive')); }
   offers(p: Vector3, add: Add) {
@@ -62,6 +64,8 @@ export class Beavers {
   }
   sync() { const l = this.l, s = l.s; this.letGo(); this.level = lerp(POND.low, POND.full, filled(s)); this.was = -1; this.work = 0; this.logs.forEach(m => l.drop(m)); this.logs = LOGS.map(([x, z], i) => (s.pond.got.includes(i) ? null : l.put('logb', x, z, i * 1.9, { y: heightAt(x, z) + .14, far: 110, live: true, s: 1.35 }))); this.stage(); this.k = filled(s) >= 1 ? 1 : 0; this.shown = -1; this.a.forEach((a, i) => { a.on = true; a.place(LIFE.lodge.x + 3 + i, LIFE.lodge.z + 2 - i, 1); this.goal[i].set(a.pos.x, 0, a.pos.z); }); }
   private stage() { const n = this.l.s.pond.logs, b = this.solid!; this.dam[0].isVisible = n >= 1 && n < LOG_N; this.dam[1].isVisible = n >= LOG_N; if (n >= LOG_N) { b.y0 = 5; b.y1 = 7.9; } else { b.y0 = -999; b.y1 = -998; } }
+  /** The eldest, once the dam stands. */
+  get elder() { return this.l.s.pond.logs >= LOG_N ? this.a[0]?.pos ?? null : null; }
   letGo() { if (this.held < 0) return; const i = this.held; this.held = -1; this.l.drop(this.carry); this.carry = null; const h = this.l.g.hero; if (h.overlay) h.overlay = { ...h.overlay, w: 0, rate: 7 }; const m = this.logs[i]; if (m) m.isVisible = true; }
   private lift(i: number) { const l = this.l, g = l.g; this.letGo(); this.held = i; this.logs[i]!.isVisible = false; const m = this.carry = l.pack.clone('logb', g.world.mats.prop); m.parent = g.hero.model.joints.chest; m.position.set(0, -.10, .40); m.rotation.set(.2, 0, 0); m.scaling.setAll(.85); m.alwaysSelectAsActiveMesh = true; g.world.stage.cast(m); l.c.track = 'beaver'; g.audio.play('step_grass', g.player.pos); g.ui.toast(t('beaver.carry')); }
   private set(i: number) { const l = this.l, g = l.g; this.letGo(); if (!addLog(l.s, i)) return; l.drop(this.logs[i]); this.logs[i] = null; this.stage(); this.work = 7; g.audio.play('earth_rise', V3(D[0], 8, D[1]), .4); g.audio.play('hammer', V3(D[0], 8, D[1])); g.dust(V3(D[0], 7.6, D[1]), 16, 2.4); const n = l.s.pond.logs; if (n < LOG_N) { g.ui.toast(t('beaver.name'), `${n}/${LOG_N}`); return; } if (l.c.track === 'beaver') l.c.track = null; g.adv.say(t('beaver.built'), t('beaver.rising'), 'gift'); l.f.pay(12); l.c.deed(2); }

@@ -1,7 +1,7 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Stage } from '../rendering/stage';
 import type { Collision } from '../world/collision';
-import { heightAt, inVerdania, VERD } from '../world/layout';
+import { heightAt, mapMid } from '../world/layout';
 import { clamp, damp, lerp, noise2, smooth, V3, wrapPi } from '../core/math';
 export type CamMode = 'third' | 'strategic' | 'cinematic';
 const tq = V3();
@@ -17,7 +17,7 @@ export class CameraRig {
   set(m: CamMode, p: Vector3) { this.mode = m; this.st.copyFrom(p); this.cine = 0; }
   update(dt: number, L: { x: number; y: number; z: number }, target: Vector3, o: { flying: number; speed: number; heading: number; mx: number; my: number; moving: boolean; big: number }) {
     const cam = this.stage.camera, t = performance.now() / 1000; if (this.mode !== 'third') cam.upVector.set(0, 1, 0); if (this.mode === 'strategic') {
-      this.yaw += L.x; this.stH = clamp(this.stH * (1 + L.z), 26, 150); const s = Math.sin(this.yaw), c = Math.cos(this.yaw), v = this.stH * 0.9 * dt; this.st.x += (s * o.my - c * o.mx) * v; this.st.z += (c * o.my + s * o.mx) * v; const far = inVerdania(this.st.x, this.st.z), ox = far ? VERD.x : 0, oz = far ? VERD.z : 0; this.st.x = clamp(this.st.x, ox - 260, ox + 260); this.st.z = clamp(this.st.z, oz - 260, oz + 260); this.st.y = lerp(this.st.y, Math.max(heightAt(this.st.x, this.st.z), 0), damp(3, dt)); const back = this.stH * 0.62; this.pos.set(this.st.x - s * back, this.st.y + this.stH, this.st.z - c * back); Vector3.LerpToRef(cam.position, this.pos, damp(6, dt), cam.position); cam.setTarget(this.st); return;
+      this.yaw += L.x; this.stH = clamp(this.stH * (1 + L.z), 26, 150); const s = Math.sin(this.yaw), c = Math.cos(this.yaw), v = this.stH * 0.9 * dt; this.st.x += (s * o.my - c * o.mx) * v; this.st.z += (c * o.my + s * o.mx) * v; const M = mapMid(this.st.x, this.st.z), w = M.x || M.z ? 300 : 260; this.st.x = clamp(this.st.x, M.x - w, M.x + w); this.st.z = clamp(this.st.z, M.z - w, M.z + w); this.st.y = lerp(this.st.y, Math.max(heightAt(this.st.x, this.st.z), 0), damp(3, dt)); const back = this.stH * 0.62; this.pos.set(this.st.x - s * back, this.st.y + this.stH, this.st.z - c * back); Vector3.LerpToRef(cam.position, this.pos, damp(6, dt), cam.position); cam.setTarget(this.st); return;
     }
     if (this.mode === 'cinematic') { this.cine += dt; const r = 7 + o.big * 9, a = this.cine * 0.16 + o.heading + 2.4, h = 1.5 + Math.sin(this.cine * 0.21) * 1.1 + o.big * 2; this.pos.set(target.x + Math.sin(a) * r, target.y + h, target.z + Math.cos(a) * r); this.pos.y = Math.max(this.pos.y, this.col.ground(this.pos.x, this.pos.z, this.pos.y + 3) + 0.7); Vector3.LerpToRef(cam.position, this.pos, damp(2.4, dt), cam.position); Vector3.LerpToRef(this.focus, target, damp(5, dt), this.focus); cam.setTarget(this.focus.add(V3(0, 0.4, 0))); cam.fov = lerp(cam.fov, 0.72, damp(2, dt)); return; }
     // RH scene: dragging right turns the view right, which is decreasing yaw

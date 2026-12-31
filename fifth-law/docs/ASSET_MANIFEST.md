@@ -13,9 +13,11 @@
 | קובץ | גודל (KB) | משולשים | רשתות | עצמות | נוצר על ידי |
 |---|---:|---:|---:|---:|---|
 | aetherion.glb | 3719 | 96,241 | 2 | 53 | `dragon.py` |
+| ankylo.glb | 1193 | 36,837 | 4 | 30 | `humanoid.py` |
 | aquaris.glb | 2362 | 93,640 | 4 | 53 | `dragon.py` |
 | beaver.glb | 432 | 17,274 | 2 | 30 | `beasts.py` |
 | bird.glb | 580 | 18,838 | 2 | 16 | `birds.py` |
+| brachio.glb | 1177 | 42,981 | 4 | 30 | `humanoid.py` |
 | craft.glb | 1664 | 56,171 | 77 | אין | `humanoid.py` |
 | crew.glb | 5400 | 192,079 | 49 | אין | `humanoid.py` |
 | deep.glb | 2179 | 54,560 | 11 | אין | `humanoid.py` |
@@ -25,9 +27,11 @@
 | fox.glb | 1191 | 47,871 | 2 | 13 | `fox.py` |
 | frillhorn.glb | 896 | 33,642 | 2 | 30 | `humanoid.py` |
 | frontier.glb | 4139 | 137,288 | 74 | אין | `frontier.py` |
+| frostveil.glb | 624 | 23,098 | 9 | אין | `humanoid.py` |
 | garden.glb | 8432 | 242,960 | 32 | אין | `humanoid.py` |
 | gear.glb | 2979 | 106,724 | 56 | אין | `gear.py` |
 | giant.glb | 968 | 37,308 | 2 | 30 | `beasts.py` |
+| gorilla.glb | 1151 | 44,695 | 4 | 30 | `humanoid.py` |
 | ground.glb | 114 | 3,722 | 10 | אין | `props.py` |
 | hall.glb | 1714 | 61,384 | 1 | אין | `humanoid.py` |
 | hero.glb | 3049 | 123,433 | 2 | 26 | `humanoid.py` |
@@ -37,24 +41,35 @@
 | land.glb | 8227 | 276,890 | 46 | אין | `humanoid.py` |
 | landmarks.glb | 2033 | 73,690 | 5 | אין | `props.py` |
 | life.glb | 2993 | 109,763 | 31 | אין | `life.py` |
+| lion.glb | 932 | 36,884 | 4 | 30 | `humanoid.py` |
 | longneck.glb | 931 | 34,531 | 2 | 30 | `humanoid.py` |
 | manager.glb | 2273 | 91,146 | 2 | 26 | `humanoid.py` |
 | merchant.glb | 1952 | 78,798 | 2 | 26 | `humanoid.py` |
 | mine.glb | 1406 | 30,948 | 4 | אין | `humanoid.py` |
 | more.glb | 6398 | 216,854 | 45 | אין | `humanoid.py` |
 | nature.glb | 1050 | 38,960 | 21 | אין | `props.py` |
+| nympha.glb | 1116 | 39,976 | 10 | אין | `humanoid.py` |
 | otter.glb | 298 | 11,822 | 2 | 30 | `beasts.py` |
+| panther.glb | 777 | 30,841 | 4 | 30 | `humanoid.py` |
 | pocket.glb | 399 | 13,884 | 7 | אין | `humanoid.py` |
 | rabbit.glb | 296 | 11,441 | 2 | 30 | `beasts.py` |
+| raptor.glb | 954 | 36,403 | 4 | 30 | `humanoid.py` |
 | realm.glb | 4376 | 118,305 | 13 | אין | `extras.py` |
 | researcher.glb | 2208 | 88,327 | 2 | 26 | `humanoid.py` |
+| rex.glb | 787 | 30,735 | 4 | 30 | `humanoid.py` |
+| saber.glb | 782 | 31,388 | 4 | 30 | `humanoid.py` |
 | settle.glb | 5539 | 188,078 | 31 | אין | `settle.py` |
 | ship.glb | 1024 | 36,106 | 2 | אין | `frontier.py` |
+| solmara.glb | 915 | 31,160 | 12 | אין | `humanoid.py` |
+| spino.glb | 884 | 35,484 | 4 | 30 | `humanoid.py` |
 | stag.glb | 732 | 28,483 | 2 | 30 | `beasts.py` |
+| stego.glb | 899 | 35,516 | 4 | 30 | `humanoid.py` |
 | tailor.glb | 1670 | 66,761 | 2 | 26 | `humanoid.py` |
 | tamer.glb | 2297 | 91,641 | 2 | 26 | `humanoid.py` |
+| tiger.glb | 723 | 29,014 | 4 | 30 | `humanoid.py` |
 | town.glb | 7341 | 231,240 | 13 | אין | `humanoid.py` |
 | trees.glb | 732 | 24,850 | 23 | אין | `props.py` |
+| trike.glb | 889 | 35,180 | 4 | 30 | `humanoid.py` |
 | trinkets.glb | 41 | 1,806 | 2 | אין | `fox.py` |
 | verdania.glb | 3246 | 110,121 | 22 | אין | `humanoid.py` |
 | verdian.glb | 4723 | 148,063 | 2 | 53 | `humanoid.py` |
@@ -62,9 +77,10 @@
 | villager_a.glb | 1360 | 55,228 | 2 | 26 | `humanoid.py` |
 | villager_b.glb | 1769 | 70,987 | 2 | 26 | `humanoid.py` |
 | wares.glb | 1965 | 71,798 | 30 | אין | `humanoid.py` |
+| ways.glb | 466 | 14,310 | 9 | אין | `humanoid.py` |
 | wolf.glb | 948 | 36,053 | 2 | 30 | `beasts.py` |
 
-סך הכול 4,163,260 משולשים בקבצים, לפני שכפול מופעים בעולם.
+סך הכול 4,697,762 משולשים בקבצים, לפני שכפול מופעים בעולם.
 
 ## תמונות
 
