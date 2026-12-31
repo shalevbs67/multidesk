@@ -1,3 +1,4 @@
+import { BindBonesParameters } from '@babylonjs/core/Materials/materialHelper.functions';
 import { FAR } from '../world/far';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -202,10 +203,18 @@ if(!(dot(c,c)<1e6))c=vec3(0.0);gl_FragColor=vec4(min(c,vec3(4.0)),1.0);
 }
 /** The engine asks every surface whether it is ready, every frame. Once it was, nothing has been marked as changed and it is drawn the same way, the answer stands. */
 function quick(m: StandardMaterial) { const ask = m.isReadyForSubMesh.bind(m); m.isReadyForSubMesh = (mesh, sub, inst) => { const d = sub.materialDefines as any, w = (sub as any)._drawWrapper; if (d && !d.isDirty && w?.effect && w._wasPreviouslyReady && w._wasPreviouslyUsingInstances === !!inst) return true; const ok = ask(mesh, sub, inst); if (ok) { w._wasPreviouslyReady = true; w._wasPreviouslyUsingInstances = !!inst; } return ok; }; }
+/** Light, sky and textures are the same for every mesh drawn in a row with one surface: only the first of them sends them to the graphics chip, the rest send their place and their bones. */
+let last: { m: StandardMaterial; e: unknown; f: number; p: number } = { m: null!, e: null, f: -1, p: -1 };
+function again(m: StandardMaterial) {
+  const full = m.bindForSubMesh.bind(m), S = m.getScene() as any, E = S.getEngine(); m.bindForSubMesh = (world, mesh, sub) => {
+    const e = sub.effect as any, f = S.getFrameId(), p = E.currentRenderPassId; if (e && last.m === m && last.e === e && last.f === f && last.p === p && S._cachedMaterial === m && S._cachedEffect === e) { const q = m as any; q._activeEffect = e; mesh.getMeshUniformBuffer().bindToEffect(e, 'Mesh'); mesh.transferToEffect(world); if (mesh.useBones) BindBonesParameters(mesh, e); q._afterBind(mesh, e, sub); return; }
+    full(world, mesh, sub); last = { m, e, f, p };
+  };
+}
 export type Mats = Record<string, StandardMaterial>;
 export function makeMaterial(scene: Scene, name: string, kind: Kind, tex: Record<string, BaseTexture>, o: { twoSided?: boolean; wave?: boolean; decal?: FLPlugin['decal']; /** see-through, for what is only planned */ ghost?: boolean } = {}) {
   const m = new StandardMaterial(name, scene); m.specularColor.set(0, 0, 0); m.backFaceCulling = !o.twoSided; m.maxSimultaneousLights = 1; m.fogEnabled = false;
   if (kind === 'leaf') { m.diffuseTexture = tex.leaves; m.useAlphaFromDiffuseTexture = false; }
-  new FLPlugin(m, kind, TEX[kind].map(n => tex[n]), !!o.wave, o.decal ?? null, !!o.ghost); if (o.ghost) { m.alpha = .5; m.depthFunction = 515; m.zOffset = -1; } quick(m); return m;
+  new FLPlugin(m, kind, TEX[kind].map(n => tex[n]), !!o.wave, o.decal ?? null, !!o.ghost); if (o.ghost) { m.alpha = .5; m.depthFunction = 515; m.zOffset = -1; } quick(m); again(m); return m;
 }
 export const instanceable = (m: AbstractMesh) => { m.isPickable = false; m.doNotSyncBoundingInfo = true; };

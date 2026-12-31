@@ -11,7 +11,7 @@ import { FALL, VEILS, heightAt, ISLES, isleHeight, SPOTS } from './layout';
 import type { Placed } from './village';
 export interface Light { p: Vector3; r: number; c: number[] }
 const q = new Quaternion(), M = new Matrix(), one = new Vector3(1, 1, 1);
-/** Everything that moves by itself: birds, butterflies, airship, sails, smoke, mist, petals, fireflies, flames, portal. */
+/** Everything that moves by itself: birds, butterflies, airship, sails, smoke, mist, petals, flames, portal. */
 export class Ambient {
   /** Dynamic lights added by spells and creatures; cleared each frame. */
   lights: Light[] = []; lit: boolean[]; private flames: Mesh; private flamePower: number[]; birds: { c: Vector3; r: number; y: number; s: number; a: number; mesh: Mesh }[] = []; private acc = 0; private bf: Mesh; private bfd: { h: Vector3; a: number; s: number }[] = []; private bfb = new Float32Array(26 * 16); private r = rng(5); private slots: (Light | null)[] = new Array(MAX_LIGHTS).fill(null);
@@ -45,11 +45,11 @@ export class Ambient {
       if (near(38, 95, 120) && r() < .8 * k) fx.emit({ p: V3(38 + (r() - .5) * 14, 8, 98), v: V3((r() - .5) * 3, 4 + r() * 3, -3 - r() * 2), life: .9, s0: .07, s1: .04, c: [1.1, 1.25, 1.4], g: 9, spr: Spr.Drop, stretch: .12, a: .8 });
       for (const c of S.chimneys) if (near(c.x, c.z, 110) && r() < .16 * k) fx.emit({ p: c.add(V3((r() - .5) * .2, 0, (r() - .5) * .2)), v: V3(.35 + r() * .2, .85 + r() * .3, r() * .2), life: 5, s0: .28, s1: 1.7, c: [G.sky.x * .8 + G.sunCol.x * .32, G.sky.y * .8 + G.sunCol.y * .32, G.sky.z * .8 + G.sunCol.z * .32], a: .3, spr: Spr.Puff, spin: .2, fadeIn: .25 });
       if (near(0, 0, 90)) for (let i = 0; i < 8; i++) if (r() < .55 * k) { const an = i / 8 * 6.28318; fx.emit({ p: V3(Math.sin(an) * 1.75, 12.2, Math.cos(an) * 1.75), v: V3(Math.sin(an) * 1.7, 2.1, Math.cos(an) * 1.7), life: .85, s0: .06, s1: .05, c: [.9, 1.25, 1.5], g: 9.8, spr: Spr.Drop, stretch: .14, a: .85 }); }
-      if (pl.y < 48) { // blossom petals and drifting pollen around the player; fireflies after dusk
-        if (r() < .5 * k) { const an = r() * 6.28, d = 3 + r() * 20, x = pl.x + Math.cos(an) * d, z = pl.z + Math.sin(an) * d; fx.emit({ p: V3(x, heightAt(x, z) + 3.5 + r() * 4, z), v: V3(G.wind[0] * 1.1, -.65, G.wind[2] * .8), life: 6, s0: .07, s1: .07, c: [1.05, .58, .82], a: .95, spr: Spr.Petal, spin: 1.5 + r() * 2, turb: 1.6 }); }
-        if (r() < (.18 + night * .6) * k) { const an = r() * 6.28, d = 2 + r() * 16, x = pl.x + Math.cos(an) * d, z = pl.z + Math.sin(an) * d; fx.emit({ p: V3(x, heightAt(x, z) + .4 + r() * 2, z), v: V3((r() - .5) * .3, .15, (r() - .5) * .3), life: 4.5, s0: .05 + night * .04, s1: .03, c: night > .3 ? [1.0, 2.0, .7] : [1.3, 1.15, .7], a: .4 + night * .6, spr: Spr.Spark, add: 1, turb: .8, fadeIn: .4 }); }
+      if (pl.y < 48) { // now and then a petal comes down
+        if (r() < .1 * k) { const an = r() * 6.28, d = 3 + r() * 20, x = pl.x + Math.cos(an) * d, z = pl.z + Math.sin(an) * d; fx.emit({ p: V3(x, heightAt(x, z) + 3.5 + r() * 4, z), v: V3(G.wind[0] * 1.1, -.65, G.wind[2] * .8), life: 6, s0: .07, s1: .07, c: [1.05, .58, .82], a: .95, spr: Spr.Petal, spin: 1.5 + r() * 2, turb: 1.6 }); }
+        
       }
-      if (near(0, 60, 90) && r() < .5 * k) fx.emit({ p: V3((r() - .5) * 4, 17 + r() * 7, 61.2), v: V3((r() - .5) * .4, .4 + r() * .5, -.7 * r()), life: 2.2, s0: .07, s1: .01, c: [.5, 1.3, 2.4], spr: Spr.Spark, add: 1, turb: 1 });
+      
     }
     const T = ISLES[1], ty = isleHeight(T, T.x, T.z); fx.sprite(T.x, ty + 3.3, T.z, 2.6, [.6, 1.1, 1.3], .22, Spr.Puff, 1);
     // choose the strongest lights near the viewer

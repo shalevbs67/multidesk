@@ -5,6 +5,7 @@ import type { StandardMaterial } from '@babylonjs/core/Materials/standardMateria
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Stage } from '../rendering/stage';
 import type { Circle, Collision } from './collision';
+import { merge, Tiles } from './bake';
 import { buffers, Pack, type Put } from './instances';
 import { VEILS, cliffLine, grassTint, groundAtXZ, heightAt, islandR, ISLES, isleHeight, riverAt, SPOTS, shape, dug, inLand, lands } from './layout';
 import { PLANTERS } from './village';
@@ -28,6 +29,7 @@ export const treeDots: { x: number; z: number; r: number; c: readonly number[]; 
 export class Vegetation {
   private cells = new Map<string, Cell>(); private growing: { k: string; g: Generator<void, Cell> } | null = null; private queue: string[] = []; static CELL = 24;
   constructor(private stage: Stage, private trees: Pack, private ground: Pack, private nature: Pack, private leaf: StandardMaterial, private wood: StandardMaterial, private grass: StandardMaterial, private rock: StandardMaterial, private col: Collision) {}
+  private tiles: Tiles[] = [];
   private stamps: { m: Mesh; b: Float32Array; x0: number; x1: number; z0: number; z1: number }[] = []; private solids: { x: number; z: number; c: Circle; y0: number; y1: number }[] = [];
   /** Stones and trees standing in this place, as walls: they give way when land is prepared. */
   wild(out = new Set<object>()) { for (const q of this.solids) out.add(q.c); return out; }
@@ -36,6 +38,7 @@ export class Vegetation {
     const rise = (x: number, z: number) => { dug.on = false; const a = heightAt(x, z); dug.on = true; return heightAt(x, z) - a; }, off = (x: number, z: number, m: number) => lands.some(l => { const [u, v] = inLand(l, x, z); return Math.abs(u) < l.hu + m && Math.abs(v) < l.hv + m; }) || open.some(o => Math.hypot(x - o.x, z - o.z) < o.r), here = (x: number, z: number) => at.some(a => Math.abs(x - a.x) < a.r && Math.abs(z - a.z) < a.r);
     for (const s of this.stamps) { if (!at.some(a => s.x0 < a.x + a.r && s.x1 > a.x - a.r && s.z0 < a.z + a.r && s.z1 > a.z - a.r)) continue; const D = s.m.metadata.now as Float32Array ?? s.b.slice(); let any = false; for (let i = 0; i < s.b.length; i += 16) { const x = s.b[i + 12], z = s.b[i + 14]; if (!here(x, z) || s.b[i + 13] > 90) continue; any = true; const gone = off(x, z, 1.6); for (let k = 0; k < 12; k++) D[i + k] = gone ? 0 : s.b[i + k]; D[i + 13] = s.b[i + 13] + (gone ? 0 : rise(x, z)); } if (any) { s.m.metadata.now = D; s.m.thinInstanceSetBuffer('matrix', D, 16, true); } }
     for (const q of this.solids) if (here(q.x, q.z)) { const gone = off(q.x, q.z, 1.6), d = gone ? 0 : rise(q.x, q.z); q.c.y0 = gone ? -2e3 : q.y0 + d; q.c.y1 = gone ? -2e3 : q.y1 + d; }
+    for (const T of this.tiles) T.refit(at);
     for (const q of treeDots) if (here(q.x, q.z)) q.off = off(q.x, q.z, 1.6);
   }
   private rooted(x: number, z: number, c: Circle) { if (c.y0 < 90) this.solids.push({ x, z, c, y0: c.y0, y1: c.y1 }); }
@@ -74,8 +77,10 @@ export class Vegetation {
       const n = I.kind === 'castle' ? 46 : I.kind === 'temple' ? 14 : Math.round(I.r * 0.55); for (let i = 0; i < n; i++) { const a = r() * 6.283, m = I.kind === 'castle' ? 0.56 : I.kind === 'temple' ? 0.46 : 0.05, R = I.r * (m + (0.9 - m) * r()), x = I.x + Math.cos(a) * R, z = I.z + Math.sin(a) * R; if (I.kind === 'castle' && z < I.z - 40 && Math.abs(x - I.x) < 13) continue; const y = isleHeight(I, x, z), q = r(); q < 0.42 ? tree('blossom', x, y, z, 0.75 + r() * 0.5, PINKS[(r() * 4) | 0], I.land) : q < 0.75 ? tree('oak', x, y, z, 0.7 + r() * 0.5, GREENS[(r() * 4) | 0], I.land) : tree('pine', x, y, z, 0.7 + r() * 0.5, PINES[(r() * 3) | 0], I.land); }
       for (let i = 0; i < I.r * 0.45; i++) { const a = r() * 6.283, R = I.r * (0.86 + r() * 0.14); rk('rock' + ((r() * 3) | 0), { x: I.x + Math.cos(a) * R, y: isleHeight(I, I.x + Math.cos(a) * R * 0.97, I.z + Math.sin(a) * R * 0.97), z: I.z + Math.sin(a) * R, s: I.r * (0.03 + r() * 0.05), ry: r() * 6 }); }
     }
-    for (const [k, L] of Object.entries(T)) { const tr = !/great|bush|pine/.test(k); this.grown(this.trees.stamp(k, k.startsWith('wood') ? this.wood : this.leaf, L, { cell: 80, lod: tr ? 85 : undefined, far: k.includes('bush') ? 230 : undefined })); }
-    for (const [k, L] of Object.entries(N)) { const M = this.nature.stamp(k, this.rock, L, { cell: k.startsWith('cliff') ? 62 : 80, lod: k.startsWith('cliff') ? 48 : k.startsWith('rock') ? 40 : undefined, far: k.startsWith('rock') ? 420 : k.startsWith('crystal') ? 300 : undefined }); if (!k.startsWith('cliff')) this.grown(M); }
+    const crowns = new Tiles(this.stage, this.leaf, 160, 92), solid = new Tiles(this.stage, this.rock, 160, 92); this.tiles = [crowns, solid]; const low = (P: Pack) => (n: string) => (P.proto.has(n + '_lo') ? n + '_lo' : n);
+    for (const [k, L] of Object.entries(T)) { const tr = !/great|bush|pine/.test(k); const M = this.trees.stamp(k, k.startsWith('wood') ? this.wood : this.leaf, L, { cell: 80, lod: tr ? 85 : undefined, far: k.includes('bush') ? 230 : undefined }); this.grown(M); if (k.includes('bush')) for (const m of M) this.stage.close.add(m); if (k.startsWith('wood')) solid.add(this.trees, M, low(this.trees)); else crowns.add(this.trees, M, low(this.trees), true); }
+    for (const [k, L] of Object.entries(N)) { const M = this.nature.stamp(k, this.rock, L, { cell: k.startsWith('cliff') ? 62 : 80, lod: k.startsWith('cliff') ? 48 : k.startsWith('rock') ? 40 : undefined, far: k.startsWith('rock') ? 420 : k.startsWith('crystal') ? 300 : undefined }); if (!k.startsWith('cliff')) this.grown(M); solid.add(this.nature, M, low(this.nature)); }
+    crowns.build(); solid.build();
     return pts;
   }
   /** Grows one cell in slices; yields so the caller can spread the work over frames. */
@@ -89,7 +94,7 @@ export class Vegetation {
       else if (r() < 0.006 + 0.03 * smooth(0.1, 0.5, noise2(x * 0.07, z * 0.07, 64))) (F.fern ??= []).push({ x, y: y - 0.03, z, ry: r() * 6.28, s: 0.7 + r() * 0.7 });
     }
     const out: Mesh[] = [], cnt: number[] = [], lod: number[] = [], add = (k: string, L: Put[], t = 0) => { if (!L.length) return; for (let q = L.length - 1; q > 0; q--) { const w = (hash(q, i, j) * (q + 1)) | 0;[L[q], L[w]] = [L[w], L[q]]; } const m = this.ground.clone(k, this.grass), bf = buffers(L); for (let q = 0; q < L.length; q++) bf.c[q * 4 + 3] = t ? 1 : 1 - q / L.length; /* thinning rank, read by the grass shader */ m.thinInstanceSetBuffer('matrix', bf.m, 16, true); m.thinInstanceSetBuffer('color', bf.c, 4, true); m.hasVertexAlpha = false; const y = L.map(p => p.y); m.setBoundingInfo(new BoundingInfo(new Vector3(i * S - 1, Math.min(...y), j * S - 1), new Vector3((i + 1) * S + 1, Math.max(...y) + 1.4, (j + 1) * S + 1), Matrix.Identity())); m.doNotSyncBoundingInfo = true; m.freezeWorldMatrix(); out.push(m); cnt.push(L.length); lod.push(t); };
-    yield; add('grass0', G[0]); yield; add('grass1', G[1]); for (const [k, L] of Object.entries(F)) { yield; add(k, L, 1); add(k + '_lo', L, 2); } return { m: out, t: lod, n: cnt, x: (i + 0.5) * S, z: (j + 0.5) * S };
+    yield; add('grass0', G[0]); yield; add('grass1', G[1]); for (const [k, L] of Object.entries(F)) { yield; add(k, L, 1); } const beds = Object.entries(F).map(([k, L]) => { const b = buffers(L); return { m: { metadata: { put: b.m, tint: b.c } } as unknown as Mesh, shape: this.ground.proto.get(k + '_lo')!, leaf: false, petal: true }; }); if (beds.length) { yield; const m = merge(this.stage, beds, this.grass); if (m) { m.receiveShadows = true; out.push(m); cnt.push(1); lod.push(2); } } return { m: out, t: lod, n: cnt, x: (i + 0.5) * S, z: (j + 0.5) * S };
   }
   /** Grass follows the player in cells. In play a cell grows over several frames, about 2 ms each; a budget above 1 (loading) finishes whole cells. */
   update(x: number, z: number, y: number, budget = 1) {
@@ -100,7 +105,7 @@ export class Vegetation {
     const t0 = performance.now(); let done = 0; while (done < budget && (this.growing || this.queue.length)) {
       if (!this.growing) { const k = this.queue.shift()!, [i, j] = k.split(',').map(Number); if (this.cells.has(k)) continue; this.growing = { k, g: this.make(i, j) }; } const w = this.growing; let o = w.g.next(); while (!o.done && (budget > 1 || performance.now() - t0 < 2)) o = w.g.next();
       if (!o.done) break; this.cells.set(w.k, o.value); this.growing = null; done++; }
-    for (const [k, c] of this.cells) { const d = Math.hypot(c.x - x, c.z - z); if (d > D + S * 2.2) { c.m.forEach(m => m.dispose()); this.cells.delete(k); continue; } const q = Math.hypot(Math.max(Math.abs(c.x - x) - S / 2, 0), Math.max(Math.abs(c.z - z) - S / 2, 0)), f = clamp(1.29 - q / D * 0.85, 0.34, 1), near = c.close = d < (c.close ? 20 : 17); c.m.forEach((m, i) => { m.setEnabled(!high && d < D + S && (!c.t[i] || near === (c.t[i] === 1))); m.thinInstanceCount = Math.max(1, Math.ceil(c.n[i] * (c.t[i] ? 1 : f))); }); }
+    for (const [k, c] of this.cells) { const d = Math.hypot(c.x - x, c.z - z); if (d > D + S * 2.2) { c.m.forEach(m => m.dispose()); this.cells.delete(k); continue; } const q = Math.hypot(Math.max(Math.abs(c.x - x) - S / 2, 0), Math.max(Math.abs(c.z - z) - S / 2, 0)), f = clamp(1.29 - q / D * 0.85, 0.34, 1), near = c.close = d < (c.close ? 20 : 17); c.m.forEach((m, i) => { m.setEnabled(!high && d < D + S && (!c.t[i] || near === (c.t[i] === 1))); if (c.t[i] < 2) m.thinInstanceCount = Math.max(1, Math.ceil(c.n[i] * (c.t[i] ? 1 : f))); }); }
   }
   /** Grass around a new building grows again without it. */
   regrow(x: number, z: number, r: number) { this.growing = null; for (const [k, c] of this.cells) if (Math.abs(c.x - x) < r + 12 && Math.abs(c.z - z) < r + 12) { c.m.forEach(m => m.dispose()); this.cells.delete(k); } }
