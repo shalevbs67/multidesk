@@ -6,7 +6,7 @@ export const G = {
   time: 0, hour: 9.2, night: 0, /** which far land is around the camera (1 sand, 2 snow, 3 marsh) and how much of it, 0..1 */ clime: [0, 0] as number[], /** 0..1: the camera is below the water */ under: 0,
   sun: new Vector3(0, 1, 0), sunCol: new Vector3(1, 1, 1), sky: new Vector3(), ground: new Vector3(), horizon: new Vector3(), zenith: new Vector3(), glow: new Vector3(),
   /** x: density, y: height falloff, z: max amount, w: emissive boost */
-  fog: [0.00112, 0.012, 0.93, 1] as number[],
+  fog: [0.00130, 0.012, 0.93, 1] as number[],
   /** x,z: direction, y: strength, w: gust radius (air spell) */
   wind: [0.8, 1, 0.6, 0] as number[], gust: [0, 0, 0, 0] as number[], player: [0, 0, 0, 0] as number[], /** smoothed velocity of the founder, for hair and plume */ run: [0, 0, 0, 0] as number[],
   lp: new Float32Array(MAX_LIGHTS * 4), lc: new Float32Array(MAX_LIGHTS * 4),
@@ -34,12 +34,12 @@ export function updateAtmosphere(hour: number) {
   { const [k, m] = G.clime; if (m > .01) { const C = CLIME[k] ?? CLIME[1], w = m * (.35 + .65 * (1 - G.night)), to = (v: Vector3, c: number[]) => v.set(v.x * lerp(1, c[0], w), v.y * lerp(1, c[1], w), v.z * lerp(1, c[2], w)); to(G.horizon, C.hor); to(G.zenith, C.zen); to(G.sky, C.sky); to(G.sunCol, C.sun); } }
   // the light never crosses the horizon: the sun hands over to the moon at dusk with a dip in intensity
   const day = hour > 5.6 && hour < 19.7, p = day ? (hour - 5.6) / 14.1 : ((hour + (hour < 12 ? 24 : 0)) - 19.7) / 9.9, ang = p * Math.PI, el = 0.24 + 0.62 * Math.sin(ang);
-  const dip = clamp(Math.min(Math.abs(hour - 5.6), Math.abs(hour - 19.7)) / 0.5, 0.05, 1); G.sunCol.scaleInPlace(dip * 0.62);
+  const dip = clamp(Math.min(Math.abs(hour - 5.6), Math.abs(hour - 19.7)) / 0.5, 0.05, 1); G.sunCol.scaleInPlace(dip * 0.62); { const d = 1 - G.night; G.sunCol.set(G.sunCol.x * (1 + .10 * d), G.sunCol.y * (1 + .03 * d), G.sunCol.z * (1 - .06 * d)); G.sky.scaleInPlace(1 - .13 * d); G.ground.set(G.ground.x * (1 + .04 * d), G.ground.y, G.ground.z * (1 - .10 * d)); G.horizon.set(G.horizon.x * (1 + .10 * d), G.horizon.y * (1 + .01 * d), G.horizon.z * (1 - .08 * d)); }
   G.sun.set(-Math.cos(ang) * 0.95, el, -0.30 - 0.16 * Math.sin(ang)).normalize();
-  G.night = Math.max(1 - smooth(5, 6.8, hour), smooth(18.6, 20.4, hour)); G.fog[3] = 1 + G.night * 0.8; G.fog[0] = 0.00112; G.fog[2] = 0.93;
+  G.night = Math.max(1 - smooth(5, 6.8, hour), smooth(18.6, 20.4, hour)); G.fog[3] = 1 + G.night * 0.8; G.fog[0] = 0.00130; G.fog[2] = 0.93;
   { const [k, m] = G.clime; if (m > .01) { G.fog[0] *= lerp(1, k === 3 ? 2.3 : k === 2 ? 1.5 : 1.25, m); } }
   // below the surface: blue-green haze close by, light only from above
-  const u = G.under; if (u > 0) { const d = 0.35 + 0.65 * (1 - G.night), to = (v: Vector3, r: number, g: number, b: number) => v.set(lerp(v.x, r * d, u), lerp(v.y, g * d, u), lerp(v.z, b * d, u)); to(G.horizon, 0.05, 0.36, 0.44); to(G.zenith, 0.10, 0.52, 0.62); to(G.glow, 0.10, 0.30, 0.30); to(G.sky, 0.20, 0.50, 0.58); to(G.ground, 0.06, 0.22, 0.28); G.sunCol.set(G.sunCol.x * (1 - 0.62 * u), G.sunCol.y * (1 - 0.25 * u), G.sunCol.z * (1 - 0.10 * u)); G.fog[0] = lerp(0.00112, 0.042, u); G.fog[2] = lerp(0.93, 0.985, u); }
+  const u = G.under; if (u > 0) { const d = 0.35 + 0.65 * (1 - G.night), to = (v: Vector3, r: number, g: number, b: number) => v.set(lerp(v.x, r * d, u), lerp(v.y, g * d, u), lerp(v.z, b * d, u)); to(G.horizon, 0.05, 0.36, 0.44); to(G.zenith, 0.10, 0.52, 0.62); to(G.glow, 0.10, 0.30, 0.30); to(G.sky, 0.20, 0.50, 0.58); to(G.ground, 0.06, 0.22, 0.28); G.sunCol.set(G.sunCol.x * (1 - 0.62 * u), G.sunCol.y * (1 - 0.25 * u), G.sunCol.z * (1 - 0.10 * u)); G.fog[0] = lerp(0.00130, 0.042, u); G.fog[2] = lerp(0.93, 0.985, u); }
 }
 /** Shared GLSL: sky colour toward a direction, used by the dome, fog, water and metal reflections. */
 export const SKY_GLSL = `

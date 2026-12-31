@@ -60,8 +60,8 @@ export class Stage {
     g.usePercentageCloserFiltering = true; g.filteringQuality = n === 'low' ? 2 : n === 'medium' || touch ? 1 : 0; g.transparencyShadow = false; g.frustumEdgeFalloff = 0.3;
     this.post?.dispose(); const p = this.post = new DefaultRenderingPipeline('post', true, this.scene, [this.camera]); p.samples = touch ? Math.min(2, q.msaa) : q.msaa; p.fxaaEnabled = q.msaa < 2;
     p.bloomEnabled = q.bloom; p.bloomThreshold = 1.02; p.bloomWeight = 0.34; const soft = n === 'medium' || touch; p.bloomKernel = soft ? 40 : 72; p.bloomScale = soft ? 0.28 : 0.5;
-    const i = p.imageProcessing.imageProcessingConfiguration; i.toneMappingEnabled = true; i.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL; i.exposure = 1.0; i.contrast = 1.16; i.vignetteEnabled = true; i.vignetteWeight = 1.1; i.vignetteColor = new Color4(0.05, 0.05, 0.2, 0); i.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
-    i.colorCurvesEnabled = true; void import('@babylonjs/core/Materials/colorCurves').then(({ ColorCurves }) => { const c = new ColorCurves(); c.globalSaturation = 6; c.shadowsHue = 232; c.shadowsDensity = 14; c.highlightsHue = 38; c.highlightsDensity = 16; i.colorCurves = c; });
+    const i = p.imageProcessing.imageProcessingConfiguration; i.toneMappingEnabled = true; i.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL; i.exposure = 1.0; i.contrast = 1.2; i.vignetteEnabled = true; i.vignetteWeight = 1.1; i.vignetteColor = new Color4(0.05, 0.05, 0.2, 0); i.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
+    i.colorCurvesEnabled = true; void import('@babylonjs/core/Materials/colorCurves').then(({ ColorCurves }) => { const c = new ColorCurves(); c.globalSaturation = -12; c.shadowsHue = 222; c.shadowsDensity = 20; c.highlightsHue = 36; c.highlightsDensity = 26; c.midtonesHue = 34; c.midtonesDensity = 8; i.colorCurves = c; });
     this.resize();
   }
   /** Small things with many faces: they cast a shadow only near the viewer. */ close = new Set<AbstractMesh>();

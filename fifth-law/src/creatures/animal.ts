@@ -57,4 +57,5 @@ export class Animal {
   /** Where a rider's hips go, in the world. */
   seat(out: Vector3, down: number) { this.body.saddle(out); out.y -= down; out.rotateByQuaternionToRef(this.rot, out); return out.addInPlace(this.pos); }
   get rotation() { return this.rot; }
+  get turning() { return this.turn; }
 }
