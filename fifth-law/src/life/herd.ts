@@ -41,6 +41,8 @@ export class Herd {
   private stop() { this.run = -1; this.near = 0; this.won = this.half = false; for (const o of this.L) { o.a = null; o.d = 1e9; o.pos.y = -500; } for (const a of this.bodies) { a.on = false; a.model.root.setEnabled(false); } this.far.forEach(m => (m.isVisible = false)); }
   /** Calls the herd to the rim. */
   begin(at = 0) { this.run = at; this.near = 0; this.won = this.half = false; const g = this.l.g; this.L.forEach(o => { o.pos.y = -500; }); g.audio.play('moan', undefined, .6); g.adv.say(t('herd.name'), t('herd.comes'), 'chime'); }
+  /** Those with a living body, close enough to be offered something. */
+  get close() { return this.run < 0 ? [] : this.L.filter(o => o.a && o.k > .8).map(o => o.pos); }
   get mark() { return this.run >= 0 ? { x: this.L[0].pos.x, z: this.L[0].pos.z } : null; }
   task(): Task | null { return this.run >= 0 && !this.won ? { id: 'herd', title: t('herd.name'), text: t('herd.ride'), n: Math.floor(this.near / HERD.ride * 5), of: 5, at: this.L[0].pos.add(V3(0, 4, 0)) } : null; }
   hit(p: Vector3, r: number) { if (this.run < 0) return; for (const o of this.L) if (Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < r + 4) { o.side += Math.sign(o.lat || 1) * 1.5; if (o.a) o.a.body.p.alert = 1; } }

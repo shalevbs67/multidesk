@@ -71,7 +71,12 @@ export const WANTED: Wanted[] = [
 export const TRACKS = 4;
 // ---------------------------------------------------------------- the mine
 /** Its great hall lies far from the island, like the founder's room. The door is at +z. */
-export const MINE = { x: 1200, y: 400, z: -1200 }, ORES = ['stone', 'iron', 'star', 'copper', 'amber', 'moon'] as const, ORE_MAX = 60, SHIFT = 6;
+export const MINE = { x: 1200, y: 400, z: -1200 }, ORES = ['stone', 'iron', 'star', 'copper', 'amber', 'moon'] as const, /** the store has room for all that anyone could dig */ ORE_MAX = 99999, SHIFT = 6;
+/** Finished goods from the bench beside the foreman's table: what goes in, and what a trader gives for one. */
+export const WARES = [{ id: 'block', icon: 'earth', from: [4], pay: 3 }, { id: 'ingot', icon: 'act', from: [0, 3, 0, 2], pay: 9 }, { id: 'jewel', icon: 'gem', from: [0, 0, 2, 0, 1, 1], pay: 22 }] as const;
+export type Ware = (typeof WARES)[number]['id'];
+/** What raw finds bring at the market, in shards for ten. */
+export const ORE_PAY = [4, 8, 20, 12, 26, 36];
 /** Veins in the hall: x, z and layer. */
 export const VEINS: [number, number, number][] = [[-6.2, -.6, 0], [6.3, -1.8, 0], [-6.6, -7, 0], [6.6, -7.4, 0], [-6.8, -12.8, 1], [6.8, -13.6, 1], [6.4, -9.9, 1], [-6.2, -20, 2], [6.2, -21, 2], [-4.6, -24.4, 2],
   // the deep halls: copper, amber and moonstone, seven metres further down each time

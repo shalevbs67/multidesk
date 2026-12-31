@@ -51,7 +51,7 @@ export class Life {
   offers(p: Vector3, add: Add) { if (!this.open) return; for (const m of this.parts) m.offers(p, add); }
   hit(f: Family | string, p: Vector3, r: number) { if (!this.open) return; this.crows.hit(p, r); this.herd.hit(p, r); void f; }
   /** Animals that owe the founder a kindness and could come along. */
-  get friends(): ['otter' | 'beaver', Vector3][] { const o: ['otter' | 'beaver', Vector3][] = [], a = this.otters.lead1, b = this.beavers.elder; if (a) o.push(['otter', a]); if (b) o.push(['beaver', b]); return o; }
+  get friends(): ['otter' | 'beaver' | 'giant', Vector3][] { const o: ['otter' | 'beaver' | 'giant', Vector3][] = this.herd.close.map(q => ['giant', q] as ['giant', Vector3]), a = this.otters.lead1, b = this.beavers.elder; if (a) o.push(['otter', a]); if (b) o.push(['beaver', b]); return o; }
   /** Doors, portals and rides end whatever is held in the hands. */
   interrupt() { this.beavers.letGo(); }
   update(dt: number, eye: Vector3, sky: boolean) { if (!this.on) return; const open = this.open; for (const m of this.parts) m.update(dt, eye, sky, open); void G; void clamp; }

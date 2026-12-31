@@ -15,6 +15,6 @@ test('a called dragon sets out from the yard', async () => {
   assert.ok(r.from < 25 && r.start < 32, JSON.stringify(r)); assert.ok(r.t > 0 && r.d < 14, JSON.stringify(r));
 });
 test('horses: one at the door, the others at the rail; called from there and sent back', async () => {
-  const r = await run(() => { const g = fifthLaw, H = F.horses, o = {}; put(-70, 0); o.at = H.mine.map(m => +yard(m.a.pos).toFixed(1)); o.call = H.call(2); o.t = kit.until(() => H.mine[2].duty === 'wait', 40); o.d = Math.hypot(H.mine[2].a.pos.x - g.player.pos.x, H.mine[2].a.pos.z - g.player.pos.z); H.goHome(2); o.back = kit.until(() => H.mine[2].duty === 'stable', 60); kit.wait(1); o.end = +yard(H.mine[2].a.pos).toFixed(1); return o; });
+  const r = await run(() => { const g = fifthLaw, H = F.horses, o = {}; put(-70, 0); o.at = H.mine.slice(0, F.s.horses.length).map(m => +yard(m.a.pos).toFixed(1)); o.call = H.call(2); o.t = kit.until(() => H.mine[2].duty === 'wait', 40); o.d = Math.hypot(H.mine[2].a.pos.x - g.player.pos.x, H.mine[2].a.pos.z - g.player.pos.z); H.goHome(2); o.back = kit.until(() => H.mine[2].duty === 'stable', 60); kit.wait(1); o.end = +yard(H.mine[2].a.pos).toFixed(1); return o; });
   assert.ok(r.at.every(d => d < 14), JSON.stringify(r)); assert.ok(r.call && r.t > 0 && r.d < 6, JSON.stringify(r)); assert.ok(r.back > 0 && r.end < 14, JSON.stringify(r)); assert.deepEqual(G.errors, []);
 });

@@ -6,7 +6,7 @@ import { item, PLOTS } from '../../src/data/content';
 import { lines, t } from '../../src/localization/he';
 import { newFront } from '../../src/quests/frontier';
 import { Journey, newJourney } from '../../src/quests/journey';
-import { assign, canJoin, chance, crewMax, deepen, dig, gain, hitTask, judge, newSettle, nextCase, nextHome, offersOn, pass, quarter, settleIn, settleJob, stands, start, takeJob, upgrade, validSettle, visitor } from '../../src/quests/settle';
+import { assign, canJoin, chance, crewMax, deepen, dig, gain, hitTask, judge, canMake, madeOf, make, newSettle, sell, nextCase, nextHome, offersOn, pass, quarter, settleIn, settleJob, stands, start, takeJob, upgrade, validSettle, visitor } from '../../src/quests/settle';
 const none = { gear: false, horse: false, pro: false, craft: 0 };
 describe('the growing town', () => {
   it('climbs ten stages, gives six quarters on the way and never falls', () => { const s = newSettle(); let owed = 0; for (let i = 0; i < 180; i++) { const was = s.stage, up = gain(s, 1); expect(s.stage).toBeGreaterThanOrEqual(was); if (up && s.owed) { owed++; expect(quarter(s, QUARTERS[owed % 3])).toBe(true); } } expect(s.stage).toBe(STAGE_AT.length); expect(owed).toBe(6); expect(s.owed).toBe(0); for (const k of ['arch', 'mine', 'bridge', 'monument', 'theatre', 'bathhouse', 'guildhall', 'stairtower']) expect(k in s.lots).toBe(true); });
@@ -29,9 +29,10 @@ describe('people', () => {
   it('sends one man and one woman to every dispute', () => { for (const c of CASES) expect(c.a.woman, c.id).not.toBe(c.b.woman); });
 });
 describe('the mine', () => {
-  it('gives each vein once a day', () => { const s = newSettle(); expect(dig(s, 0, 0, 4)).toBeGreaterThan(0); expect(dig(s, 0, 0, 4)).toBe(0); expect(dig(s, 0, 0, 5)).toBeGreaterThan(0); });
+  it('never runs dry, and the first vein of the day is the richest', () => { const s = newSettle(); const a = dig(s, 0, 0, 4), b = dig(s, 0, 0, 4); expect(b).toBeGreaterThan(0); expect(a).toBeGreaterThan(b); expect(dig(s, 0, 0, 5)).toBe(a); for (let i = 0; i < 500; i++) dig(s, 0, 0, 5); expect(s.mine.ore[0]).toBeGreaterThan(1500); });
+  it('turns finds into goods and goods into light', () => { const s = newSettle(); s.mine.ore = [9, 6, 0, 4, 0, 0]; expect(canMake(s, 'block')).toBe(2); expect(make(s, 'block', 99)).toBe(2); expect(s.mine.ore[0]).toBe(1); expect(make(s, 'jewel', 1)).toBe(0); expect(make(s, 'ingot', 1)).toBe(1); expect(sell(s, 'block')).toBe(6); expect(madeOf(s, 'block')).toBe(0); expect(validSettle(s)).toBe(true); });
   it('can be opened to the bottom by hand alone', () => { const s = newSettle(); let day = 0; while (s.mine.depth < 2 && day < 30) { day++; VEINS.forEach((v, i) => { if (v[2] <= s.mine.depth) dig(s, i, v[2], day); }); deepen(s); } expect(s.mine.depth).toBe(2); expect(day).toBeLessThan(8); });
-  it('employs only those who live here', () => { const s = newSettle(); expect(assign(s, 0, 1)).toBe(false); settleIn(s, 'potter'); expect(assign(s, 0, 1)).toBe(true); expect(assign(s, 1, 1)).toBe(false); pass(s, 13); expect(s.mine.ore[0]).toBe(2); expect(crewMax(s)).toBe(1); });
+  it('employs only those who live here', () => { const s = newSettle(); expect(assign(s, 0, 1)).toBe(false); settleIn(s, 'potter'); expect(assign(s, 0, 1)).toBe(true); expect(assign(s, 1, 1)).toBe(false); pass(s, 13); expect(s.mine.ore[0]).toBe(6); expect(crewMax(s)).toBe(1); });
   it('spends what an upgrade costs', () => { const s = newSettle(); expect(upgrade(s, 'town')).toBe(false); s.mine.ore = [60, 60, 60]; for (const k of Object.keys(UPS) as (keyof typeof UPS)[]) for (const c of UPS[k]) { s.mine.ore = [60, 60, 60]; expect(upgrade(s, k)).toBe(true); expect(s.mine.ore).toEqual(c.map(x => 60 - x)); } expect(upgrade(s, 'home')).toBe(false); });
 });
 describe('its words and its save', () => {

@@ -2,12 +2,12 @@ import { BEST, JOBS, type JobId, LAND_IDS, LEVEL_AT, LEVEL_POW, LIFT, LIFT_MAX, 
 import { LAND_AT, LAND_MAX } from '../data/verdania';
 import type { FarId } from '../world/far';
 /** The far lands and the animals that came home from them. One optional block of the save. */
-export interface Helper { kind: Tame; name: number; job: JobId | null; /** hours worked so far */ h: number; /** part of the next piece of work */ part: number }
+export interface Helper { kind: Tame; name: number; job: JobId | null; /** hours worked so far */ h: number; /** part of the next piece of work */ part: number; /** a place of its own that the founder pointed at, instead of the paddock */ at?: [number, number] }
 export interface Wide { seen: FarId[]; stones: Record<FarId, number>; goods: Record<FarId, number>; beasts: Helper[]; /** day each stone was last picked, by land and place */ took: Record<string, number>; /** animal that comes when called */ last: number }
 const zero = (): Record<FarId, number> => ({ solmara: 0, frostveil: 0, nympha: 0 });
 export const newWide = (): Wide => ({ seen: [], stones: zero(), goods: zero(), beasts: [], took: {}, last: 0 });
 const num = (v: any) => typeof v === 'number' && Number.isFinite(v) && v >= 0, obj = (v: any) => !!v && typeof v === 'object' && !Array.isArray(v), each = (v: any) => obj(v) && LAND_IDS.every(k => num(v[k]));
-export const validWide = (w: any): w is Wide => obj(w) && Array.isArray(w.seen) && w.seen.every((x: any) => LAND_IDS.includes(x)) && each(w.stones) && each(w.goods) && Array.isArray(w.beasts) && w.beasts.length <= TAMES.length && new Set(w.beasts.map((b: any) => b?.kind)).size === w.beasts.length && w.beasts.every((b: any) => obj(b) && TAMES.includes(b.kind) && Number.isInteger(b.name) && b.name >= 0 && b.name < PET_NAMES.length && (b.job === null || (JOBS.includes(b.job) && SPECIES[b.kind as Tame].jobs.includes(b.job))) && num(b.h) && num(b.part)) && obj(w.took) && Object.values(w.took).every(num) && num(w.last);
+export const validWide = (w: any): w is Wide => obj(w) && Array.isArray(w.seen) && w.seen.every((x: any) => LAND_IDS.includes(x)) && each(w.stones) && each(w.goods) && Array.isArray(w.beasts) && w.beasts.length <= TAMES.length && new Set(w.beasts.map((b: any) => b?.kind)).size === w.beasts.length && w.beasts.every((b: any) => obj(b) && TAMES.includes(b.kind) && Number.isInteger(b.name) && b.name >= 0 && b.name < PET_NAMES.length && (b.job === null || (JOBS.includes(b.job) && SPECIES[b.kind as Tame].jobs.includes(b.job))) && num(b.h) && num(b.part) && (b.at === undefined || (Array.isArray(b.at) && b.at.length === 2 && b.at.every((v: any) => Number.isFinite(v) && Math.abs(v) < 400)))) && obj(w.took) && Object.values(w.took).every(num) && num(w.last);
 export const STONE_MAX = 40;
 export const owns = (w: Wide, k: Tame) => w.beasts.find(b => b.kind === k) ?? null;
 /** What an animal wants in the open hand: a stone of its land, or nectar for the ones of the old lands. */

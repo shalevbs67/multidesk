@@ -2,7 +2,7 @@ import { GREAT } from './garden';
 import type { Family } from './spells';
 /** Horses, fish, gardens, feasts and the rest of the open world. Pure data: names live in the dictionary under the same ids. */
 export const COATS: [number, number, number][] = [[1, 1, 1], [1.45, 1.42, 1.45], [.55, .5, .52], [1.35, .88, .55], [.8, .9, 1.25], [1.5, 1.28, .92]];
-export const COAT_IDS = ['chestnut', 'snow', 'night', 'copper', 'mist', 'cream'] as const, HORSE_NAMES = ['dawn', 'storm', 'honey', 'comet', 'willow', 'echo'] as const, HORSE_MAX = 3;
+export const COAT_IDS = ['chestnut', 'snow', 'night', 'copper', 'mist', 'cream'] as const, HORSE_NAMES = ['dawn', 'storm', 'honey', 'comet', 'willow', 'echo'] as const, HORSE_MAX = 6;
 export const SITES = {
   stable: { x: -34, z: -14, ry: 0 }, glass: { x: 32, z: 24, ry: Math.PI }, dock: { x: 22, z: -26, ry: .6 }, beds: { x: GREAT.x, z: GREAT.z }, pier: { x: -59.4, z: -150, ry: Math.PI / 2 },
   rails: [[-3.4, -20.6, .15], [24.2, 13.6, .32]] as [number, number, number][],
