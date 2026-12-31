@@ -39,7 +39,7 @@ export function give(c: Crews, g: Give, n = 1) { for (const k of STOCKS) if (g[k
 /** Whatever the teams made for the founder. */
 export const collect = (c: Crews) => { const g = { ...c.gifts }; c.gifts = { shards: 0, nectar: 0, lure: 0 }; return g; };
 /** What a team brings every morning. Each pair of hands after the first adds half as much again, up to three times the usual. */
-export function harvest(c: Crews, id: string, folk: readonly string[]): Give { const g = way(c, id).give ?? {}, k = (id === 'fish' && c.built.fishhut ? 2 : 1) * Math.min(3, 1 + .5 * Math.max(0, members(c, id, folk).length - 1)), o: Give = {}; for (const q of Object.keys(g) as (keyof Give)[]) o[q] = Math.round(g[q]! * k); return o; }
+export function harvest(c: Crews, id: string, folk: readonly string[]): Give { const g = way(c, id).give ?? {}, k = (id === 'fish' && c.built.fishhut ? 2 : id === 'hotel' ? 1 + .5 * ['lido', 'pool', 'bistro'].filter(b => b in c.built).length : 1) * Math.min(3, 1 + .5 * Math.max(0, members(c, id, folk).length - 1)), o: Give = {}; for (const q of Object.keys(g) as (keyof Give)[]) o[q] = Math.round(g[q]! * k); return o; }
 const thrift = (c: Crews, t: string) => (way(c, t).id === 'thrift' ? .75 : way(c, t).id === 'quick' ? 1.25 : 1);
 export const speed = (c: Crews, t: string, folk: readonly string[]) => (way(c, t).id === 'thrift' ? .85 : way(c, t).id === 'quick' ? 1.35 : 1) * (1 + .15 * Math.min(4, Math.max(0, hands(c, t, folk) - 1)));
 export const woodFor = (c: Crews, p: Project) => Math.ceil(p.wood * thrift(c, 'build'));
@@ -48,7 +48,7 @@ export const missing = (c: Crews, p: Project, stone: number) => ({ wood: Math.ma
 // ---------------------------------------------------------------- plans
 export const possible = (c: Crews) => PROJECTS.filter(p => !(p.id in c.built) && c.work?.id !== p.id && (!p.after || p.after in c.built));
 /** Three ideas in the spirit the founder asked for. */
-export function think(c: Crews): string[] { const w = way(c, 'ideas').id, L = possible(c), a = L.filter(p => p.tags.includes(w)), b = L.filter(p => !a.includes(p)); return [...a, ...b].slice(0, 3).map(p => p.id); }
+export function think(c: Crews): string[] { const w = way(c, 'ideas').id, L = possible(c).filter(p => !p.grand), a = L.filter(p => p.tags.includes(w)), b = L.filter(p => !a.includes(p)); return [...a, ...b].slice(0, 3).map(p => p.id); }
 export function choose(c: Crews, id: string) { if (c.work?.begun || !possible(c).some(p => p.id === id)) return false; const p = project(id); c.work = { id, at: p.fixed ?? null, left: p.hours, begun: false, paused: false, wait: 0 }; c.ideas = []; return true; }
 export const turn = (x: number, z: number): number => Math.round(Math.atan2(-x, -z) * 100) / 100;
 /** Three marked places, near first in the spirit of the scouts. ok: is the ground still free? */
