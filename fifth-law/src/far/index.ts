@@ -3,7 +3,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Frontier } from '../frontier';
 import type { Add } from '../town/settlement';
 import { LAND_IDS, LANDS, type LandThings } from '../data/lands';
-import { FAR, FAR_ROADS, type FarId, type FarLand, farAt, farOf, farR, SPANS } from '../world/far';
+import { FAR, FAR_ROADS, type FarId, type FarLand, farAt, farR, SPANS } from '../world/far';
 import { newWide, pick, STONE_MAX, tradeLevel, type Wide } from '../quests/wide';
 import { groundAtXZ, heightAt } from '../world/layout';
 import { later, treeDots } from '../world/vegetation';
@@ -103,6 +103,4 @@ export class FarLands {
     if (L.k === 3) return; const n = L.k === 1 ? 9 : 26; for (let i = Math.floor(n * dt + R()); i > 0; i--) { const a = R() * 6.28, d = 3 + R() * 17, x = eye.x + Math.cos(a) * d, z = eye.z + Math.sin(a) * d, y = Math.max(heightAt(x, z), eye.y - 6); if (L.k === 1) fx.emit({ p: V3(x, y + .2 + R() * 1.4, z), v: V3(2.4 + R() * 2, .1, 1), life: 2.2, s0: .3, s1: 1, c: [.95, .74, .46], a: .10, spr: Spr.Puff }); else fx.emit({ p: V3(x, eye.y + 4 + R() * 5, z), v: V3(.5, -1.1 - R() * .5, .3), life: 6, s0: .045, s1: .045, c: [1, 1.05, 1.15], a: .85, spr: Spr.Puff, turb: .8 }); }
   }
 }
-/** Middle of every land, for whoever needs all of them. */
-export const landMid = (id: FarId) => { const l = farOf(id); return V3(l.x, 0, l.z); };
 export { LAND_IDS };

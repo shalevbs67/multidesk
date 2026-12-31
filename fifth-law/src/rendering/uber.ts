@@ -8,7 +8,6 @@ import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
-import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import { G, MAX_LIGHTS, SKY_GLSL } from './globals';
 
@@ -217,4 +216,3 @@ export function makeMaterial(scene: Scene, name: string, kind: Kind, tex: Record
   if (kind === 'leaf') { m.diffuseTexture = tex.leaves; m.useAlphaFromDiffuseTexture = false; }
   new FLPlugin(m, kind, TEX[kind].map(n => tex[n]), !!o.wave, o.decal ?? null, !!o.ghost); if (o.ghost) { m.alpha = .5; m.depthFunction = 515; m.zOffset = -1; } quick(m); again(m); return m;
 }
-export const instanceable = (m: AbstractMesh) => { m.isPickable = false; m.doNotSyncBoundingInfo = true; };

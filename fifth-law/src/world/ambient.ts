@@ -7,7 +7,7 @@ import { G, MAX_LIGHTS } from '../rendering/globals';
 import { energy, type Particles, Spr } from '../rendering/fx';
 import { damp, rng, V3 } from '../core/math';
 import { buffers, type Pack } from './instances';
-import { FALL, VEILS, heightAt, ISLES, isleHeight, SPOTS } from './layout';
+import { VEILS, heightAt, ISLES, isleHeight, SPOTS } from './layout';
 import type { Placed } from './village';
 export interface Light { p: Vector3; r: number; c: number[] }
 const q = new Quaternion(), M = new Matrix(), one = new Vector3(1, 1, 1);
@@ -56,4 +56,3 @@ export class Ambient {
     this.lights.sort((a, b) => Vector3.DistanceSquared(a.p, pl) / (a.r * a.r) - Vector3.DistanceSquared(b.p, pl) / (b.r * b.r)); for (let i = 0; i < MAX_LIGHTS; i++) { const l = this.lights[i]; this.slots[i] = l ?? null; if (l) { const fade = i === MAX_LIGHTS - 1 ? 0.5 : 1; G.lp.set([l.p.x, l.p.y, l.p.z, l.r], i * 4); G.lc.set([l.c[0] * fade, l.c[1] * fade, l.c[2] * fade, 0], i * 4); } else G.lc.fill(0, i * 4, i * 4 + 4); } this.lights.length = 0;
   }
 }
-export const fallSound = V3(FALL.x, 12, FALL.z1);

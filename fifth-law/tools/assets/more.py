@@ -15,46 +15,6 @@ def groof(*a,**k):
     """the coarse lining of a large curved roof is lowered, so it never cuts through the tiles"""
     return [m.tf((0,-.045*max(a[2] if len(a)>2 else 3,1)-.02,0)) if len(m.v)==21 and np.allclose(m.c[0],rgb('#5a3d28')) else m for m in _groof(*a,**k)]
 def post(x,z,h,w=.10): return box((x,h/2,z),(w,h/2,w),.03,col=pick(OAK),d=WOOD)
-# ---------------------------------------------------------------- the founder's great house, twice the first one
-def home2():
-    """12.4 x 13 m with a round tower, two gables, a terrace over the porch and a crystal lamp; front is +z"""
-    seed(801);o=[];hw,hl=5.6,5.9
-    o+=[wall((0,2.05,0),(hw,2.05,hl)),wall((0,.24,0),(hw+.2,.26,hl+.2),WARM[1],STONE)]+quoins(hw,hl,0,4.1)+cornice(hw,hl,4.1);H,L=hw+.35,hl+.35
-    o+=[wall((0,5.95,0),(H,1.75,L),CREAM,PLASTR)]+frame(H,L,4.3,7.7,6,6)+corbels(hw,hl,4.15,10,1)+corbels(hw,hl,4.15,10,-1)
-    h=7.2
-    for s in(1,-1):
-        o.append(gable(H,L,7.7,h,CREAM,s));z=s*(L+.04)
-        o+=[box((0,7.7+h*.42,z),(.10,h*.42,.08),.02,col=pick(OAK),d=WOOD),box((0,7.7+h*.30,z),(H*.64,.10,.08),.02,col=pick(OAK),d=WOOD),box((0,7.7+h*.58,z),(H*.38,.09,.08),.02,col=pick(OAK),d=WOOD)]+[beam((q*H*.60,7.75,z),(q*H*.30,7.7+h*.58,z),.07,OAK) for q in(1,-1)]
-    o+=groof(2*H,2*L,h,7.7,'#b5533c',.75,.34)
-    # cross gable to the east and dormers: the roof is full of rooms
-    for s in(1,-1):
-        for z in(-3.4,3.0): o+=dormer(2.0,1.8,8.6,s*4.3,z,90*s,BLUE)
-    # great rose window over the terrace
-    c=V(0,10.35,L+.06);o+=[lathe([(0,0),(1.18,0)],36,'#ffb84a',e=.75).tf(c,rot('x',90)),tube([c+V(np.cos(a)*1.22,np.sin(a)*1.22,.04) for a in np.linspace(0,6.283,36,endpoint=False)],.13,8,OAK[0],closed=True,d=WOOD),tube([c+V(np.cos(a)*.6,np.sin(a)*.6,.06) for a in np.linspace(0,6.283,26,endpoint=False)],.04,6,GOLD,closed=True,m=.9)]+[beam(c+V(np.cos(a)*.6,np.sin(a)*.6,.06),c+V(np.cos(a)*1.2,np.sin(a)*1.2,.06),.032,[GOLD]) for a in np.linspace(0,6.283,10,endpoint=False)]+[star_(c+V(0,0,.09),.40,GOLD,.3)]
-    # porch: four stone columns carry a terrace with a green edge
-    P=hl+3.1
-    o+=[box((0,.12,hl+1.7),(4.5,.13,1.75),.04,col=WARM[2],d=STONE)]+[box((0,-.02-.12*j,P+.35+.34*j),(1.9+.25*j,.11,.42),.04,col=pick(WARM),d=STONE) for j in range(2)]
-    for x in(-4.1,-1.7,1.7,4.1): o+=[lathe([(0,.22),(.36,.22),(.36,.42),(.25,.52),(.22,2.0),(.21,3.2),(.33,3.42),(.36,3.58),(0,3.58)],16,WARM[0],(x,0,P-.1),d=STONE),hoop(.24,.03,GOLD,3.28,(x,P-.1))]
-    o+=[box((0,3.72,hl+1.75),(4.75,.16,1.95),.05,col=WARM[2],d=STONE)]+[q.tf((0,3.90,hl+.05)) for q in balcony(9.2,3.45,OAK,False)[1:]]+drift(-4.6,4.6,3.95,P+.55,150,.16,1.0)
-    for x in(-4.3,4.3): o+=[lathe([(0,3.9),(.40,3.9),(.52,4.5),(.44,4.5),(0,4.4)],14,TERRA,(x,0,P-.05),d=STONE)]+bush((x,4.75,P-.05),.55,8)+flowers((x,5.1,P-.05),.45,10)
-    o+=[q.tf((0,.25,hl+.04)) for q in adoor(1.9,2.35,'#2c5a96')]+[q.tf((x,1.25,hl+.04)) for x in(-3.6,3.6) for q in awin(1.35,1.35,box_=True)]+[q.tf((0,4.05,L+.05)) for q in adoor(1.4,1.9,'#8a3f4c')[:-2]]+[q.tf((x,4.95,L+.05)) for x in(-3.6,3.6) for q in awin(1.1,1.35,stone_=False,shut=BLUE)]
-    o+=[m.tf((x,2.95,P-.5),None,1.6) for m in[lantern()] for x in(-2.9,2.9)]
-    for s in(1,-1):
-        R_=rot('y',90*s)
-        for z in(-3.9,0,3.9):
-            if s<0 and z>3: continue
-            o+=[q.tf((s*(hw+.03),1.25,z),R_) for q in awin(1.15,1.3)]+[q.tf((s*(H+.03),4.95,z),R_) for q in awin(1.0,1.25,stone_=False,box_=True,shut=BLUE)]
-    for x in(-3.4,0,3.4): o+=[q.tf((x,4.95,-L-.05),rot('y',180)) for q in awin(1.0,1.25,stone_=False,box_=True)]
-    # round tower with an open lantern room
-    T_=(-6.6,3.6);tw=turret(2.35,12.6,.1,BLUE,T_,0,CREAM,5,False,arc=(-150,60));o+=tw[:-1]
-    y=12.7;o+=[lathe([(2.6,y),(2.9,y+.1),(2.9,y+.32),(2.5,y+.38)],28,WARM[2],(T_[0],0,T_[1]),d=STONE)]+[lathe([(.14,y+.3),(.11,y+1.4),(.12,y+2.4),(.18,y+2.6)],9,GOLD,(T_[0]+np.cos(a)*1.95,0,T_[1]+np.sin(a)*1.95),m=.9) for a in np.linspace(0,6.283,8,endpoint=False)]
-    o+=[tube(circ(2.15,y+1.0,29,T_)[:-1],.05,6,GOLD,closed=True,m=.9)]+[q.tf((T_[0],y+.5,T_[1])) for q in[gem(2.0,.50,7,'#7fe0ff',.5,e=.95),rim(.72,.035,GOLD,1.0),rim(.90,.025,GOLD,.75)]]+cone(2.3,4.6,y+2.6,BLUE,T_,.45)
-    # small garden turret on the other corner, chimneys, ivy
-    o+=turret(1.15,8.6,3.4,BLUE,(5.7,5.7),0,CREAM,3,False,arc=(0,150))+chimney(2.8,-3.2,10,15.6)+chimney(-2.9,-1.6,10,15.9)
-    for i in range(170): t=U()**1.2;a=U(0,1);x=-5.6+U(-.5,1.3)*(1-t*.6);o.append(blob((5.72+U(0,.12),t*6.6,-5.4+a*2.4*(1-t*.5)),U(.11,.24),pick(LEAFS+['#8fcf5f']),(.5,1,1),w=.1))
-    for x,z in((3.2,P+.2),(-3.2,P+.2),(6.3,-1.9),(6.3,1.9),(2.4,-6.4),(-2.4,-6.4)): o+=bush((x,.25,z),.55,8)+flowers((x,.75,z),.5,10)
-    # weather vane: a little dragon
-    p=V(0,15.6,L+.5);return join(o)
 # ---------------------------------------------------------------- inside: hall with a gallery
 def hall():
     """22 x 18 m, 7 m to the eaves. Gallery 4 m deep along the back at y=3.5, stair along +x, hearth on -x, door in the +z wall"""
@@ -334,9 +294,9 @@ def stairtower():
     o+=cone(1.75,3.6,y,'#e0883a',(.30,-.05),.5)+[q.tf((0,0,2.62)) for q in adoor(1.1,1.75,'#7a3f8f')]
     for i in range(34): a=.6+i*.19;yy=.25+i*.235;r=3.05-.022*i;o+=[box((np.sin(a)*r,yy,np.cos(a)*r),(.50,.05,.26),.015,rot('y',np.degrees(a)),pick(OAK),d=PLANK),tube([(np.sin(a)*(r+.45),yy,np.cos(a)*(r+.45)),(np.sin(a)*(r+.45),yy+.85,np.cos(a)*(r+.45))],.025,5,OAK[0],d=WOOD)]
     o.append(tube([(np.sin(.6+i*.19)*(3.5-.022*i),1.1+i*.235,np.cos(.6+i*.19)*(3.5-.022*i)) for i in range(34)],.045,6,OAK[2],d=WOOD));return join(o+drift(-1.4,1.8,5.85,2.6,40,.15,.8))
-HOME=dict(home=home2);HALL=dict(hall=hall)
+HALL=dict(hall=hall)
 MORE=dict(worldtable=worldtable,tb_dragon=tb_dragon,tb_horse=tb_horse,tb_cart=tb_cart,tb_flag=tb_flag,tb_you=tb_you,racegate=racegate,trackfence=trackfence,hurdle=hurdle,slalom=slalom,stands=stands,tackshed=tackshed,hitchpost=hitchpost,wagon=wagon,wagonwheel=wagonwheel,tonneau=tonneau,load=load,yard=yard,h_row1=h_row1,h_row2=h_row2,h_row3=h_row3,theatre=theatre,bathhouse=bathhouse,guildhall=guildhall,stairtower=stairtower)
-MORE.update({k:v for k,v in globals().items() if k.startswith('m_') and callable(v) and k!='m_ribbon'});ALL={**HOME,**HALL,**MORE}
+MORE.update({k:v for k,v in globals().items() if k.startswith('m_') and callable(v) and k!='m_ribbon'});ALL={**HALL,**MORE}
 def make(k):
     np.random.seed(1)
     try: m=ALL[k]()
@@ -353,5 +313,5 @@ if __name__=='__main__':
         if m is not None: print(k,len(m.f),m.v.min(0).round(2),m.v.max(0).round(2))
     if any(m is None for m in ms.values()): sys.exit(1)
     if len(sys.argv)<2 or os.environ.get('WRITE'):
-        for f,S_ in(('home',HOME),('hall',HALL),('more',MORE)):
+        for f,S_ in(('hall',HALL),('more',MORE)):
             if all(k in ms for k in S_): write_glb(OUT+f+'.glb',{k:ms[k] for k in S_})
