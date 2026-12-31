@@ -1,20 +1,20 @@
 /** The teams of the village, what they may build, and the ships of its yard. Pure data; names live in the dictionary under the same ids. */
 export interface Give { wood?: number; food?: number; cloth?: number; stone?: number; shards?: number; nectar?: number; lure?: number }
-export type Stock = 'wood' | 'food' | 'cloth'; export const STOCKS: Stock[] = ['wood', 'food', 'cloth'], STOCK_MAX = 40, STOCK_BIG = 80;
+export type Stock = 'wood' | 'food' | 'cloth'; export const STOCKS: Stock[] = ['wood', 'food', 'cloth'], STOCK_MAX = 150, STOCK_BIG = 600;
 /** One way a team may work. The founder may change it at any moment. */
 export interface Way { id: string; give?: Give }
 export interface Team { id: string; icon: string; /** townsperson who leads it from the first day */ lead?: string; /** building whose people belong to it */ at?: string; ways: [Way, Way, Way]; /** newcomers who would feel at home in it */ fit?: string[] }
 const T = (id: string, icon: string, ways: [string, Give?][], o: { lead?: string; at?: string; fit?: string[] } = {}): Team => ({ id, icon, ...o, ways: ways.map(([w, give]) => ({ id: w, give })) as [Way, Way, Way] });
 export const TEAMS: Team[] = [
-  T('ideas', 'quest', [['work'], ['beauty'], ['sea']], { lead: 'manager', fit: ['inventor', 'v_aetheria0'] }),
+  T('ideas', 'quest', [['work', { shards: 1 }], ['beauty', { shards: 1 }], ['sea', { shards: 1 }]], { lead: 'manager', fit: ['inventor', 'v_aetheria0'] }),
   T('build', 'act', [['steady'], ['quick'], ['thrift']], { lead: 'engineer', fit: ['mason', 'v_titanis0', 'v_titanis1'] }),
   T('scout', 'flag', [['heart'], ['water'], ['wide']], { lead: 'cartographer', fit: ['climber'] }),
   T('hosts', 'medal', [['calm', { shards: 1 }], ['tour', { shards: 1 }], ['party', { shards: 1 }]], { at: 'lodge', fit: ['envoy', 'v_solmara0', 'v_solmara1'] }),
   T('dock', 'ship', [['goods', { shards: 2 }], ['wood', { wood: 3 }], ['cloth', { cloth: 3 }]], { at: 'quay', fit: ['sailor', 'v_aquarion0'] }),
   T('decor', 'leaf', [['sun'], ['sea'], ['bloom']], { lead: 'florist', fit: ['v_aetheria1'] }),
   T('wear', 'robe', [['garden'], ['ocean'], ['sunset']], { lead: 'tailor', at: 'atelier', fit: ['weaver', 'v_drakoria0'] }),
-  T('paths', 'earth', [['stone'], ['plank'], ['wild']], { lead: 'scholar', fit: ['v_frostveil1'] }),
-  T('fixer', 'act', [['fences'], ['roofs', { shards: 1 }], ['tools', { stone: 1 }]], { lead: 'villager_a', fit: ['apprentice'] }),
+  T('paths', 'earth', [['stone', { stone: 2 }], ['plank', { wood: 2 }], ['wild', { cloth: 1 }]], { lead: 'scholar', fit: ['v_frostveil1'] }),
+  T('fixer', 'act', [['fences', { wood: 1 }], ['roofs', { shards: 1 }], ['tools', { stone: 1 }]], { lead: 'villager_a', fit: ['apprentice'] }),
   T('joiner', 'home', [['beds'], ['toys'], ['crates', { shards: 2 }]], { lead: 'smith', at: 'joinery', fit: ['carpenter', 'v_frostveil0'] }),
   T('lamps', 'fire', [['gold'], ['blue'], ['rose']], { lead: 'villager_b', fit: ['clocks', 'stars'] }),
   T('store', 'market', [['wood', { wood: 2 }], ['food', { food: 2 }], ['cloth', { cloth: 2 }]], { at: 'store', fit: ['historian'] }),
@@ -29,9 +29,9 @@ export const TEAMS: Team[] = [
   T('carters', 'market', [['market', { shards: 3 }], ['store', { food: 2 }], ['yard', { wood: 2 }]], { lead: 'porter', fit: ['v_titanis0'] }),
   T('trader', 'market', [['home'], ['garden'], ['far']], { lead: 'merchant', at: 'wagon' }),
   T('yard', 'ship', [['steady'], ['quick'], ['thrift']], { at: 'slip', fit: ['sailor'] }),
-  T('roads', 'earth', [['bridge'], ['forest'], ['town']], { at: 'roadhut', fit: ['geologist'] }),
-  T('inn', 'home', [['wood'], ['shell'], ['hearth']], { lead: 'baker', at: 'lodge', fit: ['cook'] }),
-  T('welcome', 'medal', [['skill'], ['need'], ['heart']], { lead: 'student' }),
+  T('roads', 'earth', [['bridge', { stone: 2 }], ['forest', { wood: 3 }], ['town', { shards: 2 }]], { at: 'roadhut', fit: ['geologist'] }),
+  T('inn', 'home', [['wood', { shards: 2 }], ['shell', { shards: 2 }], ['hearth', { shards: 2 }]], { lead: 'baker', at: 'lodge', fit: ['cook'] }),
+  T('welcome', 'medal', [['skill', { food: 1 }], ['need', { food: 1 }], ['heart', { food: 1 }]], { lead: 'student' }),
   T('peace', 'quest', [['talk', { shards: 1 }], ['work', { wood: 1 }], ['laugh', { shards: 1 }]], { lead: 'storyteller', at: 'arbor', fit: ['potter'] }),
   T('feast', 'flag', [['lights'], ['food'], ['games']], { at: 'store', lead: undefined, fit: ['v_solmara1'] }),
   T('explore', 'air', [['north'], ['east'], ['west']], { lead: 'researcher', at: 'camp', fit: ['v_aetheria1'] }),

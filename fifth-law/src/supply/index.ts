@@ -45,7 +45,7 @@ export class Supply {
   // ---------------------------------------------------------------- the store
   has(g: Good) { return g === 'stone' ? this.f.settle.s.mine.ore[0] : this.f.crews.s.stock[g]; }
   room(g: Good) { return (g === 'stone' ? 60 : room(this.f.crews.s)) - this.has(g); }
-  put(g: Good, n: number) { const M = this.f.settle.s.mine; if (g === 'stone') M.ore[0] = clamp(M.ore[0] + n, 0, 60); else give(this.f.crews.s, { [g]: n }); }
+  put(g: Good, n: number) { const M = this.f.settle.s.mine; if (g === 'stone') M.ore[0] = clamp(M.ore[0] + n, 0, 99999); else give(this.f.crews.s, { [g]: n }); }
   private get village(): Village {
     const c = this.f.crews.s, folk = this.f.crews.crew, F = (l: string | undefined, g: Good) => l === g; return { hour: G.hour, taken: this.cart.busy ? 1 : 0, room: g => this.room(g), put: (g, n) => this.put(g, n), hands: id => (c.rest.includes(id) ? 0 : id === 'mine' ? (this.f.settle.s.lots.mine === 0 ? 3 : 0) : active(c, id, folk) ? hands(c, id, folk) : 0),
       sail: g => { if (g !== 'wood' && g !== 'cloth') return null; const s = c.ships.filter(x => x.state === 'home' && x.id !== 'row').pop(); return s && sail(c, s.id, g) ? s.id : null; }, landed: id => { const s = c.ships.find(x => x.id === id); return !s ? 0 : s.state === 'sea' ? null : F(s.load, 'wood') || F(s.load, 'cloth') ? Math.round(HULLS.find(h => h.id === id)!.pay / 4) : 0; } };

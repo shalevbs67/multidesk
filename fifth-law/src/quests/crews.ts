@@ -8,7 +8,7 @@ export interface Crews {
   stock: Record<Stock, number>; gifts: { shards: number; nectar: number; lure: number }; /** the teams choose when the founder is silent for a day */ auto: boolean;
   ideas: string[]; next: number; work: Work | null; built: Record<string, Spot>; nooks: number[]; lamps: number; trees: { at: number; kind: number; h: number }[]; broken: { at: number; left: number } | null; fixNext: number;
   ships: Sail[]; trip: { kind: 'explore' | 'trader'; way: string; left: number }[]; finds: string[]; seen: string[]; quarrel: { n: number; day: number } | null; said: number; day: number; log: { d: number; k: string; n?: string }[];
-  /** things the founder bought for the garden and where they stand */ yard?: { id: string; at: Spot | null }[];
+  /** things the founder bought for the garden and where they stand */ yard?: { id: string; at: Spot | null }[]; /** what each team brought on its last working morning */ made?: Record<string, { d: number; g: Give }>;
 }
 export const newCrews = (): Crews => ({ way: {}, kept: [], rest: [], who: {}, stock: { wood: 14, food: 8, cloth: 4 }, gifts: { shards: 0, nectar: 0, lure: 0 }, auto: true, ideas: [], next: 0, work: null, built: {}, nooks: [], lamps: 0, trees: [], broken: null, fixNext: 1, ships: [], trip: [], finds: [], seen: [], quarrel: null, said: 0, day: 0, log: [] });
 const num = (v: any): v is number => typeof v === 'number' && Number.isFinite(v), pos = (v: any) => num(v) && v >= 0, obj = (v: any) => !!v && typeof v === 'object' && !Array.isArray(v), strs = (v: any) => Array.isArray(v) && v.every(x => typeof x === 'string'), spot = (v: any) => Array.isArray(v) && v.length === 3 && v.every(num), known = (k: any) => PROJECTS.some(p => p.id === k), tm = (k: any) => TEAMS.some(t => t.id === k);
@@ -16,7 +16,7 @@ export const validCrews = (c: any): c is Crews => obj(c) && obj(c.way) && Object
   && (c.work === null || (obj(c.work) && known(c.work.id) && (c.work.at === null || spot(c.work.at)) && pos(c.work.left) && typeof c.work.begun === 'boolean' && typeof c.work.paused === 'boolean' && pos(c.work.wait))) && obj(c.built) && Object.entries(c.built).every(([k, v]) => known(k) && spot(v)) && Array.isArray(c.nooks) && c.nooks.length <= NOOKS.length && c.nooks.every((n: any) => [0, 1, 2].includes(n)) && pos(c.lamps) && c.lamps <= LAMPS
   && Array.isArray(c.trees) && c.trees.every((x: any) => obj(x) && pos(x.at) && x.at < GROVE.length && [0, 1, 2].includes(x.kind) && pos(x.h)) && (c.broken === null || (obj(c.broken) && pos(c.broken.at) && c.broken.at < BREAKS.length && pos(c.broken.left))) && num(c.fixNext) && Array.isArray(c.ships) && c.ships.every((s: any) => obj(s) && HULLS.some(h => h.id === s.id) && ['build', 'home', 'sea'].includes(s.state) && pos(s.left) && typeof s.begun === 'boolean' && FREIGHT.includes(s.load))
   && Array.isArray(c.trip) && c.trip.every((x: any) => obj(x) && ['explore', 'trader'].includes(x.kind) && typeof x.way === 'string' && pos(x.left)) && Array.isArray(c.finds) && c.finds.every((f: any) => FINDS.some(q => q.id === f)) && strs(c.seen) && (c.quarrel === null || (obj(c.quarrel) && pos(c.quarrel.n) && c.quarrel.n < QUARRELS && num(c.quarrel.day))) && num(c.said) && num(c.day) && Array.isArray(c.log) && c.log.every((l: any) => obj(l) && num(l.d) && typeof l.k === 'string')
-  && (c.yard === undefined || (Array.isArray(c.yard) && c.yard.every((y: any) => obj(y) && typeof y.id === 'string' && (y.at === null || spot(y.at)))));
+  && (c.yard === undefined || (Array.isArray(c.yard) && c.yard.every((y: any) => obj(y) && typeof y.id === 'string' && (y.at === null || spot(y.at))))) && (c.made === undefined || (obj(c.made) && Object.values(c.made).every((m: any) => obj(m) && num(m.d) && obj(m.g) && Object.values(m.g).every(pos))));
 // ---------------------------------------------------------------- people
 const fits = (t: Team, id: string) => !!t.fit?.includes(id) || tenant(id)?.team === t.id;
 /** The team of a townsperson or newcomer. */
@@ -38,6 +38,8 @@ export const room = (c: Crews) => (c.built.store ? STOCK_BIG : STOCK_MAX);
 export function give(c: Crews, g: Give, n = 1) { for (const k of STOCKS) if (g[k]) c.stock[k] = Math.min(room(c), c.stock[k] + g[k]! * n); for (const k of ['shards', 'nectar', 'lure'] as const) if (g[k]) c.gifts[k] = Math.min(k === 'shards' ? 120 : 12, c.gifts[k] + g[k]! * n); return (g.stone ?? 0) * n; }
 /** Whatever the teams made for the founder. */
 export const collect = (c: Crews) => { const g = { ...c.gifts }; c.gifts = { shards: 0, nectar: 0, lure: 0 }; return g; };
+/** What a team brings every morning. Each pair of hands after the first adds half as much again, up to three times the usual. */
+export function harvest(c: Crews, id: string, folk: readonly string[]): Give { const g = way(c, id).give ?? {}, k = (id === 'fish' && c.built.fishhut ? 2 : 1) * Math.min(3, 1 + .5 * Math.max(0, members(c, id, folk).length - 1)), o: Give = {}; for (const q of Object.keys(g) as (keyof Give)[]) o[q] = Math.round(g[q]! * k); return o; }
 const thrift = (c: Crews, t: string) => (way(c, t).id === 'thrift' ? .75 : way(c, t).id === 'quick' ? 1.25 : 1);
 export const speed = (c: Crews, t: string, folk: readonly string[]) => (way(c, t).id === 'thrift' ? .85 : way(c, t).id === 'quick' ? 1.35 : 1) * (1 + .15 * Math.min(4, Math.max(0, hands(c, t, folk) - 1)));
 export const woodFor = (c: Crews, p: Project) => Math.ceil(p.wood * thrift(c, 'build'));
@@ -85,9 +87,9 @@ export function pass(c: Crews, h: number, o: Hand): { news: News[]; stone: numbe
 /** A new morning: every team adds its share, and at most one question reaches the founder. */
 export function dawn(c: Crews, o: Hand): { news: News[]; stone: number; train: string | null; joy: boolean } {
   const news: News[] = []; let stone = 0; const say = (k: string, n?: string) => { news.push({ k, n }); note(c, o.day, k, n); }, on = (id: string) => active(c, id, o.folk); c.day = o.day;
-  for (const t of TEAMS) if (on(t.id)) { if (t.id === 'trader' || t.id === 'mine') continue; stone += give(c, way(c, t.id).give ?? {}, t.id === 'fish' && c.built.fishhut ? 2 : 1); }
+  for (const t of TEAMS) if (on(t.id)) { if (t.id === 'trader' || t.id === 'mine') continue; const g = harvest(c, t.id, o.folk); if (Object.keys(g).length) (c.made ??= {})[t.id] = { d: o.day, g }; stone += give(c, g); }
   // the yard and the harbour go on alone: the next hull when there is plenty, and one ship a day out to sea
-  if (c.auto && on('yard') && c.stock.wood >= room(c) * .5) { const h = lay(c); if (h) say('laid', h.id); }
+  if (c.auto && on('yard') && c.stock.wood >= 24) { const h = lay(c); if (h) say('laid', h.id); }
   if (c.auto && on('dock')) { const s = c.ships.find(x => x.state === 'home'); if (s && sail(c, s.id, s.id === 'row' ? 'goods' : (way(c, 'dock').id as Freight))) say('sailed', s.id); }
   if (on('decor') && c.nooks.length < NOOKS.length && o.day % 3 === 0) { c.nooks.push(c.way.decor ?? 0); say('nook'); }
   if (on('lamps') && c.lamps < LAMPS && o.day % 2 === 0) { c.lamps++; say('lamp'); }

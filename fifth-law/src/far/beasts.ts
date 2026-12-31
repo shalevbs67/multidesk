@@ -85,6 +85,8 @@ export class Beasts {
   }
   /** What it should do from now on. */
   async jobs(k: Tame) { const g = this.g, b = owns(this.s, k); if (!b) return; const id = await g.ui.choose(t('beast.jobTitle', { name: this.name(k) }), t('beast.jobSub'), [...SPECIES[k].jobs.map((j, i) => ({ id: j, icon: ICONS[j], name: t(`beast.job.${j}.name`), desc: t(`beast.job.${j}.do`), tag: i ? undefined : t('beast.best') })), { id: '-', icon: 'home', name: t('beast.rest'), desc: t('beast.restDo') }], t('horse.later')); if (id === null) return; assign(b, id === '-' ? null : id as JobId); g.audio.play('chime'); g.ui.toast(t(id === '-' ? 'beast.rests' : 'beast.works', { name: this.name(k) })); const o = this.own.get(k); if (o && (o.duty === 'home')) { o.t = 0; o.leg = 0; } void g.saveTo('auto', true); }
+  /** Every animal that rests goes to what it does best. */
+  rouse() { const L = this.s.beasts.filter(b => !b.job); for (const b of L) assign(b, SPECIES[b.kind].jobs[0]); this.g.audio.play('chime'); this.g.ui.toast(t('beast.roused', { n: L.length })); void this.g.saveTo('auto', true); }
   about(b: Helper) { return `${b.job ? t(`beast.job.${b.job}.name`) : t('beast.rest')}, ${t('beast.level.' + level(b))}`; }
   /** Everything one animal can be asked for. */
   async menu(k: Tame) {
