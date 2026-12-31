@@ -33,11 +33,11 @@ export class Watch {
       return { id: d.id, icon: team(d.id).icon, name: t('crew.team.' + d.id), mood: d.mood, n: d.people.length + d.staff, line: this.line(d), who: [...names, ...(d.staff ? [t(d.id === 'mine' ? 'watch.miners' : 'watch.staff', { n: d.staff })] : [])].join(', '), place: d.mood === 'empty' || d.mood === 'rest' ? '' : t('live.at', { place: region(x, z) }), gives: d.mood === 'work' ? this.goods(d.gives) : '', last: fresh }; });
     const free = idle(L).length, best = wanted(s, v)[0], low = lacks(s, v)[0], sum: Give = {}; for (const d of L) if (d.last && day - d.last.d <= 1) for (const [k, n] of Object.entries(d.last.g)) sum[k as keyof Give] = (sum[k as keyof Give] ?? 0) + n; if (v.mine) sum.stone = (sum.stone ?? 0) + v.mine.day;
     const Z = this.f.far.s.beasts.map(b => ({ id: b.kind, icon: 'leaf', name: `${this.f.zoo.name(b.kind)}, ${t('live.beast.' + b.kind)}`, mood: b.job ? 'work' as const : 'free' as const, n: 0, line: this.f.zoo.about(b), who: '', place: b.job ? t('live.at', { place: region(JOB_AT[b.job][0], JOB_AT[b.job][1]) }) : t('live.at', { place: region(SPOTS.home[0], SPOTS.home[1]) }), gives: '', last: '' }));
-    return { cards, beasts: Z, night: !isDay(), free, low: low.part < 1 ? t('watch.low', { name: t(`supply.good.${low.k}`) }) : t('watch.plenty'), to: best ? t('crew.team.' + best.id) : '', sum: this.goods(sum), stock: this.c.stock() };
+    return { cards, beasts: Z, lands: this.f.rise.cards(), night: !isDay(), free, low: low.part < 1 ? t('watch.low', { name: t(`supply.good.${low.k}`) }) : t('watch.plenty'), to: best ? t('crew.team.' + best.id) : '', sum: this.goods(sum), stock: this.c.stock() };
   }
   /** What was touched on the page. */
   async act(what: string) {
-    const [k, id] = what.split(':'); if (k === 'all') { this.send(); return; } if (k === 'beasts') { this.f.zoo.rouse(); return; } if (k === 'beast') { await this.f.zoo.menu(id as never); return; } if (k === 'team') await this.page(id);
+    const [k, id] = what.split(':'); if (k === 'all') { this.send(); return; } if (k === 'beasts') { this.f.zoo.rouse(); return; } if (k === 'beast') { await this.f.zoo.menu(id as never); return; } if (k === 'land') { await this.f.rise.menu(id as never); return; } if (k === 'team') await this.page(id);
   }
   /** Everyone who is free goes where they are missed most. */
   private send() { const s = this.c.s, L = dispatch(s, this.village); this.g.audio.play(L.length ? 'chime' : 'deny'); if (!L.length) { this.g.ui.toast(t('watch.noone')); return; } const to = [...new Set(L.map(x => x.to))].map(x => t('crew.team.' + x)).join(', '); this.g.ui.toast(t(L.length === 1 ? 'watch.sent1' : 'watch.sent', { n: L.length, to })); this.c.moved(); }

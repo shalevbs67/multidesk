@@ -23,6 +23,7 @@
 | deep.glb | 2179 | 54,560 | 11 | אין | `humanoid.py` |
 | dig.glb | 783 | 28,600 | 24 | אין | `humanoid.py` |
 | engineer.glb | 1736 | 69,599 | 2 | 26 | `humanoid.py` |
+| estate.glb | 5138 | 142,594 | 12 | אין | `humanoid.py` |
 | extras.glb | 1212 | 36,688 | 20 | אין | `extras.py` |
 | fox.glb | 1191 | 47,871 | 2 | 13 | `fox.py` |
 | frillhorn.glb | 896 | 33,642 | 2 | 30 | `humanoid.py` |
@@ -35,7 +36,7 @@
 | ground.glb | 114 | 3,722 | 10 | אין | `props.py` |
 | hall.glb | 1714 | 61,384 | 1 | אין | `humanoid.py` |
 | hero.glb | 3049 | 123,433 | 2 | 26 | `humanoid.py` |
-| home.glb | 2177 | 71,307 | 1 | אין | `humanoid.py` |
+| home.glb | 1237 | 35,241 | 1 | אין | `humanoid.py` |
 | horse.glb | 1148 | 45,398 | 4 | 30 | `beasts.py` |
 | kin.glb | 3489 | 117,803 | 46 | אין | `humanoid.py` |
 | land.glb | 8227 | 276,890 | 46 | אין | `humanoid.py` |
@@ -57,6 +58,10 @@
 | realm.glb | 4376 | 118,305 | 13 | אין | `extras.py` |
 | researcher.glb | 2208 | 88,327 | 2 | 26 | `humanoid.py` |
 | rex.glb | 787 | 30,735 | 4 | 30 | `humanoid.py` |
+| rise_frostveil.glb | 1431 | 46,435 | 4 | אין | `humanoid.py` |
+| rise_nympha.glb | 1592 | 51,606 | 4 | אין | `humanoid.py` |
+| rise_solmara.glb | 2485 | 80,707 | 4 | אין | `humanoid.py` |
+| rise_verdania.glb | 1454 | 51,171 | 4 | אין | `humanoid.py` |
 | saber.glb | 782 | 31,388 | 4 | 30 | `humanoid.py` |
 | settle.glb | 5539 | 188,078 | 31 | אין | `settle.py` |
 | ship.glb | 1024 | 36,106 | 2 | אין | `frontier.py` |
@@ -80,7 +85,7 @@
 | ways.glb | 466 | 14,310 | 9 | אין | `humanoid.py` |
 | wolf.glb | 948 | 36,053 | 2 | 30 | `beasts.py` |
 
-סך הכול 4,697,762 משולשים בקבצים, לפני שכפול מופעים בעולם.
+סך הכול 5,034,209 משולשים בקבצים, לפני שכפול מופעים בעולם.
 
 ## תמונות
 
